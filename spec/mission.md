@@ -16,7 +16,7 @@ Word is easy, but gives little control. Typst gives full control, but expects co
 
 ## Principles
 
-- **Typst is leading.** Everything that is possible in Typst is possible in TypstWriter, without exceptions. Code covers all functionality; the page with its buttons covers a part of it. The app never blocks, removes or rewrites Typst code it does not recognise, and a style guide never limits what a user can do.
+- **Typst is leading.** Everything that is possible in Typst is possible in TypstWriter, without exceptions. Code covers all functionality; the page with its buttons covers a part of it. The app never blocks, removes or rewrites Typst code it does not recognise, and a style guide may grey out buttons, but never limits what is possible in code.
 - **One document.** The Typst source is the only truth. Both panels edit that same source.
 - **Standard Typst first.** Style guides, including their check rules, are standard Typst code plus a standard CSL citation file. As little code of our own format as possible. An exception is allowed only if Typst cannot do it, the programmer approves it beforehand, and it is listed under "Exceptions to standard Typst" in `tech-stack.md`.
 - **No special style guide.** CAOS is built in, but loads through the same path as every other guide. The app contains no CAOS-specific code. Working without a style guide is the default, and then plain Typst defaults apply.

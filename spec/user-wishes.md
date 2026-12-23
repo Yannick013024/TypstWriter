@@ -18,3 +18,6 @@
 | W-014 | "Libertinus Serif is standard in Typst, make that the default along with New Computer Modern for a LaTeX style font" | Yannick | high |
 | W-015 | "I also want git integration for the Typst projects themselves" | Yannick | medium |
 | W-016 | "Make the repo private by default. Explain to the user that they can change this in the GitHub project and redirect them to the site if they want to change this" | Yannick | medium |
+| W-017 | "In principle there is a standard toolbar that can be optimised for a certain styleguide. For example, if bold text is not allowed, this option is greyed out" | Yannick | high |
+| W-018 | A reminder of open findings when exporting, "but with a 'don't remind again' option" | Yannick | medium |
+| W-019 | Change the style guide at any time: "things like margins and fonts are changed (like a preamble in LaTeX), but bold fonts are not, since they are part of the text of the user" | Yannick | high |
