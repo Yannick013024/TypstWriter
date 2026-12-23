@@ -61,8 +61,8 @@ Measured on the programmer's Mac with a 30-page essay:
 
 | What | Target |
 |------|--------|
-| Start until usable | at most 1 second |
-| Typed character visible in the panel where you type | at most 16 ms |
+| Start until you can type | at most 1 second |
+| Typed character ready to show in the panel where you type (the app's own work, without waiting for the screen) | at most 16 ms |
 | Page updated after a change | at most 100 ms |
 | Download size | under 100 MB |
 | Memory use | under 300 MB |

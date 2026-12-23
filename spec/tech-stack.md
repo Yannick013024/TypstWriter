@@ -5,7 +5,7 @@
 | Topic | Choice | Version | Why | Rejected alternative |
 |-------|--------|---------|-----|----------------------|
 | Interface | Flutter (Dart) | Flutter 3.50.4, Dart 3.14.4 | Draws everything itself, so it looks the same on every system; official Material 3 | Tauri + web: differences between browser engines, Google's Material web library is in maintenance mode. Slint: we would have to build the code editor ourselves. Electron: too heavy |
-| Design | Material 3, from Flutter's official library | Comes with Flutter | Maintained by the Flutter team. Move to Material 3 Expressive once the official version is stable | Third-party Expressive packages: extra dependency for the whole interface |
+| Design | Material 3, from Flutter's official library | `material_ui` 1.14.0 | Maintained by the Flutter team. Move to Material 3 Expressive once the official version is stable | Third-party Expressive packages: extra dependency for the whole interface |
 | Core | Rust | 1.100.1 | Typst itself is a Rust library, so the compiler runs inside the app | Calling the `typst` command: slower, and no link between page and code |
 | Typst | Crates `typst`, `typst-ide`, `typst-render`, `typst-kit` | 0.15.1, all the same version | Official compiler, so the page is identical to real Typst output | Our own approximation of the layout |
 | Link between Dart and Rust | `flutter_rust_bridge` | 2.13.0 | Generates the connecting code for all three systems | Hand-written connection: error-prone |
@@ -117,7 +117,7 @@ flowchart LR
 - Compiling never blocks typing. If the source has an error, the last good page stays visible.
 - Code for one system only lives in one folder, with a version for all three systems or a clear reason why not.
 
-## To be proven in phase 1
+## To be proven in phases 1 and 2
 
 These choices are not measured yet. If one fails, we discuss the alternative before building further.
 

@@ -3,17 +3,17 @@
 Statuses: todo, in progress, in review, done
 
 ## Phase 1: Foundation
-Status: todo
-Goal: the app opens with two panels and shows a real Typst page, and we know whether it is fast enough
+Status: in progress
+Goal: the app opens with two panels, and we know whether typing is fast enough
 
 Features:
 1. Automated test run, on an empty Flutter and Rust project
-2. App window with two resizable panels, Material 3 in light and dark, English and Dutch (depends on: 1)
-3. Typst compiler inside the app, showing a sample document as pages (depends on: 1)
-4. Speed test with a 30-page essay, including the code editor package. Riskiest part (depends on: 2, 3)
+2. Code editor in the left panel, replaceable, with a typing speed test on a 30-page essay. Riskiest part (depends on: 1)
+3. Link between the editor and the document in the core, so both always hold the same text (depends on: 2)
+4. App window with two resizable panels, Material 3 in light and dark, English and Dutch (depends on: 2)
 
 Requirements:
-If a speed or size target cannot be met, the programmer decides about the target before phase 2 starts.
+If a speed or size target cannot be met, the programmer decides about the target before the next phase starts.
 - R-001 (technical): The project MUST run the full test suite on every pull request into developer and main.
   Accepted when: a pull request with a failing test gets a red check, and one with only passing tests gets a green check.
 - R-002 (W-008): The app MUST build on macOS, Windows and Linux.
@@ -28,26 +28,40 @@ If a speed or size target cannot be met, the programmer decides about the target
   Accepted when: changing the system setting changes the app without a restart.
 - R-007 (technical): The interface MUST be available in Dutch and English.
   Accepted when: a system set to Dutch shows Dutch texts, and any other language shows English texts.
+- R-012 (W-002): A typed character MUST be ready to show within 16 ms in the panel where it is typed.
+  Accepted when: in the speed test with a 30-page essay, 95% of the typed characters stay within 16 ms.
+- R-016 (technical): The app MUST NOT use the internet in this phase.
+  Accepted when: a test that records network traffic sees no connection.
+- R-131 (W-020): The user MUST be able to switch each panel between light and dark with a button.
+  Accepted when: the button in one panel changes only that panel, and the document's code stays identical.
+
+## Phase 2: Typst pages
+Status: todo
+Goal: the page follows your typing, and we know whether everything together is fast enough
+
+Features:
+1. Typst compiler in the core, with pages identical to the official tool
+2. Live pages in the right panel (depends on: 1)
+3. Full speed test: start, typing, page, memory and size (depends on: 2)
+
+Requirements:
+If a speed or size target cannot be met, the programmer decides about the target before the next phase starts.
 - R-008 (W-011): The app MUST make pages with the official Typst compiler.
   Accepted when: the sample document gives the same page images as the official Typst tool of the same version.
 - R-009 (W-014): Documents without a font setting MUST use Libertinus Serif.
   Accepted when: a plain document shows Libertinus Serif on a computer where that font is not installed.
 - R-010 (W-014): New Computer Modern MUST be available without installing it.
   Accepted when: a document that uses this font compiles without a font warning on a computer where it is not installed.
-- R-011 (W-002): The app MUST be usable within 1 second after starting.
+- R-011 (W-002): The app MUST be ready for typing within 1 second after starting.
   Accepted when: in the speed test on the programmer's Mac, 9 of 10 starts stay within 1 second.
-- R-012 (W-002): A typed character MUST be visible within 16 ms in the panel where it is typed.
-  Accepted when: in the speed test with a 30-page essay, 95% of the typed characters stay within 16 ms.
 - R-013 (W-002): The page MUST be updated within 100 ms after a change.
   Accepted when: in the speed test with a 30-page essay, 95% of the updates stay within 100 ms.
 - R-014 (W-002): The app MUST use less than 300 MB of memory.
   Accepted when: memory stays under 300 MB during 10 minutes of editing a 30-page essay.
 - R-015 (W-002): The download MUST be smaller than 100 MB.
   Accepted when: the packed macOS app is smaller than 100 MB.
-- R-016 (technical): The app MUST NOT use the internet in this phase.
-  Accepted when: a test that records network traffic sees no connection.
 
-## Phase 2: Write code, see pages
+## Phase 3: Write code, see pages
 Status: todo
 Goal: you can open a project, write Typst on the left, see the pages update on the right, and export a PDF
 
@@ -79,7 +93,7 @@ Requirements:
 - R-026 (W-011): The app MUST export a PDF that matches the official Typst tool.
   Accepted when: each page of both PDFs gives the same image.
 
-## Phase 3: Type on the page
+## Phase 4: Type on the page
 Status: todo
 Goal: you can click on the page and type there, and the code changes along
 
@@ -109,7 +123,7 @@ Requirements:
 - R-035 (W-011): Text that is produced by code MUST NOT be changed by typing on it.
   Accepted when: typing on an automatic page number changes nothing and shows an explanation.
 
-## Phase 4: Format on the page
+## Phase 5: Format on the page
 Status: todo
 Goal: a newcomer can write a simple structured text without seeing code
 
@@ -135,7 +149,7 @@ Requirements:
 - R-042 (W-003): The page-only view MUST NOT require the user to see code for elements in the standard set.
   Accepted when: the test document with all standard elements is made in this view without opening a code field.
 
-## Phase 5: Style guides
+## Phase 6: Style guides
 Status: todo
 Goal: you can start a document with or without a style guide, change it later, and get the CAOS layout
 
@@ -173,7 +187,7 @@ Requirements:
 - R-055 (W-011): Sample projects covering the whole Typst reference MUST give the same output as the official Typst tool.
   Accepted when: the comparison passes for every sample project in the test run.
 
-## Phase 6: A toolbar that follows the guide
+## Phase 7: A toolbar that follows the guide
 Status: todo
 Goal: the toolbar adapts to the loaded guide, and you can make a CAOS title page without code
 
@@ -201,7 +215,7 @@ Requirements:
 - R-130 (W-017): The quote button MUST insert single quotes by default with the CAOS guide.
   Accepted when: a quote inserted in a CAOS document stands between single quotes.
 
-## Phase 7: Citations
+## Phase 8: Citations
 Status: todo
 Goal: you can cite sources on the page and get a correct CAOS bibliography
 
@@ -226,7 +240,7 @@ Requirements:
 - R-069 (W-011): Editing one source MUST NOT change other sources in the file.
   Accepted when: comparing the file before and after shows changes only in the edited source.
 
-## Phase 8: Tables and images
+## Phase 9: Tables and images
 Status: todo
 Goal: you can insert tables and images as in Word, with captions that follow the style guide
 
@@ -252,7 +266,7 @@ Requirements:
 - R-076 (W-005): Captions with the CAOS guide MUST follow the guide.
   Accepted when: captions stand above tables and below other figures, with separate numbering and a source line under each.
 
-## Phase 9: Footnotes, references and checks
+## Phase 10: Footnotes, references and checks
 Status: todo
 Goal: you can write a complete CAOS essay on the page, and the app points out broken style rules
 
@@ -284,7 +298,7 @@ Requirements:
 - R-086 (W-006): A guide SHOULD be able to print its findings as a page in other Typst editors.
   Accepted when: turning on the report in the document adds a page with findings in the official Typst tool.
 
-## Phase 10: Power-user tools
+## Phase 11: Power-user tools
 Status: todo
 Goal: an experienced Typst user can work quickly in the code panel
 
@@ -307,7 +321,7 @@ Requirements:
 - R-092 (W-002): Suggestions MUST NOT slow down typing.
   Accepted when: the 16 ms target for typed characters is met while suggestions are being loaded.
 
-## Phase 11: All of Typst
+## Phase 12: All of Typst
 Status: todo
 Goal: you can work on projects with several files and online packages, and use every export format Typst has
 
@@ -332,7 +346,7 @@ Requirements:
 - R-099 (technical): The app MUST NOT send document text when downloading packages.
   Accepted when: recorded network traffic contains only the package request.
 
-## Phase 12: Version history with git
+## Phase 13: Version history with git
 Status: todo
 Goal: you can save versions of a project, go back to an older one, see what changed, and sync with a server such as GitHub
 
@@ -370,7 +384,7 @@ Requirements:
 - R-112 (technical): The app MUST warn before the first push that the document leaves the computer.
   Accepted when: the warning names the server and the author's name and email address, and cancelling sends nothing.
 
-## Phase 13: Style guide builder
+## Phase 14: Style guide builder
 Status: todo
 Goal: you can make and share your own style guide without code
 
@@ -395,7 +409,7 @@ Requirements:
 - R-119 (W-011): The builder MUST NOT rewrite guide code it does not recognise.
   Accepted when: a guide with handwritten code keeps that code after it is changed in the builder.
 
-## Phase 14: Version 1 release
+## Phase 15: Version 1 release
 Status: todo
 Goal: anyone with a supported Mac can download the app and start without help
 
@@ -423,4 +437,4 @@ Requirements:
 - R-127 (technical): The app MUST work with a screen reader.
   Accepted when: VoiceOver reads the name of every button and the text of the document.
 - R-128 (W-002): The released app MUST meet all speed and size targets.
-  Accepted when: the speed test of phase 1 passes with the released app.
+  Accepted when: the speed test of phase 2 passes with the released app.

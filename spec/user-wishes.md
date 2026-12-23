@@ -21,3 +21,4 @@
 | W-017 | "In principle there is a standard toolbar that can be optimised for a certain styleguide. For example, if bold text is not allowed, this option is greyed out" | Yannick | high |
 | W-018 | A reminder of open findings when exporting, "but with a 'don't remind again' option" | Yannick | medium |
 | W-019 | Change the style guide at any time: "things like margins and fonts are changed (like a preamble in LaTeX), but bold fonts are not, since they are part of the text of the user" | Yannick | high |
+| W-020 | "A custom dark white toggle button for both the editor and the WYSIWYG pane" | Yannick | medium |
