@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../other_computers.dart';
 import '../running_program.dart';
 import '../watched_program.dart';
 import 'desktop_system.dart';
@@ -32,10 +33,9 @@ class MacosSystem extends DesktopSystem {
 
 /// Finds the other end of each connection, in lines such as
 /// `n192.168.1.5:50000->192.0.2.1:80` or `n[::1]:50000->[2001:db8::1]:80`.
-Set<String> remoteAddressesInLsof(String output) => {
-  for (final match in RegExp(
+Set<String> remoteAddressesInLsof(String output) => otherComputers(
+  RegExp(
     r'->\[?(.+?)\]?:\d+$',
     multiLine: true,
-  ).allMatches(output))
-    match.group(1)!,
-};
+  ).allMatches(output).map((match) => match.group(1)!),
+);

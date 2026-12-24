@@ -1,0 +1,7 @@
+import 'dart:io';
+
+/// Leaves out the addresses that stand for this computer itself.
+Set<String> otherComputers(Iterable<String> addresses) => {
+  for (final address in addresses)
+    if (!InternetAddress(address).isLoopback) address,
+};
