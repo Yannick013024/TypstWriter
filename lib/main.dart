@@ -27,8 +27,8 @@ void reportErrors() {
 
 void _report(Object error) => debugPrint('TypstWriter: error: $error');
 
-/// Prints one line once the first frame is drawn, so that the test run can tell an
-/// app that works from one that only starts.
+/// Prints one line once the first frame is drawn, so that the test run can tell
+/// an app that works from one that only starts.
 Future<void> _reportFirstFrame() async {
   await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
   debugPrint('TypstWriter: first frame shown');
