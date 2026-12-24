@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'app_copy.dart';
+import 'systems/desktop_system.dart';
 import 'systems/macos.dart';
 
 void main() {
@@ -43,5 +44,9 @@ void main() {
     final app = await appWithPermissions([]);
 
     expect(await mayUseNetwork(app), isTrue);
+  });
+
+  test('the released app has no network permission (R-016)', () async {
+    expect(await mayUseNetwork(DesktopSystem.current.builtApp), isFalse);
   });
 }
