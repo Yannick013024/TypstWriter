@@ -14,7 +14,7 @@ void main() {
   final system = DesktopSystem.current;
 
   /// Matches a start check that fails with [reason].
-  Matcher failsWith(String reason) => throwsA(
+  Matcher failsWith(Pattern reason) => throwsA(
     isA<ProgramFailure>().having(
       (failure) => failure.message,
       'message',
@@ -34,7 +34,7 @@ void main() {
 
       await expectLater(
         checkStart('$copy/${system.executable}'),
-        failsWith('rust_lib_typst_writer'),
+        failsWith(RegExp('$errorReport.*rust_lib_typst_writer')),
       );
     },
   );
