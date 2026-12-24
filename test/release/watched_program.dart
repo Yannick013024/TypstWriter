@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'running_program.dart';
 
 /// A running program whose connections are recorded.
@@ -13,17 +15,30 @@ abstract class WatchedProgram {
 /// cannot record them without administrator rights. A connection that opens and
 /// closes between two looks is missed.
 class PolledProgram implements WatchedProgram {
-  PolledProgram(this.program, this._look);
+  PolledProgram(this.program, this._look) {
+    _watching = _watch();
+  }
 
   @override
   final RunningProgram program;
 
-  // ignore: unused_field
   final Future<Set<String>> Function(int pid) _look;
+  final _found = <String>{};
+  late final Future<void> _watching;
+  var _stopped = false;
+
+  Future<void> _watch() async {
+    while (!_stopped) {
+      _found.addAll(await _look(program.pid));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  }
 
   @override
   Future<Set<String>> stop() async {
+    _stopped = true;
+    await _watching;
     await program.stop();
-    return {};
+    return _found;
   }
 }

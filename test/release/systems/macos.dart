@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../running_program.dart';
 import '../watched_program.dart';
 import 'desktop_system.dart';
@@ -14,5 +16,26 @@ class MacosSystem extends DesktopSystem {
 
   @override
   Future<WatchedProgram> startWatched(String executable) async =>
-      PolledProgram(await RunningProgram.start(executable), (pid) async => {});
+      PolledProgram(await RunningProgram.start(executable), _connections);
+
+  static Future<Set<String>> _connections(int pid) async {
+    final lsof = await Process.run('/usr/sbin/lsof', [
+      '-nP', // addresses and ports as numbers
+      '-a', // both of the following
+      '-p$pid',
+      '-i',
+      '-Fn', // one line per connection, starting with "n"
+    ]);
+    return remoteAddressesInLsof('${lsof.stdout}');
+  }
 }
+
+/// Finds the other end of each connection, in lines such as
+/// `n192.168.1.5:50000->192.0.2.1:80` or `n[::1]:50000->[2001:db8::1]:80`.
+Set<String> remoteAddressesInLsof(String output) => {
+  for (final match in RegExp(
+    r'->\[?(.+?)\]?:\d+$',
+    multiLine: true,
+  ).allMatches(output))
+    match.group(1)!,
+};
