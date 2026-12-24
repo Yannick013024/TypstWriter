@@ -91,3 +91,54 @@ On GitHub, a pull request shows a green check for each of the three systems. A r
 ## Results
 
 Filled in by yannick-implementation
+
+### Baseline of the empty app (feature 1)
+
+Measured on 2026-12-24 with the released macOS app: MacBook Air, Apple M3, 24 GB memory, macOS 27.2.1, on battery.
+
+**This is an empty app**, without editor, Typst or fonts of its own. The numbers are a starting point and do not show whether the targets are met. The real test is in phase 2, with a 30-page essay.
+
+| What | Measured | Target in `mission.md` |
+|------|----------|------------------------|
+| Start until the first frame | 313 ms (middle of 10 starts, 309 to 355 ms) | At most 1 second until you can type |
+| The first start after a build | 724 ms | The same |
+| Memory, 5 seconds after the first frame | 45 MB (3 starts, all 45 MB) | Under 300 MB |
+| Highest memory during the start | 147 MB | Under 300 MB |
+| Size of the app | 19.7 MB | No target |
+| Size as a zip file | 7.9 MB | Download under 100 MB |
+
+- **Start** differs per moment: an earlier round on the same day gave 374 ms (328 to 405 ms), and 895 ms for the first start after a build. Compare only large differences.
+- **First start after a build** is about twice as slow. It was measured once per round.
+- **Memory** is the "footprint" that macOS keeps per program: memory that only this app uses. `ps` gives 99 to 103 MB, because it also counts parts of macOS that programs share. The earlier round gave 48 to 56 MB.
+
+To repeat it, run these commands in the project folder. They open the app 11 times and take about half a minute after the build.
+
+```bash
+export FLUTTER_MACOS_ARM64_ONLY=true
+APP="$PWD/build/macos/Build/Products/Release/typst_writer.app"
+rm -rf "$APP"
+flutter build macos --release
+cd "$TMPDIR"
+python3 - "$APP/Contents/MacOS/typst_writer" <<'EOF'
+import subprocess, sys, time
+for number in range(11):
+    begin = time.monotonic()
+    app = subprocess.Popen([sys.argv[1]], stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True)
+    for line in app.stdout:
+        if "first frame shown" in line:
+            print(round((time.monotonic() - begin) * 1000), "ms", flush=True)
+            break
+    if number > 7:
+        time.sleep(5)
+        subprocess.run(["footprint", "-p", str(app.pid)])
+        subprocess.run(["ps", "-o", "rss=", "-p", str(app.pid)])
+    app.terminate()
+    app.wait()
+EOF
+du -sk "$APP"
+ditto -c -k --keepParent "$APP" typst_writer.zip
+stat -f %z typst_writer.zip; rm typst_writer.zip
+```
+
+The first time is the start after the build. In the output of `footprint`, read `phys_footprint` and `phys_footprint_peak`.
