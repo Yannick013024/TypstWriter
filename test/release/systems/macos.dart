@@ -40,7 +40,8 @@ Set<String> remoteAddressesInLsof(String output) => otherComputers(
   ).allMatches(output).map((match) => match.group(1)!),
 );
 
-/// Whether macOS lets [app] use the network.
+/// Whether macOS lets [app] use the network. It blocks only apps that are in the
+/// sandbox and did not get permission.
 Future<bool> mayUseNetwork(String app) async {
   final codesign = await Process.run('codesign', [
     '--display',
@@ -48,5 +49,9 @@ Future<bool> mayUseNetwork(String app) async {
     '--xml',
     app,
   ]);
-  return '${codesign.stdout}'.contains('com.apple.security.network.');
+  final permissions = '${codesign.stdout}';
+  return !permissions.contains(
+        '<key>com.apple.security.app-sandbox</key><true/>',
+      ) ||
+      permissions.contains('com.apple.security.network.');
 }
