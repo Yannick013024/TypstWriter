@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'systems/linux.dart';
 import 'systems/macos.dart';
+import 'systems/windows.dart';
 
 /// Reads examples of what each system prints, so that the part for one system
 /// is also tested on the other two.
@@ -45,5 +46,26 @@ void main() {
         'sin_addr=inet_addr("127.0.0.53")}, 16) = 0\n';
 
     expect(remoteAddressesInTrace(trace), {'127.0.0.53, to look up a name'});
+  });
+
+  test('Windows: only connections of this program count (R-016)', () {
+    const output = '''
+
+Active Connections
+
+  Proto  Local Address          Foreign Address        State           PID
+  TCP    0.0.0.0:135            0.0.0.0:0              LISTENING       4242
+  TCP    10.1.0.4:50000         192.0.2.1:80           SYN_SENT        4242
+  TCP    10.1.0.4:50001         192.0.2.2:443          ESTABLISHED     42
+  TCP    127.0.0.1:50002        127.0.0.1:8181         ESTABLISHED     4242
+  TCP    [::]:135               [::]:0                 LISTENING       4242
+  TCP    [2001:db8::5]:50003    [2001:db8::1]:443      ESTABLISHED     4242
+  UDP    0.0.0.0:5353           *:*                                    4242
+''';
+
+    expect(remoteAddressesInNetstat(output, 4242), {
+      '192.0.2.1',
+      '2001:db8::1',
+    });
   });
 }
