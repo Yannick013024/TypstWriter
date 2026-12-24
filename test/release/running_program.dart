@@ -14,8 +14,10 @@ class RunningProgram {
     _process.exitCode.then((code) => _addLine('$_exitLine $code'));
   }
 
-  /// Starts [executable] outside the project folder, so that it cannot find
-  /// parts there which are missing from the app itself.
+  /// Starts [executable] outside the project folder and without that folder in
+  /// its search path, so that it cannot find parts there which are missing from
+  /// the app itself. On Windows, `flutter test` adds its own build of the Rust
+  /// library to the search path.
   static Future<RunningProgram> start(
     String executable, [
     List<String> arguments = const [],
@@ -24,6 +26,13 @@ class RunningProgram {
       File(executable).absolute.path,
       arguments,
       workingDirectory: Directory.systemTemp.path,
+      environment: {
+        'PATH': searchPathOutside(
+          Directory.current.path,
+          Platform.environment['PATH'] ?? '',
+          separator: Platform.isWindows ? ';' : ':',
+        ),
+      },
     ),
   );
 
@@ -87,4 +96,7 @@ String searchPathOutside(
   String project,
   String path, {
   required String separator,
-}) => path;
+}) => path
+    .split(separator)
+    .where((folder) => !folder.startsWith(project))
+    .join(separator);
