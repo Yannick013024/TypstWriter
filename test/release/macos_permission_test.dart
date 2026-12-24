@@ -37,4 +37,11 @@ void main() {
 
     expect(await mayUseNetwork(app), isTrue);
   });
+
+  test('an app outside the sandbox is found (R-016)', () async {
+    // Without the sandbox, an app needs no permission for the network.
+    final app = await appWithPermissions([]);
+
+    expect(await mayUseNetwork(app), isTrue);
+  });
 }
