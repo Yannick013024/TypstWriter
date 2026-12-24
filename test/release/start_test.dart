@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'app_copy.dart';
 import 'running_program.dart';
 import 'systems/desktop_system.dart';
 
@@ -25,11 +26,7 @@ void main() {
   test(
     'an app without its Rust library fails the start check (R-002)',
     () async {
-      final folder = await Directory.systemTemp.createTemp('typst_writer');
-      addTearDown(() => folder.delete(recursive: true));
-      final copy = '${folder.path}/${system.builtApp.split('/').last}';
-      final copied = await Process.run('cp', ['-R', system.builtApp, copy]);
-      expect(copied.exitCode, 0, reason: '${copied.stderr}');
+      final copy = await copyReleasedApp();
       await File('$copy/${system.rustLibrary}').delete(recursive: true);
 
       final app = await RunningProgram.start('$copy/${system.executable}');

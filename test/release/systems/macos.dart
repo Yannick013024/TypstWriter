@@ -39,3 +39,6 @@ Set<String> remoteAddressesInLsof(String output) => otherComputers(
     multiLine: true,
   ).allMatches(output).map((match) => match.group(1)!),
 );
+
+/// Whether macOS lets [app] use the network.
+Future<bool> mayUseNetwork(String app) async => false;
