@@ -1,0 +1,66 @@
+name: tests
+
+on:
+  pull_request:
+    branches: [developer, main]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request replaces the run that is still busy.
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: ${{ matrix.system }}
+    strategy:
+      # One failing system does not hide the results of the other two.
+      fail-fast: false
+      matrix:
+        include:
+          - system: Linux
+            machine: ubuntu-24.04
+          - system: Windows
+            machine: windows-2025
+          - system: macOS
+            machine: macos-26
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      # The commit of the official release 3.50.4. `flutter --version` on a
+      # developer's computer shows the first ten characters.
+      FLUTTER_VERSION: 3.50.4
+      FLUTTER_COMMIT: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install what Flutter and the checks need on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang cmake libgl1-mesa-dri libgtk-3-dev \
+            ninja-build pkg-config strace xvfb
+
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" \
+            https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      # Rustup is already on GitHub's machines. This installs the version in
+      # rust/rust-toolchain.toml.
+      - name: Install Rust
+        working-directory: rust
+        run: rustup toolchain install --no-self-update
+
+      - name: Run all checks
+        run: scripts/test.sh
