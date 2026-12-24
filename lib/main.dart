@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:typst_writer/src/rust/frb_generated.dart';
 
-void main() {
+Future<void> main() async {
+  // Without the core the app cannot work, so no window contents appear then.
+  await RustLib.init();
   runApp(const TypstWriterApp());
   _reportFirstFrame();
 }
