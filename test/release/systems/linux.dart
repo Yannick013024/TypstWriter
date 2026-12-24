@@ -1,3 +1,4 @@
+import '../other_computers.dart';
 import '../running_program.dart';
 import '../watched_program.dart';
 import 'desktop_system.dart';
@@ -17,4 +18,9 @@ class LinuxSystem extends DesktopSystem {
       PolledProgram(await RunningProgram.start(executable), (pid) async => {});
 }
 
-Set<String> remoteAddressesInTrace(String trace) => {};
+/// Finds the addresses in the calls that `strace` recorded.
+Set<String> remoteAddressesInTrace(String trace) => otherComputers(
+  RegExp(r'(?:inet_addr\(|inet_pton\(AF_INET6, )"([^"]+)"')
+      .allMatches(trace)
+      .map((match) => match.group(1)!),
+);
