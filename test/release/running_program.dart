@@ -1,0 +1,81 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+/// A program started by a test, together with everything it prints.
+class RunningProgram {
+  RunningProgram(this._process) {
+    for (final stream in [_process.stdout, _process.stderr]) {
+      stream
+          .transform(const Utf8Decoder(allowMalformed: true))
+          .transform(const LineSplitter())
+          .listen(_addLine);
+    }
+    _process.exitCode.then((code) => _addLine('$_exited $code'));
+  }
+
+  /// Starts [executable] outside the project folder, so that it cannot find
+  /// parts there which are missing from the app itself.
+  static Future<RunningProgram> start(
+    String executable, [
+    List<String> arguments = const [],
+  ]) async => RunningProgram(
+    await Process.start(
+      File(executable).absolute.path,
+      arguments,
+      workingDirectory: Directory.systemTemp.path,
+    ),
+  );
+
+  static const _exited = 'The program stopped by itself with exit code';
+
+  final Process _process;
+  final _lines = <String>[];
+  final _changes = StreamController<void>.broadcast();
+
+  int get pid => _process.pid;
+
+  void _addLine(String line) {
+    _lines.add(line);
+    _changes.add(null);
+  }
+
+  /// Waits until the program prints a line with [text]. Fails when that takes
+  /// longer than [limit], and at once when the program crashes or stops.
+  Future<void> waitForLine(
+    String text, {
+    Duration limit = const Duration(seconds: 30),
+  }) async {
+    final clock = Stopwatch()..start();
+    while (!_lines.any((line) => line.contains(text))) {
+      final failed = _lines.any(
+        (line) =>
+            line.contains('Unhandled Exception') || line.contains(_exited),
+      );
+      if (failed || clock.elapsed >= limit) {
+        throw ProgramFailure(
+          'No "$text" after ${clock.elapsed.inSeconds} seconds. '
+          'The program printed:\n${_lines.join('\n')}',
+        );
+      }
+      await _changes.stream.first.timeout(
+        limit - clock.elapsed,
+        onTimeout: () {},
+      );
+    }
+  }
+
+  Future<void> stop() async {
+    _process.kill();
+    await _process.exitCode;
+  }
+}
+
+class ProgramFailure implements Exception {
+  ProgramFailure(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}

@@ -1,0 +1,12 @@
+import 'desktop_system.dart';
+
+class WindowsSystem extends DesktopSystem {
+  @override
+  final builtApp = 'build/windows/x64/runner/Release';
+
+  @override
+  final executable = 'typst_writer.exe';
+
+  @override
+  final rustLibrary = 'rust_lib_typst_writer.dll';
+}
