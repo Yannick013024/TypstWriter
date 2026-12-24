@@ -29,7 +29,7 @@ void main() {
     );
     addTearDown(watched.stop);
     await watched.program.waitForLine(firstFrame);
-    await Future<void>.delayed(const Duration(seconds: 5));
+    await watched.program.keepsWorking(const Duration(seconds: 5));
 
     expect(await watched.stop(), isEmpty);
   });

@@ -8,7 +8,8 @@ import 'systems/desktop_system.dart';
 /// What the app prints once its first frame is drawn.
 const firstFrame = 'TypstWriter: first frame shown';
 
-/// Starts the app at [path] and fails if it does not work.
+/// Starts the app at [path]. Fails if it shows no first frame, or breaks within
+/// the three seconds after that.
 Future<void> checkStart(
   String path, [
   List<String> arguments = const [],
@@ -16,6 +17,7 @@ Future<void> checkStart(
   final app = await RunningProgram.start(path, arguments);
   addTearDown(app.stop);
   await app.waitForLine(firstFrame);
+  await app.keepsWorking(const Duration(seconds: 3));
 }
 
 /// Copies the released app, so that a test can damage it. The copy is deleted
