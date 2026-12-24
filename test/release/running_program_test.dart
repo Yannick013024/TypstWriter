@@ -16,4 +16,10 @@ void main() {
       r'C:\Windows\system32;C:\flutter\bin',
     );
   });
+
+  test('a folder next to the project stays in the search path (R-002)', () {
+    const path = r'D:\a\TypstWriter-tools;C:\Windows\system32';
+
+    expect(searchPathOutside(r'D:\a\TypstWriter', path, separator: ';'), path);
+  });
 }
