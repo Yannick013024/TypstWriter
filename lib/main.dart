@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:typst_writer/src/rust/frb_generated.dart';
 
@@ -14,9 +16,16 @@ Future<void> main() async {
 void reportErrors() {
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    debugPrint('TypstWriter: error: ${details.exception}');
+    _report(details.exception);
+  };
+  // All errors outside the window, such as a missing Rust core.
+  PlatformDispatcher.instance.onError = (error, stack) {
+    _report(error);
+    return false; // Flutter prints the details.
   };
 }
+
+void _report(Object error) => debugPrint('TypstWriter: error: $error');
 
 /// Prints one line once the first frame is drawn, so that the test run can tell an
 /// app that works from one that only starts.
