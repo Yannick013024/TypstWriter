@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../watched_program.dart';
 import 'linux.dart';
 import 'macos.dart';
 import 'windows.dart';
@@ -21,4 +22,7 @@ abstract class DesktopSystem {
 
   /// The Rust core, relative to the app.
   String get rustLibrary;
+
+  /// Starts [executable] and records its connections.
+  Future<WatchedProgram> startWatched(String executable);
 }

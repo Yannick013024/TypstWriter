@@ -1,3 +1,5 @@
+import '../running_program.dart';
+import '../watched_program.dart';
 import 'desktop_system.dart';
 
 class MacosSystem extends DesktopSystem {
@@ -9,4 +11,8 @@ class MacosSystem extends DesktopSystem {
 
   @override
   final rustLibrary = 'Contents/Frameworks/rust_lib_typst_writer.framework';
+
+  @override
+  Future<WatchedProgram> startWatched(String executable) async =>
+      PolledProgram(await RunningProgram.start(executable), (pid) async => {});
 }
