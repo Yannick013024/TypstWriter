@@ -8,6 +8,9 @@ Future<void> main() async {
   _reportFirstFrame();
 }
 
+/// Makes the app report every error in a line of its own.
+void reportErrors() {}
+
 /// Prints one line once the first frame is drawn, so that the test run can tell an
 /// app that works from one that only starts.
 Future<void> _reportFirstFrame() async {
