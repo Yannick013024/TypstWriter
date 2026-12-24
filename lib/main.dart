@@ -2,14 +2,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:typst_writer/src/rust/frb_generated.dart';
 
 Future<void> main() async {
+  reportErrors();
   // Without the core the app cannot work, so no window contents appear then.
   await RustLib.init();
   runApp(const TypstWriterApp());
   _reportFirstFrame();
 }
 
-/// Makes the app report every error in a line of its own.
-void reportErrors() {}
+/// Makes the app report every error in a line of its own. When the window cannot
+/// be built, Flutter keeps running and still shows a first frame.
+void reportErrors() {
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('TypstWriter: error: ${details.exception}');
+  };
+}
 
 /// Prints one line once the first frame is drawn, so that the test run can tell an
 /// app that works from one that only starts.
