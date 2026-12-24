@@ -8,8 +8,8 @@
 | Design | Material 3, from Flutter's official library | `material_ui` 1.14.0 | Maintained by the Flutter team. Move to Material 3 Expressive once the official version is stable | Third-party Expressive packages: extra dependency for the whole interface |
 | Core | Rust | 1.100.1 | Typst itself is a Rust library, so the compiler runs inside the app | Calling the `typst` command: slower, and no link between page and code |
 | Typst | Crates `typst`, `typst-ide`, `typst-render`, `typst-kit` | 0.15.1, all the same version | Official compiler, so the page is identical to real Typst output | Our own approximation of the layout |
-| Link between Dart and Rust | `flutter_rust_bridge` | 2.13.0 | Generates the connecting code for all three systems | Hand-written connection: error-prone |
-| Code editor | `re_editor` | 0.10.0 | Made for code and large files in Flutter | Our own editor: too much work. Fallback if the package falls short |
+| Link between Dart and Rust | `flutter_rust_bridge` | 2.13.0, with Flutter's native assets | Generates the connecting code for all three systems | Hand-written connection: error-prone |
+| Code editor | `re_editor` | 0.10.0 | Made for code and large files in Flutter | Our own editor: too much work. Fallback if the package falls short: our own adapted copy (MIT license) |
 | Backend and API | Not needed | - | Everything runs on the user's computer | Server: cost, login and privacy duties |
 | Database and migrations | Not needed | - | Documents are ordinary files; settings are one small local file | SQLite: nothing that needs it |
 | Login and permissions | Not needed in the app | - | No accounts; the system's file permissions apply. Push and pull use the git logins already set up on the computer | Logging in to GitHub inside the app: we would have to store keys safely on three systems |

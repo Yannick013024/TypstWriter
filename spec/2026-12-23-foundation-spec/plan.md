@@ -1,72 +1,84 @@
-# Plan: Foundation
+# Plan: foundation
 Status: approved on 2026-12-24
 
 ## Worktree setup
-Install: `flutter pub get` (Rust packages are fetched at the first build)
-Needed on the computer: Flutter 3.50.4, Rust 1.100.1, `typst` 0.15.1, Xcode. All present on the programmer's Mac
-Configuration: none. There are no secrets and no `.env` file
-Separate per worktree: `build/`, `.dart_tool/` and `rust/target/` are inside the worktree. There is no database, port or container
+
+Install: `flutter pub get`. Rust 1.100.1 is installed by `rustup` from `rust/rust-toolchain.toml`.
+Configuration: none. No secrets and no `.env` file. For builds on macOS, `scripts/test.sh` sets `FLUTTER_MACOS_ARM64_ONLY=true`.
+Separate per worktree: nothing. There is no database, port or container, and all build files stay inside the worktree. Run one speed test at a time, because two at once disturb each other.
 Check: `scripts/test.sh`
 
-## Feature 1: Test run on an empty project
+## Order
+
+| Unproven choice | The least that must exist to measure it | Measured in |
+|-----------------|------------------------------------------|-------------|
+| Free test runs on GitHub | One small test | Feature 1 |
+| Rust core inside the app on three systems | An empty app that starts | Feature 1 |
+| Start, memory and size | An empty app | Feature 1 as a baseline; full test in phase 2 |
+| `re_editor` with a 30-page essay | The editor alone | Feature 2, repeated with the core in feature 3 |
+| The same image on three systems | The main window | Feature 4 |
+
+All features are sequential: each builds on the one before, and they share `pubspec.yaml` and `lib/main.dart`.
+
+## Feature 1: Automated test run on an empty app
 Requirements: R-001, R-002, R-016
 Depends on: none
-Mode: sequential, because it sets up the shared configuration and dependencies
-Files: `pubspec.yaml`, `lib/main.dart`, `rust/`, `hook/`, `macos/`, `windows/`, `linux/`, `integration_test/`, `scripts/test.sh`, `.github/workflows/test.yml`, `.gitattributes` (same line endings on every system)
-Size: about 120 lines, without the files Flutter generates
+Mode: sequential, because it creates the shared configuration
+Files: `pubspec.yaml`, `lib/main.dart`, `hook/`, `rust/`, `macos/`, `windows/`, `linux/`, `scripts/`, `.github/workflows/test.yml`, `test/`
+Size: about 60 lines of production code. Scripts and generated project files do not count
 
-1.1 Create the empty Flutter and Rust project in a temporary folder and copy it in. `README.md`, `LICENSE` and `CLAUDE.md` stay untouched. Versions are pinned to those in `spec/tech-stack.md`
-1.2 Write the failing test: the app starts and shows its main window with a text that comes from the Rust core
-1.3 Implement the empty window. On macOS, build for Apple silicon and macOS 14 or newer only
-1.4 `scripts/test.sh`: formatting, code quality, Rust tests, Flutter tests, the app test, and a release build that is started and checked. Independent parts run at the same time
-1.5 GitHub Actions on `ubuntu-26.04`, `windows-2025` and `macos-26`, with a read-only token. Only GitHub's own actions are used, pinned to an exact version
-1.6 Network test: on Linux the released app runs while every connection attempt is recorded, and none may appear. On macOS, check that the released app has no network permission. Break it on purpose once, to prove that the test sees a connection
-1.7 Open a draft pull request from the spec branch to `developer`, so every later push is tested. Open a second one with a test that fails on purpose, check that it turns red, and close it
-1.8 If the Rust core does not build on Windows or Linux with build hooks: switch to Cargokit. If that also fails, **Stop:** show the programmer what fails
-1.9 Refactor and review
+1.1 Create the project with `flutter_rust_bridge_codegen create --integration-backend native-assets` for macOS, Windows and Linux. Set Rust to 1.100.1 with only the desktop targets, and macOS 14 as the minimum. Write a failing Dart test that asks the Rust core for its version, then make it pass.
+1.2 Write `scripts/test.sh`: formatting, code quality and tests for Dart and Rust. Independent parts run at the same time. It stops with an error if any part fails.
+1.3 Write the failing start check, then implement: build the release app, start it, wait at most 30 seconds for its first frame, stop it. Check on purpose that it fails when the Rust library is missing from the app.
+1.4 Write the failing network check, then implement. On Linux, record every connection the app attempts; on macOS and Windows, watch the app's connections while it runs. On macOS, also check that the released app has no network permission. Check on purpose that a test app that does connect is found.
+1.5 Write the GitHub workflow for the three systems, with read-only access and only GitHub's own actions, each fixed to an exact version.
+1.6 Prove R-001 with a draft pull request into `developer` that contains a failing test: the check must be red. Remove that test: the check must be green. Close this pull request without merging.
+1.7 Write down the baseline for start, memory and size under "Results" in `validation.md`.
+1.8 Refactor and review.
 
-## Feature 2: Code editor with typing speed test
-Requirements: R-003 (code panel), R-012
+If a system does not work with native assets: stop, and discuss it with the programmer before feature 2.
+
+## Feature 2: Code editor with a speed test
+Requirements: R-012
 Depends on: 1
-Mode: sequential, because it adds dependencies and changes the start of the app
-Files: `pubspec.yaml`, `lib/editor/`, `lib/main.dart`, `tool/speed/`, `scripts/speed.sh`, `test_data/essay-30-pages.typ`
-Size: about 160 lines
-Riskiest part
+Mode: sequential, because it adds dependencies. Riskiest part
+Files: `lib/editor/`, `tool/speed_test/`, `test/editor/`, `scripts/speed.sh`, `pubspec.yaml`
+Size: about 330 lines, all in one component
 
-2.1 Make the 30-page essay: made-up text with headings, citations, footnotes, a table, an image and cross-references. Check with the official `typst` command that it has 30 pages
-2.2 Write the failing tests for the editor boundary: show text, report each change, undo, paste, and difficult cases 1, 6 and 7. The same tests must pass for any later replacement
-2.3 Implement the boundary with `re_editor`, with long lines wrapped and automatic closing of quotes and brackets turned off
-2.4 Typing speed test, `scripts/speed.sh`: 300 characters at the start, middle and end of the essay, sent along the same route as a real keyboard, in a release build
-2.5 If the target is missed: tune settings and make small fixes, at most one round
-2.6 **Stop:** show the programmer the measurements. If the target is still missed, also show the alternatives: adapt the package, build our own editor, or change the target. Feature 3 starts only after the programmer's choice
-2.7 Refactor and review
+2.1 Write the generator for the made-up essay: about 12,500 words, with accents, other scripts and one paragraph of 20,000 characters. The same input always gives the same essay.
+2.2 Write the failing speed test for the editor alone, then build the smallest editor panel that passes: our own interface, with `re_editor` behind it, automatic closing and folding off. It types 300 characters in a normal paragraph and 300 in the very long one, in a release build.
+2.3 **Stop:** show the results to the programmer. If more than 5% of the characters take longer than 16 ms, the programmer decides about the target or the package before we continue.
+2.4 Write the failing tests for difficult cases 1, 2, 12, 13, 14, 15 and 17, one at a time, and correct each in our own code. If 17 cannot be corrected there, stop and propose the adapted copy.
+2.5 Write the failing tests for reporting edits: difficult cases 4, 7, 8, 9, 10, 11 and 16. Then implement: compare the text before and after, and report one edit, never halfway through a character.
+2.6 Refactor and review.
 
 ## Feature 3: Link between editor and core
-Requirements: R-003 and R-012 (typing stays correct and fast with the core connected)
+Requirements: R-012
 Depends on: 2
-Mode: sequential, because it changes how the editor of feature 2 reports changes
-Files: `rust/Cargo.toml`, `rust/src/document.rs`, `rust/src/api/`, `lib/editor/`, `lib/src/rust/` (generated)
-Size: about 120 lines
+Mode: sequential, because it changes the bridge that later features use
+Files: `rust/src/document.rs`, `rust/src/api/`, `lib/document/`, `lib/main.dart`, `test/document/`
+Size: about 160 lines
 
-3.1 Write the failing tests for the document in the core: difficult cases 2, 3, 4, 5 and 8
-3.2 Write the failing test with thousands of made-up edits: after each edit, editor and core hold the same text
-3.3 Implement the document in the core, and the conversion between the way Dart and Rust count characters. Use exact positions, not Typst's own text comparison
-3.4 Implement the link, including the check that both texts are equal and the repair if they are not
-3.5 Run `scripts/speed.sh` again. If the target is now missed, **Stop:** show the programmer the difference with feature 2
-3.6 Refactor and review
+3.1 Write the failing Rust tests for the document: apply an edit at a position counted in UTF-16, refuse a position outside the text or halfway through a character, and leave all other text exactly as it was. Then implement.
+3.2 Write the failing tests for the link: difficult cases 3 to 11 and 16, now with the real core. Then implement: each edit is one direct call, and the core answers with its new length.
+3.3 Write the failing test for a difference between the two, caused on purpose. Then implement: the core takes over the editor's text and the log says so, without document text.
+3.4 Write the generated-input test: 2,000 random series of edits, with undo and redo. After each edit, both texts must be the same. A failure prints the number that repeats it.
+3.5 Run the speed test again, now including the core. The limit stays 16 ms.
+3.6 Refactor and review.
 
-## Feature 4: App window
+## Feature 4: The app window
 Requirements: R-003, R-004, R-005, R-006, R-007, R-131
-Depends on: 2
-Mode: sequential, because it changes the same start file as features 2 and 3
-Files: `lib/app/`, `lib/l10n/`, `lib/main.dart`, `fonts/` (Roboto), the start size and minimum size in `macos/`, `windows/` and `linux/`
-Size: about 300 lines
+Depends on: 3
+Mode: sequential, because it changes `lib/main.dart` and shared configuration
+Files: `lib/window/`, `lib/l10n/`, `lib/main.dart`, `assets/fonts/`, `test/window/`, `integration_test/`
+Size: about 320 lines, all in one component
 
-4.1 Write the failing tests: both panels are visible, dragging and arrow keys move the divider, the limits hold, the system setting is followed, each button changes only its own panel, Dutch and English texts are complete, and difficult cases 9, 10 and 11
-4.2 Implement the two panels with the divider, and the line in the empty page panel
-4.3 Implement light and dark with a button per panel, and both languages
-4.4 Buttons and divider have a name for screen readers and work with the keyboard
-4.5 **Stop:** show the programmer the real window in blue, teal and neutral grey, each in light and dark. The programmer picks one
-4.6 Write the test for the shared reference image. The position and size of every element must be the same on the three systems, to within 1 pixel. In the image, at most 2% of the pixels may differ clearly (more than 10% in brightness or colour), because each system smooths letters differently
-4.7 **Stop:** the programmer approves the reference images, light and dark. If the systems differ more than 2%, show the differences and let the programmer decide. The limit is never raised without asking
-4.8 Refactor and review
+4.1 **Stop:** show the programmer two designs of the main window as images, each in light and dark: main colour, code font (Roboto Mono or DejaVu Sans Mono), divider, and place of the two buttons. Both use Material 3 and Roboto. Continue with the approved design.
+4.2 Write the failing tests for the panels and the divider, then implement.
+4.3 Write the failing tests for light and dark, including difficult cases 5 and 19, then implement: follow the system, and one button per panel.
+4.4 Write the failing tests for the languages, including difficult case 18, then implement. All text is in the language files.
+4.5 Write the end-to-end test in the real app: start, type a sentence, drag the divider, press both buttons. The text in the core is still exactly what was typed.
+4.6 Write the image comparison with one reference image, made on macOS after approval of the design. At most 1% of the pixels may differ clearly, meaning by more than 32 of the 255 steps in a colour. Check on purpose that a changed button colour is found.
+4.7 **Stop:** only if a system does not meet 4.6. Show the images next to each other; the programmer decides about the tolerance.
+4.8 Run the speed test again in the complete window.
+4.9 Refactor and review.

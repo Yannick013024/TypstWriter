@@ -37,6 +37,7 @@ If a speed or size target cannot be met, the programmer decides about the target
 
 ## Phase 2: Typst pages
 Status: todo
+Notes: spec/notes/typst-pages.md
 Goal: the page follows your typing, and we know whether everything together is fast enough
 
 Features:
@@ -60,9 +61,12 @@ If a speed or size target cannot be met, the programmer decides about the target
   Accepted when: memory stays under 300 MB during 10 minutes of editing a 30-page essay.
 - R-015 (W-002): The download MUST be smaller than 100 MB.
   Accepted when: the packed macOS app is smaller than 100 MB.
+- R-132 (W-020): The page MUST show dark paper with light text when the page panel is dark.
+  Accepted when: the sample document is dark on screen, while its exported pages are identical to those in light.
 
 ## Phase 3: Write code, see pages
 Status: todo
+Notes: spec/notes/write-code-see-pages.md
 Goal: you can open a project, write Typst on the left, see the pages update on the right, and export a PDF
 
 Features:
@@ -95,6 +99,7 @@ Requirements:
 
 ## Phase 4: Type on the page
 Status: todo
+Notes: spec/notes/type-on-the-page.md
 Goal: you can click on the page and type there, and the code changes along
 
 Features:
