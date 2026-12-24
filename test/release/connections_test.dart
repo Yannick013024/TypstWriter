@@ -37,4 +37,13 @@ void main() {
       '192.0.2.2',
     });
   });
+
+  test('Linux: looking up a name on the internet counts (R-016)', () {
+    // The computer's own name service passes the question on to the internet.
+    const trace =
+        '4242 connect(5, {sa_family=AF_INET, sin_port=htons(53), '
+        'sin_addr=inet_addr("127.0.0.53")}, 16) = 0\n';
+
+    expect(remoteAddressesInTrace(trace), {'127.0.0.53, to look up a name'});
+  });
 }
