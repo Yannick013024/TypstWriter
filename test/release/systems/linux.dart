@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../other_computers.dart';
 import '../running_program.dart';
 import '../watched_program.dart';
@@ -14,8 +16,44 @@ class LinuxSystem extends DesktopSystem {
   final rustLibrary = 'lib/librust_lib_typst_writer.so';
 
   @override
-  Future<WatchedProgram> startWatched(String executable) async =>
-      PolledProgram(await RunningProgram.start(executable), (pid) async => {});
+  Future<WatchedProgram> startWatched(String executable) async {
+    final folder = await Directory.systemTemp.createTemp('typst_writer');
+    final trace = File('${folder.path}/trace');
+    return _TracedProgram(
+      await RunningProgram.start('/usr/bin/strace', [
+        '--follow-forks',
+        '--trace=connect,sendto,sendmsg,sendmmsg',
+        '--output=${trace.path}',
+        File(executable).absolute.path,
+      ]),
+      trace,
+    );
+  }
+}
+
+/// Runs inside `strace`, which records every attempt to connect, even one that
+/// fails at once.
+class _TracedProgram implements WatchedProgram {
+  _TracedProgram(this.program, this._trace);
+
+  @override
+  final RunningProgram program;
+
+  final File _trace;
+
+  late final _found = _finish();
+
+  @override
+  Future<Set<String>> stop() => _found;
+
+  Future<Set<String>> _finish() async {
+    // `strace` ignores requests to stop, but stops together with the program.
+    await Process.run('pkill', ['--parent', '${program.pid}']);
+    await program.exited;
+    final found = remoteAddressesInTrace(await _trace.readAsString());
+    await _trace.parent.delete(recursive: true);
+    return found;
+  }
 }
 
 /// Finds the addresses in the calls that `strace` recorded. A question to the

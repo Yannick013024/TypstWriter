@@ -30,7 +30,7 @@ void main() {
     );
 
     final watched = await system.startWatched('${folder.path}/connecting.exe');
-    addTearDown(watched.program.stop);
+    addTearDown(watched.stop);
     await watched.program.waitForLine('connecting');
     await Future<void>.delayed(const Duration(seconds: 2));
 

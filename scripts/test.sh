@@ -43,7 +43,7 @@ release_checks() {
   if [ "$system" = linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
     display=(xvfb-run --auto-servernum)
   fi
-  ${display[@]+"${display[@]}"} flutter test --no-pub --tags release
+  ${display[@]+"${display[@]}"} flutter test --no-pub --concurrency=1 --tags release
 }
 
 # One after the other, because building the app replaces the Rust library that

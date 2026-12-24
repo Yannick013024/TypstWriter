@@ -11,7 +11,7 @@ class RunningProgram {
           .transform(const LineSplitter())
           .listen(_addLine);
     }
-    _process.exitCode.then((code) => _addLine('$_exited $code'));
+    _process.exitCode.then((code) => _addLine('$_exitLine $code'));
   }
 
   /// Starts [executable] outside the project folder, so that it cannot find
@@ -27,13 +27,15 @@ class RunningProgram {
     ),
   );
 
-  static const _exited = 'The program stopped by itself with exit code';
+  static const _exitLine = 'The program stopped by itself with exit code';
 
   final Process _process;
   final _lines = <String>[];
   final _changes = StreamController<void>.broadcast();
 
   int get pid => _process.pid;
+
+  Future<void> get exited => _process.exitCode;
 
   void _addLine(String line) {
     _lines.add(line);
@@ -50,7 +52,7 @@ class RunningProgram {
     while (!_lines.any((line) => line.contains(text))) {
       final failed = _lines.any(
         (line) =>
-            line.contains('Unhandled Exception') || line.contains(_exited),
+            line.contains('Unhandled Exception') || line.contains(_exitLine),
       );
       if (failed || clock.elapsed >= limit) {
         throw ProgramFailure(
@@ -67,7 +69,7 @@ class RunningProgram {
 
   Future<void> stop() async {
     _process.kill();
-    await _process.exitCode;
+    await exited;
   }
 }
 
