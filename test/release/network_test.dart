@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'start_test.dart' show firstFrame;
 import 'systems/desktop_system.dart';
 
 void main() {
@@ -35,5 +36,16 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 2));
 
     expect(await watched.stop(), contains('192.0.2.1'));
+  });
+
+  test('the released app contacts no other computer (R-016)', () async {
+    final watched = await system.startWatched(
+      '${system.builtApp}/${system.executable}',
+    );
+    addTearDown(watched.stop);
+    await watched.program.waitForLine(firstFrame);
+    await Future<void>.delayed(const Duration(seconds: 5));
+
+    expect(await watched.stop(), isEmpty);
   });
 }
