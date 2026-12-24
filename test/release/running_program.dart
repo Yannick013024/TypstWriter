@@ -91,12 +91,16 @@ class ProgramFailure implements Exception {
   String toString() => message;
 }
 
-/// Leaves out the parts of the search path [path] that are inside [project].
+/// Leaves out the folders in the search path [path] that are [project] itself
+/// or inside it.
 String searchPathOutside(
   String project,
   String path, {
   required String separator,
-}) => path
-    .split(separator)
-    .where((folder) => !folder.startsWith(project))
-    .join(separator);
+}) {
+  final inProject = RegExp('${RegExp.escape(project)}(?:[/\\\\]|\$)');
+  return path
+      .split(separator)
+      .where((folder) => !folder.startsWith(inProject))
+      .join(separator);
+}
