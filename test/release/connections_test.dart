@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'systems/linux.dart';
 import 'systems/macos.dart';
 
 /// Reads examples of what each system prints, so that the part for one system
@@ -18,5 +19,22 @@ void main() {
         'n[2001:db8::5]:50002->[2001:db8::1]:443\n';
 
     expect(remoteAddressesInLsof(output), {'2001:db8::1'});
+  });
+
+  test('Linux: each attempt to reach another computer counts (R-016)', () {
+    const trace = '''
+4242 connect(3, {sa_family=AF_UNIX, sun_path=@"/tmp/.X11-unix/X99"}, 20) = 0
+4242 connect(5, {sa_family=AF_INET, sin_port=htons(8181), sin_addr=inet_addr("127.0.0.1")}, 16) = 0
+4243 connect(6, {sa_family=AF_INET6, sin6_port=htons(8181), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "::1", &sin6_addr), sin6_scope_id=0}, 28) = 0
+4243 connect(7, {sa_family=AF_INET, sin_port=htons(80), sin_addr=inet_addr("192.0.2.1")}, 16) = -1 EINPROGRESS (Operation now in progress)
+4244 connect(8, {sa_family=AF_INET6, sin6_port=htons(443), sin6_flowinfo=htonl(0), inet_pton(AF_INET6, "2001:db8::1", &sin6_addr), sin6_scope_id=0}, 28) = -1 ENETUNREACH (Network is unreachable)
+4244 sendto(9, "hello", 5, 0, {sa_family=AF_INET, sin_port=htons(9), sin_addr=inet_addr("192.0.2.2")}, 16) = 5
+''';
+
+    expect(remoteAddressesInTrace(trace), {
+      '192.0.2.1',
+      '2001:db8::1',
+      '192.0.2.2',
+    });
   });
 }

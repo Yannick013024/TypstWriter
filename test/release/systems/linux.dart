@@ -16,3 +16,5 @@ class LinuxSystem extends DesktopSystem {
   Future<WatchedProgram> startWatched(String executable) async =>
       PolledProgram(await RunningProgram.start(executable), (pid) async => {});
 }
+
+Set<String> remoteAddressesInTrace(String trace) => {};
