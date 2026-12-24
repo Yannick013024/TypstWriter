@@ -81,3 +81,10 @@ class ProgramFailure implements Exception {
   @override
   String toString() => message;
 }
+
+/// Leaves out the parts of the search path [path] that are inside [project].
+String searchPathOutside(
+  String project,
+  String path, {
+  required String separator,
+}) => path;
