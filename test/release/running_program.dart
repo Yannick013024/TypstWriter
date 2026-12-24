@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+/// How the app starts the line in which it reports an error.
+const errorReport = 'TypstWriter: error: ';
+
 /// A program started by a test, together with everything it prints.
 class RunningProgram {
   RunningProgram(this._process) {
@@ -80,7 +83,10 @@ class RunningProgram {
       if (_exitCode != null) {
         _fail('The program stopped by itself with exit code $_exitCode.');
       }
-      if (_lines.any((line) => line.contains('Unhandled Exception'))) {
+      if (_lines.any(
+        (line) =>
+            line.contains('Unhandled Exception') || line.contains(errorReport),
+      )) {
         _fail('The program reported an error.');
       }
       if (until()) return true;
