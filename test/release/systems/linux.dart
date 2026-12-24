@@ -16,7 +16,7 @@ class LinuxSystem extends DesktopSystem {
   final rustLibrary = 'lib/librust_lib_typst_writer.so';
 
   @override
-  Future<WatchedProgram> startWatched(String executable) async {
+  Future<WatchedProgram> startWatched(String path) async {
     final folder = await Directory.systemTemp.createTemp('typst_writer');
     final trace = File('${folder.path}/trace');
     return _TracedProgram(
@@ -24,7 +24,7 @@ class LinuxSystem extends DesktopSystem {
         '--follow-forks',
         '--trace=connect,sendto,sendmsg,sendmmsg',
         '--output=${trace.path}',
-        File(executable).absolute.path,
+        File(path).absolute.path,
       ]),
       trace,
     );

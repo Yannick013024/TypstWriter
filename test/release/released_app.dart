@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'systems/desktop_system.dart';
 
+/// What the app prints once its first frame is drawn.
+const firstFrame = 'TypstWriter: first frame shown';
+
 /// Copies the released app, so that a test can damage it. The copy is deleted
 /// after the test. Returns its location.
 Future<String> copyReleasedApp() async {

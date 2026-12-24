@@ -16,8 +16,8 @@ class WindowsSystem extends DesktopSystem {
   final rustLibrary = 'rust_lib_typst_writer.dll';
 
   @override
-  Future<WatchedProgram> startWatched(String executable) async =>
-      PolledProgram(await RunningProgram.start(executable), _connections);
+  Future<WatchedProgram> startWatched(String path) async =>
+      PolledProgram(await RunningProgram.start(path), _connections);
 
   static Future<Set<String>> _connections(int pid) async {
     // -a: all connections, -n: addresses as numbers, -o: with the program

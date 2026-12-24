@@ -8,7 +8,7 @@ Future<void> main() async {
   _reportFirstFrame();
 }
 
-/// Prints one line once the window is visible, so that the test run can tell an
+/// Prints one line once the first frame is drawn, so that the test run can tell an
 /// app that works from one that only starts.
 Future<void> _reportFirstFrame() async {
   await WidgetsBinding.instance.waitUntilFirstFrameRasterized;

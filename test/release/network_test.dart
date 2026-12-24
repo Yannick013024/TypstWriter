@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'start_test.dart' show firstFrame;
+import 'released_app.dart';
 import 'systems/desktop_system.dart';
 
 void main() {

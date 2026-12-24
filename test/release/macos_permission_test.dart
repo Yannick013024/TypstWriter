@@ -6,7 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'app_copy.dart';
+import 'released_app.dart';
 import 'systems/desktop_system.dart';
 import 'systems/macos.dart';
 

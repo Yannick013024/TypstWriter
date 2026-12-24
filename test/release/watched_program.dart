@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'running_program.dart';
 
 /// A running program whose connections are recorded.

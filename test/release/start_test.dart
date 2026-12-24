@@ -5,11 +5,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'app_copy.dart';
+import 'released_app.dart';
 import 'running_program.dart';
 import 'systems/desktop_system.dart';
-
-const firstFrame = 'TypstWriter: first frame shown';
 
 void main() {
   final system = DesktopSystem.current;

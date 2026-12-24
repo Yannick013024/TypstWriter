@@ -23,6 +23,6 @@ abstract class DesktopSystem {
   /// The Rust core, relative to the app.
   String get rustLibrary;
 
-  /// Starts [executable] and records its connections.
-  Future<WatchedProgram> startWatched(String executable);
+  /// Starts the program at [path] and records its connections.
+  Future<WatchedProgram> startWatched(String path);
 }
