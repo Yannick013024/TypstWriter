@@ -8,5 +8,8 @@ Future<void> main(List<String> arguments) async {
   switch (arguments.single) {
     case 'quit':
       exit(1);
+    case 'report an error':
+      stdout.writeln('TypstWriter: error: something went wrong');
+      await Future<void>.delayed(const Duration(minutes: 1));
   }
 }

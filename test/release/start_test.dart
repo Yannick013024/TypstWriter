@@ -48,4 +48,14 @@ void main() {
       failsWith('stopped by itself with exit code 1'),
     );
   });
+
+  test('an app that reports an error after its first frame fails the start '
+      'check (R-002)', () async {
+    final app = await compileProgram('test/release/faulty_program.dart');
+
+    await expectLater(
+      checkStart(app, ['report an error']),
+      failsWith('something went wrong'),
+    );
+  });
 }
