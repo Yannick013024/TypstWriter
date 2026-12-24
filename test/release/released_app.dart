@@ -2,10 +2,21 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'running_program.dart';
 import 'systems/desktop_system.dart';
 
 /// What the app prints once its first frame is drawn.
 const firstFrame = 'TypstWriter: first frame shown';
+
+/// Starts the app at [path] and fails if it does not work.
+Future<void> checkStart(
+  String path, [
+  List<String> arguments = const [],
+]) async {
+  final app = await RunningProgram.start(path, arguments);
+  addTearDown(app.stop);
+  await app.waitForLine(firstFrame);
+}
 
 /// Copies the released app, so that a test can damage it. The copy is deleted
 /// after the test. Returns its location.

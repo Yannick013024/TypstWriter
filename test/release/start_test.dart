@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'compile_program.dart';
 import 'released_app.dart';
 import 'running_program.dart';
 import 'systems/desktop_system.dart';
@@ -12,13 +13,17 @@ import 'systems/desktop_system.dart';
 void main() {
   final system = DesktopSystem.current;
 
-  test('the released app shows its first frame (R-002)', () async {
-    final app = await RunningProgram.start(
-      '${system.builtApp}/${system.executable}',
-    );
-    addTearDown(app.stop);
+  /// Matches a start check that fails with [reason].
+  Matcher failsWith(String reason) => throwsA(
+    isA<ProgramFailure>().having(
+      (failure) => failure.message,
+      'message',
+      contains(reason),
+    ),
+  );
 
-    await app.waitForLine(firstFrame);
+  test('the released app shows its first frame (R-002)', () async {
+    await checkStart('${system.builtApp}/${system.executable}');
   });
 
   test(
@@ -27,19 +32,20 @@ void main() {
       final copy = await copyReleasedApp();
       await File('$copy/${system.rustLibrary}').delete(recursive: true);
 
-      final app = await RunningProgram.start('$copy/${system.executable}');
-      addTearDown(app.stop);
-
       await expectLater(
-        app.waitForLine(firstFrame),
-        throwsA(
-          isA<ProgramFailure>().having(
-            (failure) => failure.message,
-            'message',
-            contains('rust_lib_typst_writer'),
-          ),
-        ),
+        checkStart('$copy/${system.executable}'),
+        failsWith('rust_lib_typst_writer'),
       );
     },
   );
+
+  test('an app that quits after its first frame fails the start check '
+      '(R-002)', () async {
+    final app = await compileProgram('test/release/faulty_program.dart');
+
+    await expectLater(
+      checkStart(app, ['quit']),
+      failsWith('stopped by itself with exit code 1'),
+    );
+  });
 }
