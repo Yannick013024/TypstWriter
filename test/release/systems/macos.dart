@@ -41,4 +41,12 @@ Set<String> remoteAddressesInLsof(String output) => otherComputers(
 );
 
 /// Whether macOS lets [app] use the network.
-Future<bool> mayUseNetwork(String app) async => false;
+Future<bool> mayUseNetwork(String app) async {
+  final codesign = await Process.run('codesign', [
+    '--display',
+    '--entitlements=-',
+    '--xml',
+    app,
+  ]);
+  return '${codesign.stdout}'.contains('com.apple.security.network.');
+}
