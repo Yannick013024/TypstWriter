@@ -1,0 +1,3 @@
+# The same line endings on every system. Windows would otherwise change them,
+# and then the scripts and the formatting checks fail there.
+* text=auto eol=lf
