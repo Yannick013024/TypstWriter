@@ -36,6 +36,8 @@ class PolledProgram implements WatchedProgram {
   Future<Set<String>> stop() async {
     _stopped = true;
     await _watching;
+    // One last look, because the previous one may have begun too early.
+    _found.addAll(await _look(program.pid));
     await program.stop();
     return _found;
   }
