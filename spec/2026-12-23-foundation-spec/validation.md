@@ -94,22 +94,22 @@ Filled in by yannick-implementation
 
 ### Baseline of the empty app (feature 1)
 
-Measured on 2026-12-24 with the released macOS app: MacBook Air, Apple M3, 24 GB memory, macOS 27.2.1, on battery.
+Measured on 2026-12-24 with the released macOS app: MacBook Air, Apple M3, 24 GB memory, macOS 27.2.1. There were three rounds: two by the builder, on battery, and one by the reviewer, with the app in a new folder and just after heavy work on the Mac. The table gives the range over all three.
 
 **This is an empty app**, without editor, Typst or fonts of its own. The numbers are a starting point and do not show whether the targets are met. The real test is in phase 2, with a 30-page essay.
 
 | What | Measured | Target in `mission.md` |
 |------|----------|------------------------|
-| Start until the first frame | 313 ms (middle of 10 starts, 309 to 355 ms) | At most 1 second until you can type |
-| The first start after a build | 724 ms | The same |
-| Memory, 5 seconds after the first frame | 45 MB (3 starts, all 45 MB) | Under 300 MB |
-| Highest memory during the start | 147 MB | Under 300 MB |
+| Start until the first frame | 0.3 to 0.55 seconds | At most 1 second until you can type |
+| The first start after a build | 0.7 to 3.6 seconds | The same |
+| Memory, 5 seconds after the first frame | 45 to 56 MB, and once 120 MB | Under 300 MB |
+| Highest memory during the start | 147 to 181 MB | Under 300 MB |
 | Size of the app | 19.7 MB | No target |
 | Size as a zip file | 7.9 MB | Download under 100 MB |
 
-- **Start** differs per moment: an earlier round on the same day gave 374 ms (328 to 405 ms), and 895 ms for the first start after a build. Compare only large differences.
-- **First start after a build** is about twice as slow. It was measured once per round.
-- **Memory** is the "footprint" that macOS keeps per program: memory that only this app uses. `ps` gives 99 to 103 MB, because it also counts parts of macOS that programs share. The earlier round gave 48 to 56 MB.
+- **Start** depends on what else the Mac is doing. The middle value was 313 ms in one round of the builder and 374 ms in the other; the reviewer measured 363 to 550 ms. Compare only large differences, and measure on a quiet Mac.
+- **The first start after a build** is much slower: 0.7 and 0.9 seconds for the builder, and 3.6 seconds for the reviewer. That last one is above 1 second, so phase 2 has to look at the first start separately.
+- **Memory** is the "footprint" that macOS keeps per program: memory that only this app uses. `ps` gives about 100 to 115 MB, because it also counts parts of macOS that programs share. Why one start of the reviewer gave 120 MB is not known.
 
 To repeat it, run these commands in the project folder. They open the app 11 times and take about half a minute after the build.
 
