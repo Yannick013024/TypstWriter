@@ -1,5 +1,9 @@
 name: tests
 
+# Runs when a pull request is opened or reopened, and after each push to it.
+# Not when only its target branch changes: GitHub reports that as "edited", just
+# like every change to the title or text, and that would restart the whole run
+# each time. After changing the target, close and reopen the pull request.
 on:
   pull_request:
     branches: [developer, main]
