@@ -16,16 +16,17 @@ Future<void> main() async {
 void reportErrors() {
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    _report(details.exception);
+    _report(details.exception, details.stack);
   };
   // All errors outside the window, such as a missing Rust core.
   PlatformDispatcher.instance.onError = (error, stack) {
-    _report(error);
-    return false; // Flutter prints the details.
+    _report(error, stack);
+    return true;
   };
 }
 
-void _report(Object error) => debugPrint('TypstWriter: error: $error');
+void _report(Object error, StackTrace? stack) =>
+    debugPrint('TypstWriter: error: $error\n$stack');
 
 /// Prints one line once the first frame is drawn, so that the test run can tell
 /// an app that works from one that only starts.
