@@ -84,8 +84,6 @@ class RunningProgram {
         _fail('The program stopped by itself with exit code $_exitCode.');
       }
       if (_lines.any((line) => line.contains(errorReport))) {
-        // Flutter prints the details just after this line.
-        await Future<void>.delayed(const Duration(seconds: 1));
         _fail('The program reported an error.');
       }
       if (until()) return true;

@@ -25,9 +25,7 @@ void reportErrors() {
   };
 }
 
-/// Names only the kind of error, because its text can quote the user's document.
-void _report(Object error) =>
-    debugPrint('TypstWriter: error: ${error.runtimeType}');
+void _report(Object error) => debugPrint('TypstWriter: error: $error');
 
 /// Prints one line once the first frame is drawn, so that the test run can tell
 /// an app that works from one that only starts.

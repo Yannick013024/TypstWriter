@@ -22,7 +22,9 @@ void main() {
     debugPrint = normalPrint;
     FlutterError.onError = normalWidgetErrors;
     PlatformDispatcher.instance.onError = normalOtherErrors;
-    // Only the kind of error: its text can quote the user's document.
-    expect(printed, contains('TypstWriter: error: StateError'));
+    expect(
+      printed,
+      contains(startsWith('TypstWriter: error: Bad state: broken window')),
+    );
   });
 }
