@@ -10,8 +10,13 @@ abstract class WatchedProgram {
 }
 
 /// Looks again and again which connections the program has, for systems that
-/// cannot record them without administrator rights. A connection that opens and
-/// closes between two looks is missed.
+/// cannot record them without administrator rights. This misses:
+/// - a connection that opens and closes between two looks;
+/// - a name lookup, because the system does that for the program;
+/// - messages without a connection (UDP), because the lists do not show where
+///   they go.
+///
+/// Linux does record these.
 class PolledProgram implements WatchedProgram {
   PolledProgram(this.program, this._look) {
     _watching = _watch();

@@ -29,7 +29,8 @@ class WindowsSystem extends DesktopSystem {
 }
 
 /// Finds the other end of each connection of program [pid]. Port 0 means that
-/// there is no other end, because the program only listens.
+/// there is no other end, because the program only listens. Windows lists a
+/// connection that was just closed under program 0, so that one is missed.
 Set<String> remoteAddressesInNetstat(String output, int pid) => {
   for (final match in RegExp(
     '^ *TCP +\\S+ +\\[?(\\S+?)\\]?:[1-9]\\d* .* $pid\\s*\$',
