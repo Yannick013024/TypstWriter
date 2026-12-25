@@ -1,6 +1,8 @@
 @Tags(['release'])
 library;
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'compile_program.dart';
@@ -15,12 +17,15 @@ void main() {
       'test/release/connecting_program.dart',
     );
 
-    final watched = await system.startWatched(program);
-    addTearDown(watched.stop);
-    await watched.program.waitForLine('connecting');
-    await Future<void>.delayed(const Duration(seconds: 2));
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    server.listen((_) {});
 
-    expect(await watched.stop(), contains('192.0.2.1'));
+    final watched = await system.startWatched(program, ['${server.port}']);
+    addTearDown(watched.stop);
+    await watched.program.waitForLine('connected');
+
+    expect(await watched.stop(), contains('127.0.0.1'));
   });
 
   test('the released app contacts no other computer (R-016)', () async {

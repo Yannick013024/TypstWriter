@@ -24,5 +24,8 @@ abstract class DesktopSystem {
   String get rustLibrary;
 
   /// Starts the program at [path] and records its connections.
-  Future<WatchedProgram> startWatched(String path);
+  Future<WatchedProgram> startWatched(
+    String path, [
+    List<String> arguments = const [],
+  ]);
 }

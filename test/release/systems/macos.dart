@@ -16,8 +16,11 @@ class MacosSystem extends DesktopSystem {
   final rustLibrary = 'Contents/Frameworks/rust_lib_typst_writer.framework';
 
   @override
-  Future<WatchedProgram> startWatched(String path) async =>
-      PolledProgram(await RunningProgram.start(path), _connections);
+  Future<WatchedProgram> startWatched(
+    String path, [
+    List<String> arguments = const [],
+  ]) async =>
+      PolledProgram(await RunningProgram.start(path, arguments), _connections);
 
   static Future<Set<String>> _connections(int pid) async {
     final lsof = await Process.run('/usr/sbin/lsof', [
