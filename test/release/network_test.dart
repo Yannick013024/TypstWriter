@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'compile_program.dart';
+import 'other_computers.dart';
 import 'released_app.dart';
 import 'systems/desktop_system.dart';
 
@@ -36,6 +37,6 @@ void main() {
     await watched.program.waitForLine(firstFrame);
     await watched.program.keepsWorking(const Duration(seconds: 5));
 
-    expect(await watched.stop(), isEmpty);
+    expect(otherComputers(await watched.stop()), isEmpty);
   });
 }

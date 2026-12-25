@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'other_computers.dart';
 import 'systems/linux.dart';
 import 'systems/macos.dart';
 import 'systems/windows.dart';
@@ -19,7 +20,7 @@ void main() {
         'f15\n'
         'n[2001:db8::5]:50002->[2001:db8::1]:443\n';
 
-    expect(remoteAddressesInLsof(output), {'2001:db8::1'});
+    expect(otherComputers(remoteAddressesInLsof(output)), {'2001:db8::1'});
   });
 
   test('Linux: each attempt to reach another computer counts (R-016)', () {
@@ -32,7 +33,7 @@ void main() {
 4244 sendto(9, "hello", 5, 0, {sa_family=AF_INET, sin_port=htons(9), sin_addr=inet_addr("192.0.2.2")}, 16) = 5
 ''';
 
-    expect(remoteAddressesInTrace(trace), {
+    expect(otherComputers(remoteAddressesInTrace(trace)), {
       '192.0.2.1',
       '2001:db8::1',
       '192.0.2.2',
@@ -45,7 +46,9 @@ void main() {
         '4242 connect(5, {sa_family=AF_INET, sin_port=htons(53), '
         'sin_addr=inet_addr("127.0.0.53")}, 16) = 0\n';
 
-    expect(remoteAddressesInTrace(trace), {'127.0.0.53, to look up a name'});
+    expect(otherComputers(remoteAddressesInTrace(trace)), {
+      '127.0.0.53, to look up a name',
+    });
   });
 
   test('Windows: only connections of this program count (R-016)', () {
@@ -63,7 +66,7 @@ Active Connections
   UDP    0.0.0.0:5353           *:*                                    4242
 ''';
 
-    expect(remoteAddressesInNetstat(output, 4242), {
+    expect(otherComputers(remoteAddressesInNetstat(output, 4242)), {
       '192.0.2.1',
       '2001:db8::1',
     });

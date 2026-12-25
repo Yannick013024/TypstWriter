@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import '../other_computers.dart';
 import '../running_program.dart';
 import '../watched_program.dart';
 import 'desktop_system.dart';
@@ -64,11 +63,10 @@ class _TracedProgram implements WatchedProgram {
 /// computer's own name service (port 53) also counts, because that service
 /// passes it on to the internet.
 Set<String> remoteAddressesInTrace(String trace) => {
-  ...otherComputers(
-    RegExp(r'(?:inet_addr\(|inet_pton\(AF_INET6, )"([^"]+)"')
-        .allMatches(trace)
-        .map((match) => match.group(1)!),
-  ),
+  for (final match in RegExp(
+    r'(?:inet_addr\(|inet_pton\(AF_INET6, )"([^"]+)"',
+  ).allMatches(trace))
+    match.group(1)!,
   for (final match in RegExp(r'htons\(53\), .*?"([^"]+)"').allMatches(trace))
     '${match.group(1)}, to look up a name',
 };

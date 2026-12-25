@@ -4,8 +4,8 @@ import 'running_program.dart';
 abstract class WatchedProgram {
   RunningProgram get program;
 
-  /// Stops the program and returns the addresses of all other computers it
-  /// tried to reach.
+  /// Stops the program and returns every address it tried to reach, also inside
+  /// this computer.
   Future<Set<String>> stop();
 }
 

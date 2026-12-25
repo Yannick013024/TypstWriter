@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import '../other_computers.dart';
 import '../running_program.dart';
 import '../watched_program.dart';
 import 'desktop_system.dart';
@@ -31,9 +30,10 @@ class WindowsSystem extends DesktopSystem {
 
 /// Finds the other end of each connection of program [pid]. Port 0 means that
 /// there is no other end, because the program only listens.
-Set<String> remoteAddressesInNetstat(String output, int pid) => otherComputers(
-  RegExp(
+Set<String> remoteAddressesInNetstat(String output, int pid) => {
+  for (final match in RegExp(
     '^ *TCP +\\S+ +\\[?(\\S+?)\\]?:[1-9]\\d* .* $pid\\s*\$',
     multiLine: true,
-  ).allMatches(output).map((match) => match.group(1)!),
-);
+  ).allMatches(output))
+    match.group(1)!,
+};
