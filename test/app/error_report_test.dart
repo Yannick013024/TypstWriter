@@ -24,7 +24,12 @@ void main() {
     PlatformDispatcher.instance.onError = normalOtherErrors;
     expect(
       printed,
-      contains(startsWith('TypstWriter: error: Bad state: broken window')),
+      contains(
+        allOf(
+          startsWith('TypstWriter: error: Bad state: broken window\n'),
+          contains('error_report_test.dart'), // the place of the mistake
+        ),
+      ),
     );
   });
 }
