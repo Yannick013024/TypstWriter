@@ -56,7 +56,21 @@ app() {
 
 part "Packages" flutter pub get --enforce-lockfile || exit 1
 
+# Every part runs in a process group of its own. Stopping this script then also
+# stops everything a part has started, so that no old build is still busy when
+# the next run begins.
+set -m
 running=()
+stop() {
+  trap '' INT TERM HUP
+  for process in ${running[@]+"${running[@]}"}; do
+    kill -TERM -- "-$process" 2>/dev/null
+  done
+  echo "Stopped before all parts were done."
+  exit 1
+}
+trap stop INT TERM HUP
+
 part "Dart formatting" dart format --output=none --set-exit-if-changed hook lib test &
 running+=($!)
 part "Dart code quality" flutter analyze --no-pub &
