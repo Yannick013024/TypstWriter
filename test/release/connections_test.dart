@@ -71,4 +71,10 @@ Active Connections
       '2001:db8::1',
     });
   });
+
+  test('this computer in its longer IPv6 form does not count (R-016)', () {
+    expect(otherComputers(['::ffff:127.0.0.1', '::ffff:192.0.2.1']), {
+      '::ffff:192.0.2.1',
+    });
+  });
 }
