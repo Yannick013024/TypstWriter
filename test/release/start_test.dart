@@ -34,7 +34,12 @@ void main() {
 
       await expectLater(
         checkStart('$copy/${system.executable}'),
-        failsWith(RegExp('$errorReport.*rust_lib_typst_writer')),
+        failsWith(
+          RegExp(
+            '${errorReport}ArgumentError.*rust_lib_typst_writer',
+            dotAll: true,
+          ),
+        ),
       );
     },
   );
