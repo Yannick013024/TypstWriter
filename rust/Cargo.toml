@@ -21,5 +21,11 @@ typst-kit = { version = "=0.15.1", features = ["embedded-fonts", "scan-fonts", "
 typst-layout = "=0.15.1"
 typst-render = "=0.15.1"
 
+# Optimises the crates of others in tests as well. Without it, Windows rounds a
+# step of enlarging a photo differently, and pixels differ from the official
+# program. The app is always optimised. Typst has the same setting.
+[profile.dev.package."*"]
+opt-level = 2
+
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
