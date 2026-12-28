@@ -163,6 +163,17 @@ void main() {
         await e.shortcut(LogicalKeyboardKey.backspace, LogicalKeyboardKey.alt);
         expect(e.text, 'zin ');
       });
+
+      testEditor('Option+arrow, $name', 'zin $word, x', (e) async {
+        await e.place('zin ');
+        await e.shortcut(LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.alt);
+        await e.keyboard.type('|');
+        expect(e.text, 'zin $word|, x');
+        await e.keyboard.press(LogicalKeyboardKey.backspace);
+        await e.shortcut(LogicalKeyboardKey.arrowLeft, LogicalKeyboardKey.alt);
+        await e.keyboard.type('|');
+        expect(e.text, 'zin |$word, x');
+      });
     }
   });
 
