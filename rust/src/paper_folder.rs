@@ -1,11 +1,17 @@
+use std::ffi::OsString;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 use typst::diag::{FileError, FileResult};
 use typst::foundations::Bytes;
 use typst::syntax::VirtualPath;
 
 /// Reads files for a paper, but only files that are really in its folder.
+///
+/// Two gaps are known and accepted:
+/// - A hard link is a second name for the same file, not a link, so it cannot
+///   be recognised.
+/// - Another program can swap a file between the check and the reading.
 pub struct PaperFolder {
     /// The folder as the user opened it.
     opened: PathBuf,
@@ -24,14 +30,58 @@ impl PaperFolder {
 
     /// Reads one file. `path` starts at the folder of the paper.
     pub fn read(&self, path: &VirtualPath) -> FileResult<Bytes> {
+        // `realize` refuses names with a special meaning on Windows, such as
+        // `C:` and `NUL`. `?` returns that error, like a rethrown exception.
         let shown = path.realize(&self.opened)?;
-        let error = |error| FileError::from_io(error, &shown);
-        let real = fs::canonicalize(&shown).map_err(error)?;
-        if !real.starts_with(&self.real) {
-            return Err(FileError::Other(Some(
-                "it is a link to a place outside the paper's folder".into(),
-            )));
-        }
-        fs::read(&real).map(Bytes::new).map_err(error)
+        let place = self.find(Path::new(path.get_without_slash()))?;
+        fs::read(place)
+            .map(Bytes::new)
+            .map_err(|error| FileError::from_io(error, &shown))
     }
+
+    /// Walks to a file piece by piece, and looks where a link points before
+    /// going there. Following a link can already contact a server, so checking
+    /// afterwards is too late.
+    fn find(&self, path: &Path) -> FileResult<PathBuf> {
+        // `place` never contains a link and never leaves the folder.
+        let mut place = self.real.clone();
+        // The pieces that are still to walk. The next one is at the end.
+        let mut todo = pieces(path)?;
+        while let Some(piece) = todo.pop() {
+            if piece == ".." {
+                if place == self.real {
+                    return Err(outside());
+                }
+                place.pop();
+                continue;
+            }
+            place.push(piece);
+            if let Ok(target) = fs::read_link(&place) {
+                place.pop();
+                todo.extend(pieces(&target)?);
+            }
+        }
+        Ok(place)
+    }
+}
+
+/// Splits a relative path into names and `..`, in reverse order.
+fn pieces(path: &Path) -> FileResult<Vec<OsString>> {
+    let mut pieces = Vec::new();
+    for component in path.components().rev() {
+        match component {
+            Component::Normal(_) | Component::ParentDir => {
+                pieces.push(component.as_os_str().into())
+            }
+            Component::CurDir => {}
+            Component::RootDir | Component::Prefix(_) => return Err(outside()),
+        }
+    }
+    Ok(pieces)
+}
+
+fn outside() -> FileError {
+    FileError::Other(Some(
+        "it is a link to a place outside the paper's folder".into(),
+    ))
 }
