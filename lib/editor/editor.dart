@@ -142,6 +142,7 @@ class EditorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => re.CodeEditor(
     controller: controller._editor,
+    focusNode: controller._editor.focusNode,
     // Off, because it would also double the quote of an accent such as ' + e.
     autocompleteSymbols: false,
   );

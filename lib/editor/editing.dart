@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
 
@@ -74,8 +75,10 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   }
 
   @override
-  void edit(TextEditingValue newValue) =>
-      _with(_Keys.typing, () => super.edit(newValue));
+  void edit(TextEditingValue newValue) {
+    _with(_Keys.typing, () => super.edit(newValue));
+    _repeatKey();
+  }
 
   @override
   void deleteBackward() => _with(_Keys.deleting, super.deleteBackward);
@@ -89,9 +92,31 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     _now = null;
   }
 
+  /// re_editor drops every key that is pressed while an accent waits for its
+  /// letter. So this remembers the key, and offers it to the shortcuts again
+  /// once macOS has put the accent in the text.
+  late final focusNode = FocusNode(
+    onKeyEvent: (_, key) {
+      if (key is! KeyUpEvent) _dropped = isComposing ? key : null;
+      return KeyEventResult.ignored;
+    },
+  );
+  KeyEvent? _dropped;
+
+  void _repeatKey() {
+    final key = _dropped;
+    if (key == null || isComposing) return;
+    _dropped = null;
+    for (final node in focusNode.ancestors) {
+      final result = node.onKeyEvent?.call(node, key);
+      if (result != null && result != KeyEventResult.ignored) return;
+    }
+  }
+
   @override
   void dispose() {
     _busy?.cancel();
+    focusNode.dispose();
     super.dispose();
   }
 }
