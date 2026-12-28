@@ -53,11 +53,9 @@ pub fn official_pages(folder: &TestFolder, resolution: f64) -> Vec<RasterImage> 
     );
 
     let count = fs::read_dir(&output).unwrap().count();
-    // Typst writes 01.png if there are more than 9 pages.
-    let digits = count.to_string().len();
     (1..=count)
         .map(|page| {
-            let png = fs::read(output.join(format!("{page:0digits$}.png"))).unwrap();
+            let png = fs::read(output.join(format!("{page}.png"))).unwrap();
             RasterImage::plain(Bytes::new(png), ExchangeFormat::Png).unwrap()
         })
         .collect()
