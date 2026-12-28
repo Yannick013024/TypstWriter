@@ -250,6 +250,16 @@ void main() {
       expect(e.text, 'een twee');
     });
 
+    testEditor('a short pause does not count', '', (e) async {
+      await e.keyboard.type('een');
+      await e.tester.pump(const Duration(milliseconds: 900));
+      await e.keyboard.type(' twee');
+      await e.tester.pump(const Duration(milliseconds: 900));
+      await e.keyboard.type(' drie');
+      await e.undo();
+      expect(e.text, '');
+    });
+
     testEditor('typing elsewhere is a step of its own', 'a b', (e) async {
       await e.place('a');
       await e.keyboard.type('x');
