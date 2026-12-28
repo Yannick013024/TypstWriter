@@ -57,7 +57,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
       return; // Only the cursor.
     final sameStep =
         _isTyping &&
-        (_typing?.isActive ?? false) &&
+        ((_typing?.isActive ?? false) || before.composing.isValid) &&
         before.selection == _steps.last.after.selection;
     if (!sameStep) {
       _steps.length = _done;
