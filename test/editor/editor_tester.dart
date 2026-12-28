@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -41,6 +42,12 @@ class EditorTester {
   final MacKeyboard keyboard;
 
   String get text => controller.text;
+
+  /// Command on a Mac, and Ctrl elsewhere.
+  LogicalKeyboardKey get mainKey =>
+      defaultTargetPlatform == TargetPlatform.macOS
+      ? LogicalKeyboardKey.meta
+      : LogicalKeyboardKey.control;
 
   /// The part of re_editor that draws. Its class is private, but the lines that
   /// it draws are not.
@@ -109,7 +116,7 @@ class EditorTester {
   /// Puts the cursor behind [before], with the keyboard: to the start of the
   /// text, then to the right. Every letter needs one key press.
   Future<void> place(String before) async {
-    await shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.meta);
+    await shortcut(LogicalKeyboardKey.arrowUp, mainKey);
     for (final _ in before.characters) {
       await keyboard.press(LogicalKeyboardKey.arrowRight);
     }
@@ -125,8 +132,7 @@ class EditorTester {
   /// Longer than the pause that starts a new undo step. No real waiting.
   Future<void> pause() => tester.pump(const Duration(milliseconds: 1100));
 
-  Future<void> undo() =>
-      shortcut(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
+  Future<void> undo() => shortcut(LogicalKeyboardKey.keyZ, mainKey);
 
   Future<void> redo() async {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shift, platform: 'macos');
