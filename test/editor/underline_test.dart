@@ -42,4 +42,17 @@ void main() {
     await e.undo();
     expect(e.drawn, 'x\n#<fout>(a)\n#fout(b)');
   });
+  for (final cursor in ['', 'een f']) {
+    testEditor('undo with the cursor behind "$cursor"', '', (e) async {
+      await e.keyboard.type('een fout');
+      await e.pause();
+      await e.keyboard.type(' x');
+      e.underlineWord('fout');
+      await e.place(cursor);
+      await e.undo();
+      expect(e.drawn, 'een <fout>');
+      await e.redo();
+      expect(e.drawn, 'een <fout> x');
+    });
+  }
 }
