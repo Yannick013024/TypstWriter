@@ -8,6 +8,10 @@ publish = false
 # cdylib and staticlib are for the app, lib is for the tests in rust/tests/.
 crate-type = ["cdylib", "staticlib", "lib"]
 
+# Cargo.lock has the same versions as the Cargo.lock of Typst v0.15.1, also for
+# the crates that Typst uses itself. They decide about pixels, hyphenation and
+# line breaks: a newer zune-jpeg already gives other colours in a photo. So do
+# not run `cargo update`. With a new Typst version, take over its versions again.
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
 typst = "=0.15.1"
