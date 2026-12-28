@@ -2,15 +2,17 @@
 
 mod common;
 
+use std::fs;
 #[cfg(unix)]
-use std::{process::Command, sync::mpsc, thread, time::Duration};
+use std::process::Command;
+use std::sync::mpsc;
+use std::thread;
+use std::time::Duration;
 
 use common::{LINK_REFUSED, RED_PNG, TestFolder, link_dir, link_file};
 use rust_lib_typst_writer::api::Compiled;
 #[cfg(target_os = "macos")]
 use rust_lib_typst_writer::api::Paper;
-#[cfg(target_os = "macos")]
-use std::fs;
 
 /// A4: the paper's own files stay readable.
 #[test]
@@ -79,6 +81,32 @@ fn a_link_that_does_not_tell_where_it_points_is_refused() {
     assert_eq!(problem.message, "failed to load file (access denied)");
 }
 
+/// Links that never end. The official program gives the same message, which
+/// comes from the system.
+#[test]
+fn links_in_a_circle_give_a_message() {
+    for (name, links) in [
+        ("grows", vec![("grows", "grows/grows")]),
+        ("same", vec![("same", "same")]),
+        ("one", vec![("one", "two"), ("two", "one")]),
+    ] {
+        let folder = TestFolder::new();
+        folder.write("paper/main.typ", "");
+        for (link, target) in links {
+            link_file(target, folder.path(&format!("paper/{link}")));
+        }
+        let system = fs::read(folder.path(&format!("paper/{name}"))).unwrap_err();
+
+        let result = compile_in_time(folder, &format!("#read(\"{name}\")"));
+
+        assert_eq!(
+            messages(&result),
+            [format!("failed to load file ({system})")],
+            "{name}"
+        );
+    }
+}
+
 /// A4: an absolute link works when it starts with the folder of the paper.
 #[test]
 fn an_absolute_link_into_the_own_folder_works() {
@@ -129,13 +157,9 @@ fn a_named_pipe_is_refused_instead_of_waiting_forever() {
     folder.write("paper/main.typ", "");
     let pipe = folder.path("paper/pipe.txt");
     assert!(Command::new("mkfifo").arg(pipe).status().unwrap().success());
-    let (sender, receiver) = mpsc::channel();
 
-    // In its own thread, so that waiting forever fails after 10 seconds.
-    thread::spawn(move || sender.send(folder.compile(r#"#read("pipe.txt")"#)));
-    let result = receiver.recv_timeout(Duration::from_secs(10));
+    let result = compile_in_time(folder, r#"#read("pipe.txt")"#);
 
-    let result = result.expect("the compiler is still waiting for the pipe");
     assert_eq!(messages(&result), ["failed to load file (access denied)"]);
 }
 
@@ -164,6 +188,15 @@ fn the_hint_for_a_path_to_outside_fits_the_app() {
         result.problems[0].hints,
         ["cannot access files outside of the project sandbox"]
     );
+}
+
+/// Compiles in its own thread, so that waiting forever fails after 10 seconds.
+fn compile_in_time(folder: TestFolder, text: &str) -> Compiled {
+    let (sender, receiver) = mpsc::channel();
+    let text = text.to_owned();
+    thread::spawn(move || sender.send(folder.compile(&text)));
+    let result = receiver.recv_timeout(Duration::from_secs(10));
+    result.expect("the compiler is still busy")
 }
 
 /// Every way to name a file in Typst. `FILE` stands for the path.
