@@ -1,8 +1,10 @@
 //! R-010: a page is identical to the output of the official Typst program.
 
 mod common;
+mod official;
 
 use common::TestFolder;
+use official::assert_same_as_official;
 
 /// C4: 100.3 × 50.3 points at 2 pixels per point is 200.6 × 100.6 pixels.
 #[test]
@@ -15,4 +17,11 @@ fn an_uneven_page_size_is_rounded() {
 
     assert_eq!((page.width, page.height), (201, 101));
     assert_eq!(page.rgba.len(), 201 * 101 * 4);
+}
+
+/// C1: the fonts of the computer come first, then those of Typst.
+#[test]
+fn emoji_and_other_scripts_are_the_same() {
+    let folder = TestFolder::new();
+    assert_same_as_official(&folder, "Hello 👩 漢字 العربية");
 }
