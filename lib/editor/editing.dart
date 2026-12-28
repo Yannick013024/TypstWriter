@@ -25,9 +25,10 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   final _steps = <_Step>[];
   int _done = 0;
 
-  /// Runs while the user types without a pause. That is one step, as in Word.
-  Timer? _typing;
-  bool _isTyping = false;
+  /// Runs while the user types or deletes letters without a pause. That is one
+  /// step, as in Word.
+  Timer? _busy;
+  _Keys? _now, _before;
 
   @override
   bool get canUndo => _done > 0;
@@ -46,7 +47,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   }
 
   void _show(re.CodeLineEditingValue old) {
-    _typing?.cancel();
+    _busy?.cancel();
     // An accent in the old text no longer waits for its letter.
     value = _last = old.copyWith(composing: TextRange.empty);
   }
@@ -54,11 +55,12 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   void _remember() {
     final before = _last;
     _last = value;
-    if (identical(before.codeLines, value.codeLines))
-      return; // Only the cursor.
+    final onlyCursor = identical(before.codeLines, value.codeLines);
+    if (onlyCursor) return;
     final sameStep =
-        _isTyping &&
-        ((_typing?.isActive ?? false) || before.composing.isValid) &&
+        _now != null &&
+        _now == _before &&
+        ((_busy?.isActive ?? false) || before.composing.isValid) &&
         before.selection == _steps.last.after.selection;
     if (!sameStep) {
       _steps.length = _done;
@@ -66,23 +68,36 @@ class Editing extends re.CodeLineEditingControllerDelegate {
       _done++;
     }
     _steps.last.after = value;
-    _typing?.cancel();
-    if (_isTyping) _typing = Timer(const Duration(seconds: 1), () {});
+    _before = _now;
+    _busy?.cancel();
+    _busy = Timer(const Duration(seconds: 1), () {});
   }
 
   @override
-  void edit(TextEditingValue newValue) {
-    _isTyping = true;
-    super.edit(newValue);
-    _isTyping = false;
+  void edit(TextEditingValue newValue) =>
+      _with(_Keys.typing, () => super.edit(newValue));
+
+  @override
+  void deleteBackward() => _with(_Keys.deleting, super.deleteBackward);
+
+  @override
+  void deleteForward() => _with(_Keys.deleting, super.deleteForward);
+
+  void _with(_Keys keys, VoidCallback edit) {
+    _now = keys;
+    edit();
+    _now = null;
   }
 
   @override
   void dispose() {
-    _typing?.cancel();
+    _busy?.cancel();
     super.dispose();
   }
 }
+
+/// Keys that are one step of undo as long as the user goes on with them.
+enum _Keys { typing, deleting }
 
 /// One step of undo. re_editor makes a new [re.CodeLines] for every edit, so
 /// keeping the old ones is enough.
