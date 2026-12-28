@@ -32,3 +32,20 @@ fn the_date_of_today_is_the_same() {
     let folder = TestFolder::new();
     assert_same_as_official(&folder, "#datetime.today().display()");
 }
+
+/// C7: 100,000 points at 2 pixels per point is more than a graphics card takes.
+#[test]
+fn a_page_that_is_too_large_gives_a_message() {
+    let folder = TestFolder::new();
+    let paper = folder.open_paper();
+    let text = "#set page(width: 100pt, height: auto, margin: 0pt)\n#v(100000pt)";
+    paper.compile(text.into());
+
+    let problem = paper.draw(0, 2.0).err().expect("a message");
+
+    assert_eq!(
+        problem.message,
+        "Page 1 is too large to show at this size: 200 × 200,000 pixels. \
+         The maximum is 8,192 in width and height."
+    );
+}
