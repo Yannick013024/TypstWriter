@@ -18,13 +18,11 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
-      # One failing system must not stop the others.
+      # One failing system must not stop the other.
       fail-fast: false
       matrix:
+        # macOS is tested on the programmer's Mac, by tool/test_macos.sh.
         include:
-          - system: macOS
-            runner: macos-26
-            device: macos
           - system: Windows
             runner: windows-2025
             device: windows
