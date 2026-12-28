@@ -258,6 +258,14 @@ void main() {
       await e.undo();
       expect(e.text, 'ax b');
     });
+
+    testEditor('a pause between an accent and its letter', '', (e) async {
+      await e.keyboard.press(null, [mark("'")]);
+      await e.pause();
+      await e.keyboard.press(null, [insert('é')]);
+      await e.undo();
+      expect(e.text, '');
+    });
   });
 
   group('R-005,', () {
