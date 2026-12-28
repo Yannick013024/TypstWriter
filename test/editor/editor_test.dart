@@ -79,6 +79,24 @@ void main() {
     await e.tester.pump();
     expect(e.drawn, 'een <fout> woord');
   });
+
+  /// D4: every edit starts with `fout` underlined in `een fout woord`.
+  void edit(
+    String what,
+    Future<void> Function(EditorTester e) keys, {
+    required String gives,
+  }) {
+    testEditor('R-005, D4: $what', 'een fout woord', (e) async {
+      e.controller.underline(const TextRange(start: 4, end: 8));
+      await keys(e);
+      expect(e.drawn, gives);
+    });
+  }
+
+  edit('typing in front of the word', (e) async {
+    await e.place('een');
+    await e.keyboard.type(' x');
+  }, gives: 'een x <fout> woord');
 }
 
 /// The editor on a simulated Mac, on every system that runs the tests.
