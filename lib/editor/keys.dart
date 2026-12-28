@@ -30,5 +30,18 @@ class Keys extends re.DefaultCodeShortcutsActivatorsBuilder {
       SingleActivator(LogicalKeyboardKey.arrowRight, control: true),
       SingleActivator(LogicalKeyboardKey.arrowRight, alt: true),
     ],
+    // re_editor swapped these two names: Forward selects to the left.
+    re.CodeShortcutType.selectionExtendWordBoundaryForward: [
+      SingleActivator(LogicalKeyboardKey.arrowLeft, control: true, shift: true),
+      SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true, shift: true),
+    ],
+    re.CodeShortcutType.selectionExtendWordBoundaryBackward: [
+      SingleActivator(
+        LogicalKeyboardKey.arrowRight,
+        control: true,
+        shift: true,
+      ),
+      SingleActivator(LogicalKeyboardKey.arrowRight, alt: true, shift: true),
+    ],
   };
 }
