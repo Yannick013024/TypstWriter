@@ -34,9 +34,11 @@ impl PaperFolder {
         // `C:` and `NUL`. `?` returns that error, like a rethrown exception.
         let shown = path.realize(&self.opened)?;
         let place = self.find(Path::new(path.get_without_slash()))?;
-        fs::read(place)
-            .map(Bytes::new)
-            .map_err(|error| FileError::from_io(error, &shown))
+        let error = |error| FileError::from_io(error, &shown);
+        if fs::metadata(&place).map_err(error)?.is_dir() {
+            return Err(FileError::IsDirectory);
+        }
+        fs::read(place).map(Bytes::new).map_err(error)
     }
 
     /// Walks to a file piece by piece, and looks where a link points before
