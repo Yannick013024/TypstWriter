@@ -89,7 +89,19 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   }
 
   @override
-  void deleteBackward() => _with(_Keys.deleting, super.deleteBackward);
+  void deleteBackward() => _with(_Keys.deleting, () {
+    final cursor = selection.extentOffset;
+    if (!selection.isCollapsed || cursor == 0) return super.deleteBackward();
+    final before = extentLine.substring(0, cursor);
+    final behind = extentLine.substring(cursor);
+    final emptyPair =
+        before.endsWith('(') && behind.startsWith(')') ||
+        before.endsWith('"') && behind.startsWith('"');
+    _delete(
+      cursor - before.characters.last.length,
+      emptyPair ? cursor + 1 : cursor,
+    );
+  });
 
   @override
   void deleteForward() => _with(_Keys.deleting, super.deleteForward);
