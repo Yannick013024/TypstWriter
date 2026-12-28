@@ -37,3 +37,14 @@ fn an_open_paper_gives_the_text_of_its_main_file() {
 
     assert_eq!(paper.text(), "één café");
 }
+
+#[test]
+fn a_main_file_that_is_not_text_gives_a_message() {
+    let folder = TestFolder::new();
+    folder.write("main.typ", b"caf\xe9"); // "café" in an old Windows encoding
+
+    let path = folder.path("").display().to_string();
+    let problem = Paper::open(path, "main.typ".into()).err().unwrap();
+
+    assert_eq!(problem.message, "main.typ is not readable text (UTF-8)");
+}
