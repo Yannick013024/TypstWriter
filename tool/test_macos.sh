@@ -40,7 +40,7 @@ main() {
   print_logs
 
   # The result is only about this commit if nothing changed in the meantime.
-  local commit_now changes
+  local commit_now changes failed
   commit_now=$(git rev-parse HEAD)
   changes=$(changed_files)
   if [ "$commit_now" != "$commit" ] || [ -n "$changes" ]; then
@@ -49,8 +49,9 @@ main() {
   fi
 
   if [ "$passed" = no ]; then
+    failed=$(paste -s -d , "$logs/failed")
     state=failure
-    description="Failed: $(paste -s -d , "$logs/failed")"
+    description="Failed: $failed"
     exit 1
   fi
 
@@ -132,6 +133,7 @@ interrupted() {
 
 finish() {
   trap '' INT TERM HUP # a second Ctrl-C must not stop the report
+  set +e               # nor may an echo to a terminal that was closed
   stop_group "${rust_group:-}"
   stop_group "${flutter_group:-}"
   rm -rf "$logs"
@@ -148,7 +150,7 @@ finish() {
 stop_group() {
   if [ -n "$1" ] && kill -TERM -- "-$1" 2> /dev/null; then
     sleep 2
-    kill -KILL -- "-$1" 2> /dev/null || true
+    kill -KILL -- "-$1" 2> /dev/null
   fi
 }
 
