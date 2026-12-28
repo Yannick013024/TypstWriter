@@ -641,7 +641,7 @@ void main() {
       }
     }
   });
-  testEditor('D9: a click while an accent waits', 'een\ntwee', (e) async {
+  testEditor('D16: a click while an accent waits', 'een\ntwee', (e) async {
     await e.place('een');
     await e.keyboard.press(null, [mark('"')]);
     await e.click(1, 2);
@@ -711,7 +711,7 @@ void main() {
     }
   });
 
-  group('D9: the mouse while an accent waits,', () {
+  group('D16: the mouse while an accent waits,', () {
     testEditor('dragging selects', 'een\ntwee', (e) async {
       await e.place('een');
       await e.keyboard.press(null, [mark("'")]);
