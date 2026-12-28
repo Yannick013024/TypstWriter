@@ -289,6 +289,60 @@ void main() {
       await e.undo();
       expect(e.text, 'een twee');
     });
+
+    testEditor('every other edit is one step', 'een twee', (e) async {
+      final texts = [e.text];
+      Future<void> step(Future<void> edit) async {
+        await edit;
+        texts.add(e.text);
+      }
+
+      await e.place('een');
+      await step(e.keyboard.type(' x'));
+      await step(e.keyboard.press(LogicalKeyboardKey.enter));
+      await step(e.paste('drie\nvier'));
+      await step(
+        e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt),
+      );
+      await step(e.keyboard.press(LogicalKeyboardKey.enter));
+      await e.select(' t');
+      await step(e.keyboard.press(LogicalKeyboardKey.backspace));
+      await step(e.keyboard.type('yz'));
+      expect(texts.toSet(), hasLength(8));
+
+      for (final text in texts.reversed.skip(1)) {
+        await e.undo();
+        expect(e.text, text);
+      }
+      await e.undo();
+      expect(e.text, texts.first);
+      for (final text in texts.skip(1)) {
+        await e.redo();
+        expect(e.text, text);
+      }
+      await e.redo();
+      expect(e.text, texts.last);
+    });
+
+    testEditor('typing after undo drops redo', '', (e) async {
+      await e.keyboard.type('a');
+      await e.undo();
+      await e.keyboard.type('b');
+      await e.redo();
+      expect(e.text, 'b');
+      await e.undo();
+      expect(e.text, '');
+    });
+
+    testEditor('redo puts the cursor behind the change', 'een', (e) async {
+      await e.place('een');
+      await e.keyboard.type('x');
+      await e.undo();
+      await e.place('');
+      await e.redo();
+      await e.keyboard.type('y');
+      expect(e.text, 'eenxy');
+    });
   });
 
   group('R-005,', () {
