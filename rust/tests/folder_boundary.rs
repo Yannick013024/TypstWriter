@@ -2,7 +2,8 @@
 
 mod common;
 
-use common::TestFolder;
+use common::{TestFolder, link_file};
+use rust_lib_typst_writer::api::Compiled;
 
 /// A4: the paper's own files stay readable.
 #[test]
@@ -14,4 +15,29 @@ fn a_paper_reads_a_file_in_its_own_folder() {
 
     assert_eq!(result.problems, []);
     assert_eq!(result.pages.len(), 1);
+}
+
+/// What the user sees when a link points outside the folder.
+const LINK_REFUSED: &str =
+    "failed to load file (it is a link to a place outside the paper's folder)";
+
+/// A1: the official program does follow such a link.
+#[test]
+fn a_link_to_a_file_outside_the_folder_is_refused() {
+    let folder = TestFolder::new();
+    folder.write("secret.txt", "SECRET");
+    folder.write("paper/main.typ", "");
+    link_file("../secret.txt", folder.path("paper/link.txt"));
+
+    let result = folder.compile(r#"#read("link.txt")"#);
+
+    assert_eq!(messages(&result), [LINK_REFUSED]);
+}
+
+fn messages(result: &Compiled) -> Vec<&str> {
+    result
+        .problems
+        .iter()
+        .map(|problem| problem.message.as_str())
+        .collect()
 }

@@ -51,3 +51,13 @@ impl Drop for TestFolder {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
+
+/// Makes a link to a file. On Windows this needs administrator rights or
+/// developer mode. Without them the test fails, it is not skipped.
+pub fn link_file(target: impl AsRef<Path>, link: PathBuf) {
+    #[cfg(unix)]
+    let result = std::os::unix::fs::symlink(target, link);
+    #[cfg(windows)]
+    let result = std::os::windows::fs::symlink_file(target, link);
+    result.expect("this test needs the right to make links");
+}
