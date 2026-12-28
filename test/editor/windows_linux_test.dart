@@ -84,6 +84,12 @@ void main() {
     await e.keyboard.type('<');
     expect(e.text, 'x\n  <een>\ny');
   }, on: windowsAndLinux);
+  testEditor("D14: Ctrl with foto's", "zie foto's x", (e) async {
+    await e.place('zie ');
+    await e.shortcut(LogicalKeyboardKey.arrowRight, control);
+    await e.shortcut(LogicalKeyboardKey.backspace, control);
+    expect(e.text, 'zie  x');
+  }, on: windowsAndLinux);
 }
 
 const windowsAndLinux = {TargetPlatform.windows, TargetPlatform.linux};

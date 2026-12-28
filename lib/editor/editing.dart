@@ -149,6 +149,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     // An accent in the old text no longer waits for its letter.
     value = old.copyWith(composing: TextRange.empty);
     _undoing = null;
+    makeCursorCenterIfInvisible();
   }
 
   void _addToSteps(re.CodeLineEditingValue before, List<TextChange> changes) {
