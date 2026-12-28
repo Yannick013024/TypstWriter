@@ -139,3 +139,15 @@ fn a_crash_in_typst_keeps_the_last_correct_version() {
     assert_eq!(result.pages.len(), 2);
     assert!(paper.draw(1, 1.0).unwrap().is_some());
 }
+
+#[test]
+fn the_next_edit_works_after_a_crash_in_typst() {
+    let folder = TestFolder::new();
+    let paper = folder.open_paper();
+    paper.compile(CRASHES_TYPST.into());
+
+    let result = paper.compile("1 #pagebreak() 2".into());
+
+    assert_eq!(result.problems, []);
+    assert_eq!(result.pages.len(), 2);
+}
