@@ -239,6 +239,31 @@ void main() {
     });
   });
 
+  group('D12: Backspace,', () {
+    // The | is the cursor.
+    const cases = {
+      'x(|)y': 'xy',
+      'x"|"y': 'xy',
+      'x(| )y': 'x )y',
+      'x(|a)y': 'xa)y',
+      'x"| "y': 'x "y',
+      'x[|]y': 'x]y',
+      'x{|}y': 'x}y',
+      "x'|'y": "x'y",
+      'x`|`y': 'x`y',
+      'x(|\n)y': 'x\n)y',
+      '    |y': '   y',
+    };
+    cases.forEach((before, after) {
+      final name = before.replaceAll('\n', '⏎');
+      testEditor(name, before.replaceFirst('|', ''), (e) async {
+        await e.place(before.split('|').first);
+        await e.keyboard.press(LogicalKeyboardKey.backspace);
+        expect(e.text, after);
+      });
+    });
+  });
+
   testEditor('R-005: one word is underlined', 'een fout woord', (e) async {
     e.controller.underline(const TextRange(start: 4, end: 8));
     await e.tester.pump();
