@@ -3,7 +3,11 @@
 
 mod common;
 
-use common::TestFolder;
+use std::sync::{Arc, mpsc};
+use std::thread;
+use std::time::Duration;
+
+use common::{RED_PNG, TestFolder};
 
 /// B6: page 3 is visible while the text becomes one page.
 #[test]
@@ -37,4 +41,80 @@ fn an_error_keeps_the_last_correct_version() {
     assert_eq!(result.problems[0].message, "unclosed delimiter");
     assert_eq!(result.pages.len(), 200);
     assert!(paper.draw(149, 1.0).unwrap() == Some(page_150));
+}
+
+/// B4: a photo that is added to the folder appears after the next letter.
+#[test]
+fn a_photo_added_later_appears_after_the_next_edit() {
+    let folder = TestFolder::new();
+    let paper = folder.open_paper();
+    paper.compile("Text".into());
+    let old_page = paper.draw(0, 1.0).unwrap();
+    let text = r#"#set page(margin: 0pt); #image("late.png")"#;
+
+    let without_photo = paper.compile(text.into());
+    assert!(
+        without_photo.problems[0]
+            .message
+            .starts_with("file not found")
+    );
+    assert!(paper.draw(0, 1.0).unwrap() == old_page);
+
+    folder.write("paper/late.png", RED_PNG);
+    let with_photo = paper.compile(format!("{text} a"));
+    assert_eq!(with_photo.problems, []);
+    let page = paper.draw(0, 1.0).unwrap().unwrap();
+    assert_eq!(page.rgba[..4], [255, 0, 0, 255]);
+}
+
+/// B5: a mistake in a paper that never had a correct version.
+#[test]
+fn an_error_at_the_start_gives_a_message() {
+    let folder = TestFolder::new();
+    let paper = folder.open_paper();
+
+    let result = paper.compile("#".into());
+
+    assert_eq!(result.problems[0].message, "expected expression");
+    assert_eq!(result.pages, []);
+    assert!(paper.draw(0, 1.0).unwrap().is_none());
+}
+
+/// B5: like in the official program.
+#[test]
+fn an_empty_paper_is_one_blank_page() {
+    let folder = TestFolder::new();
+    let paper = folder.open_paper();
+
+    let result = paper.compile("".into());
+
+    assert_eq!(result.pages.len(), 1);
+    let page = paper.draw(0, 1.0).unwrap().unwrap();
+    assert!(page.rgba.iter().all(|value| *value == 255));
+}
+
+/// B3: while a paper never finishes, its last correct pages can still be drawn.
+#[test]
+fn drawing_does_not_wait_for_compiling() {
+    let folder = TestFolder::new();
+    let paper = Arc::new(folder.open_paper());
+    paper.compile("Text".into());
+    let endless = "#for a in range(9999) { for b in range(9999) { for c in range(9999) {} } }";
+    let compiling = {
+        let paper = paper.clone();
+        thread::spawn(move || paper.compile(endless.into()))
+    };
+    thread::sleep(Duration::from_millis(200));
+
+    let (sender, receiver) = mpsc::channel();
+    // In its own thread, so that waiting forever fails after 10 seconds.
+    thread::spawn(move || sender.send(paper.draw(0, 1.0)));
+    let page = receiver.recv_timeout(Duration::from_secs(10));
+
+    assert!(
+        page.expect("drawing waits for compiling")
+            .unwrap()
+            .is_some()
+    );
+    assert!(!compiling.is_finished(), "this text must keep Typst busy");
 }
