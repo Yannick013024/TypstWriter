@@ -70,6 +70,12 @@ void main() {
     await e.keyboard.press(LogicalKeyboardKey.backspace, [insert('')]);
     expect(e.text, "x'y");
   }, on: windowsAndLinux);
+  // Linux can end the waiting first, and then insert the accent for good.
+  testEditor('D9: an accent that is removed and inserted again', '', (e) async {
+    await e.keyboard.press(null, [mark('"')]);
+    await e.keyboard.press(LogicalKeyboardKey.enter, [insert(''), insert('"')]);
+    expect(e.text, '"\n');
+  }, on: windowsAndLinux);
 }
 
 const windowsAndLinux = {TargetPlatform.windows, TargetPlatform.linux};
