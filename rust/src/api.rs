@@ -54,7 +54,9 @@ pub struct PageSize {
 pub struct PageImage {
     pub width: u32,
     pub height: u32,
-    /// Four bytes per pixel, row by row: red, green, blue and alpha.
+    /// Four bytes per pixel, row by row: red, green, blue and alpha. The colours
+    /// are already multiplied by alpha, as Flutter's `PixelFormat.rgba8888`
+    /// expects. A PNG file would need the original colours.
     pub rgba: Vec<u8>,
 }
 
@@ -66,6 +68,8 @@ pub struct Problem {
 }
 
 impl Paper {
+    /// Opens a paper. The main file is the name of a file in this folder. The
+    /// paper can read nothing outside this folder.
     pub fn open(folder: String, main_file: String) -> Result<Paper, Problem> {
         let world = PaperWorld::open(folder.into(), &main_file)?;
         Ok(Paper {
@@ -79,7 +83,8 @@ impl Paper {
         self.world.lock().unwrap().text().to_owned()
     }
 
-    /// Compiles this text as the main file.
+    /// Compiles this text as the main file. Can take long, or never finish.
+    /// `draw` works in the meantime, `text` and another `compile` wait.
     pub fn compile(&self, text: String) -> Compiled {
         let mut world = self.world.lock().unwrap();
         world.update(text);
