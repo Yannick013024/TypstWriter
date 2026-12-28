@@ -4,20 +4,24 @@ use typst::syntax::{FileId, Source};
 use typst::text::{Font, FontBook};
 use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World};
+use typst_kit::fonts::{self, FontStore};
 
-/// Everything Typst can see while it compiles: one text, and no other files.
+/// Everything Typst can see while it compiles: one text and the
+/// fonts that come with Typst, but no other files.
 /// `World` is the interface through which the compiler asks for its input.
 pub struct TextWorld {
     library: LazyHash<Library>,
-    book: LazyHash<FontBook>,
+    fonts: FontStore,
     main: Source,
 }
 
 impl TextWorld {
     pub fn new(text: String) -> Self {
+        let mut fonts = FontStore::new();
+        fonts.extend(fonts::embedded());
         Self {
             library: LazyHash::new(Library::default()),
-            book: LazyHash::new(FontBook::new()),
+            fonts,
             main: Source::detached(text),
         }
     }
@@ -29,7 +33,7 @@ impl World for TextWorld {
     }
 
     fn book(&self) -> &LazyHash<FontBook> {
-        &self.book
+        self.fonts.book()
     }
 
     fn main(&self) -> FileId {
@@ -48,8 +52,8 @@ impl World for TextWorld {
         Err(FileError::AccessDenied)
     }
 
-    fn font(&self, _: usize) -> Option<Font> {
-        None
+    fn font(&self, index: usize) -> Option<Font> {
+        self.fonts.font(index)
     }
 
     fn today(&self, _: Option<Duration>) -> Option<Datetime> {
