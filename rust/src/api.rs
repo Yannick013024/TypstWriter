@@ -87,6 +87,10 @@ impl Paper {
             }
             Err(errors) => errors.iter().map(Problem::from).collect(),
         };
+        // Typst remembers the result of every step. In a paper of 187 pages that
+        // is 165 MB per edit, so the memory would be full after a few minutes.
+        // This forgets what was not used in the last 3 edits.
+        typst::comemo::evict(3);
         let document = self.document.lock().unwrap().clone();
         Compiled {
             pages: document.map_or(vec![], |document| page_sizes(&document)),
