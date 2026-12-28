@@ -28,8 +28,9 @@ If the bridge does not build on Windows or Linux: plain C functions, as in the t
 ## Feature 2: Code editor
 Requirements: R-003, R-004, R-005
 Depends on: 1
-Mode: sequential, because it changes `pubspec.yaml`
+Mode: parallel
 Files: `lib/editor/`, `tool/make_papers.py`, `integration_test/editor_speed_test.dart`
+Run alone: `flutter test integration_test` and `tool/test_macos.sh` one at a time, because they open a window. The typing speed measurement of 2.4 with nothing else running, because other work makes it unreliable.
 Size: about 200 lines, of which 110 test tools + 200 lines of tests
 
 2.1 Failing tests: cases D1 to D7, with simulated dead keys.
@@ -44,8 +45,9 @@ If the speed or accents fail: switch to `code_forge` behind the same layer.
 ## Feature 3: Typst part in Rust
 Requirements: R-010, R-013
 Depends on: 1
-Mode: sequential, because it guards which files a paper can read
+Mode: parallel
 Files: `rust/src/`, `rust/tests/`, `test_papers/`, generated bridge files
+Run alone: `flutter test integration_test` and `tool/test_macos.sh` one at a time, because they open a window.
 Size: about 220 lines, of which 50 test tools + 250 lines of tests
 
 3.1 Failing tests for the folder boundary: cases A1 to A7. The Windows paths run on Windows in the test run.

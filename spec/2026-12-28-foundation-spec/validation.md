@@ -103,6 +103,10 @@ Other input:
 | D5 Emoji in front of it | `x 👩‍🎓 café #fout y` with `fout` underlined | Only `fout` is underlined | Own judgement |
 | D6 Accent made of two characters | Paste `cafe` + U+0301, press Backspace once | `caf`: the whole letter is removed | Own judgement |
 | D7 Unusual line breaks | `een` U+000B `twee` U+2028 `drie` CR LF `vier` LF `#fout`, with `fout` underlined | Only `fout` is underlined | Own judgement |
+| D8 Undo per pause | Type `een`, wait more than 1 second, type ` twee`, undo. Then move the cursor and redo | `een` after undo, `een twee` after redo. Moving the cursor alone does not lose redo | Decision, 2026-12-28 |
+| D9 Key right after a waiting accent | U.S. International – PC: `"`+Enter, and `"`+Backspace | The quote and a new line. With Backspace the waiting quote disappears and nothing else | Decision, 2026-12-28 |
+| D10 Whole words with accents | The cursor behind `één`, also with a loose accent: Option+Backspace, or Option+arrow. On Windows and Linux Ctrl instead of Option | The whole word is removed or jumped over | Decision, 2026-12-28 |
+| D11 Font of the editor | `iiii` and `WWWW` | The same width. Menlo on macOS, Consolas on Windows, DejaVu Sans Mono on Linux | Decision, 2026-12-28 |
 
 ## Check it yourself
 
