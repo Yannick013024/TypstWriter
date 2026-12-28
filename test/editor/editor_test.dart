@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -181,6 +182,17 @@ void main() {
         expect(e.text, 'zin, x');
       });
 
+      testEditor('double click, $name', 'zin $word, x', (e) async {
+        final corner = e.tester.getTopLeft(find.byType(EditorView));
+        final place = corner + Offset(e.textLeft + 5.5 * e.fontSize, 10);
+        await e.tester.tapAt(place, kind: PointerDeviceKind.mouse);
+        await e.tester.pump(const Duration(milliseconds: 50));
+        await e.tester.tapAt(place, kind: PointerDeviceKind.mouse);
+        await e.tester.pump(const Duration(milliseconds: 500));
+        await e.keyboard.type('|');
+        expect(e.text, 'zin |, x');
+      });
+
       testEditor('Shift+Option+arrow, $name', 'zin $word, x', (e) async {
         Future<void> extend(LogicalKeyboardKey arrow) async {
           const shift = LogicalKeyboardKey.shift;
@@ -200,6 +212,32 @@ void main() {
         expect(e.text, 'zin |, x');
       });
     }
+
+    // Three spaces at the end of the first line, and an emoji of five units.
+    const lines = 'één   \nx \u{1F469}\u200D\u{1F393} één';
+    testEditor('from line to line, past an emoji', lines, (e) async {
+      Future<String> press(LogicalKeyboardKey arrow) async {
+        await e.shortcut(arrow, LogicalKeyboardKey.alt);
+        await e.keyboard.type('|');
+        final text = e.text;
+        await e.undo();
+        return text;
+      }
+
+      await e.place('');
+      for (final stop in [
+        'één|',
+        'één   |',
+        'x|',
+        '\u{1F393} |',
+        '\u{1F393} één|',
+      ]) {
+        expect(await press(LogicalKeyboardKey.arrowRight), contains(stop));
+      }
+      for (final stop in ['|één', 'x| ', '|x', '|één   ', '|één   ']) {
+        expect(await press(LogicalKeyboardKey.arrowLeft), contains(stop));
+      }
+    });
   });
 
   testEditor('R-005: one word is underlined', 'een fout woord', (e) async {
