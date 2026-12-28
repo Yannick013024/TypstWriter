@@ -128,6 +128,15 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     _delete(wordStart(extentLine.text, cursor), cursor);
   }
 
+  @override
+  void deleteWordForward() {
+    final cursor = selection.extentOffset;
+    if (!selection.isCollapsed || cursor == extentLine.length) {
+      return deleteForward();
+    }
+    _delete(cursor, wordEnd(extentLine.text, cursor));
+  }
+
   /// Deletes a part of the line with the cursor.
   void _delete(int start, int end) => replaceSelection(
     '',
