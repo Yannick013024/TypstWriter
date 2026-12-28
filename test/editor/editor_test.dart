@@ -217,7 +217,7 @@ void main() {
       expect(e.drawn, 'x $student café #<fout> y');
       await e.place('x $student');
       await e.keyboard.type('é');
-      expect(e.drawn, 'x ${student}é café #<fout> y');
+      expect(e.drawn, 'x $student\u00E9 café #<fout> y');
       await e.place('x $student');
       await e.keyboard.press(LogicalKeyboardKey.backspace);
       expect(e.drawn, 'x é café #<fout> y');

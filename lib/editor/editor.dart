@@ -59,9 +59,13 @@ class EditorController {
     final pieces = <TextSpan>[];
     var done = 0;
     for (final range in ranges) {
-      final start = (range.start - lineStart).clamp(done, text.length);
-      final end = (range.end - lineStart).clamp(start, text.length);
+      var start = (range.start - lineStart).clamp(done, text.length);
+      var end = (range.end - lineStart).clamp(start, text.length);
       if (start == end) continue;
+      // An accent can be a character of its own. Never cut it off its letter.
+      final letters = CharacterRange.at(text, start, end);
+      start = letters.stringBeforeLength.clamp(done, start);
+      end = text.length - letters.stringAfterLength;
       pieces.add(TextSpan(text: text.substring(done, start)));
       pieces.add(
         TextSpan(text: text.substring(start, end), style: _underlineStyle),
