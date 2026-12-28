@@ -266,6 +266,17 @@ void main() {
       await e.undo();
       expect(e.text, '');
     });
+
+    testEditor('a restored quote does not wait for a letter', '', (e) async {
+      await e.keyboard.press(null, [mark('"')]);
+      await e.keyboard.press(LogicalKeyboardKey.space, [insert('"')]);
+      await e.keyboard.press(LogicalKeyboardKey.enter);
+      await e.undo();
+      await e.undo();
+      await e.redo();
+      await e.keyboard.type('a');
+      expect(e.text, '"a');
+    });
   });
 
   group('R-005,', () {
