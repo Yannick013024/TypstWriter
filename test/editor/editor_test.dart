@@ -112,6 +112,18 @@ void main() {
     await e.place('een fout');
     await e.keyboard.type('en');
   }, gives: 'een <fout>en woord');
+
+  edit('replacing the end of the word and what follows', (e) async {
+    await e.place('een fo');
+    await e.select('ut wo');
+    await e.keyboard.type('x');
+  }, gives: 'een <fo>xord');
+
+  edit('replacing the start of the word and what is before it', (e) async {
+    await e.place('ee');
+    await e.select('n fo');
+    await e.keyboard.type('x');
+  }, gives: 'eex<ut> woord');
 }
 
 /// The editor on a simulated Mac, on every system that runs the tests.
@@ -176,6 +188,13 @@ class EditorTester {
     await shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.meta);
     for (final _ in before.characters) {
       await keyboard.press(LogicalKeyboardKey.arrowRight);
+    }
+  }
+
+  /// Selects [text], which stands behind the cursor.
+  Future<void> select(String text) async {
+    for (final _ in text.characters) {
+      await shortcut(LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.shift);
     }
   }
 
