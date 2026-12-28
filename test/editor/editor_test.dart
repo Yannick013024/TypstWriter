@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -661,5 +662,80 @@ void main() {
     await e.redo();
     await e.redo();
     expect(e.text, typed);
+  });
+  group('at the edge of a line or the text,', () {
+    const backspace = LogicalKeyboardKey.backspace;
+    const delete = LogicalKeyboardKey.delete, alt = LogicalKeyboardKey.alt;
+
+    /// The | is the cursor.
+    void key(String name, String before, String after, EditorKeys press) {
+      testEditor(name, before.replaceFirst('|', ''), (e) async {
+        await e.place(before.split('|').first);
+        await press(e);
+        await e.keyboard.type('|');
+        expect(e.text, after);
+      });
+    }
+
+    key('Delete joins two lines', 'a|\nb', 'a|b', (e) async {
+      await e.keyboard.press(delete);
+    });
+    key('Option+Backspace joins two lines', 'a\n|één', 'a|één', (e) async {
+      await e.shortcut(backspace, alt);
+    });
+    key('Option+Delete joins two lines', 'één|\nb', 'één|b', (e) async {
+      await e.shortcut(delete, alt);
+    });
+    key('nothing left to delete', '|', '|', (e) async {
+      await e.shortcut(delete, alt);
+      await e.shortcut(backspace, alt);
+      await e.keyboard.press(delete);
+      await e.keyboard.press(backspace);
+    });
+    key('Option+arrow at both ends', 'één|', '|één', (e) async {
+      await e.shortcut(LogicalKeyboardKey.arrowRight, alt);
+      await e.shortcut(LogicalKeyboardKey.arrowLeft, alt);
+      await e.shortcut(LogicalKeyboardKey.arrowLeft, alt);
+    });
+    for (final (name, holding) in [('', null), ('Option+', alt)]) {
+      for (final erase in [backspace, delete]) {
+        key('$name${erase.keyLabel} with a selection', 'x|yz één', 'x| één', (
+          e,
+        ) async {
+          await e.select('yz');
+          await (holding == null
+              ? e.keyboard.press(erase)
+              : e.shortcut(erase, holding));
+        });
+      }
+    }
+  });
+
+  group('D9: the mouse while an accent waits,', () {
+    testEditor('dragging selects', 'een\ntwee', (e) async {
+      await e.place('een');
+      await e.keyboard.press(null, [mark("'")]);
+      final mouse = await e.tester.startGesture(
+        e.at(1, 1),
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveTo(e.at(1, 2));
+      await mouse.moveTo(e.at(1, 3));
+      await mouse.up();
+      await e.tester.pump(const Duration(milliseconds: 500));
+      await e.keyboard.type('x');
+      expect(e.text, "een'\ntxe");
+    });
+
+    testEditor('Shift+click selects', 'een\ntwee', (e) async {
+      await e.place('een\n');
+      await e.keyboard.press(null, [mark("'")]);
+      const shift = LogicalKeyboardKey.shift;
+      await e.tester.sendKeyDownEvent(shift, platform: 'macos');
+      await e.click(1, 3);
+      await e.tester.sendKeyUpEvent(shift, platform: 'macos');
+      await e.keyboard.type('x');
+      expect(e.text, "een\n'xee");
+    });
   });
 }

@@ -188,3 +188,5 @@ class EditorTester {
     await tester.sendKeyUpEvent(holding, platform: 'macos');
   }
 }
+
+typedef EditorKeys = Future<void> Function(EditorTester e);

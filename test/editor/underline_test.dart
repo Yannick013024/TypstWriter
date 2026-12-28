@@ -66,4 +66,11 @@ void main() {
     await e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt);
     expect(e.drawn, '<twee>\n<fout een>\nx');
   });
+  testEditor('two underlines that overlap', 'een fout woord', (e) async {
+    e.underlineWord('een fout');
+    e.underlineWord('fout woord');
+    e.underlineWord('fout');
+    await e.tester.pump();
+    expect(e.drawn.replaceAll('><', ''), '<een fout woord>');
+  });
 }

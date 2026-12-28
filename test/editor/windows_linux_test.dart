@@ -76,6 +76,14 @@ void main() {
     await e.keyboard.press(LogicalKeyboardKey.enter, [insert(''), insert('"')]);
     expect(e.text, '"\n');
   }, on: windowsAndLinux);
+  testEditor('D10: Home and End stay in the line', 'x\n  een\ny', (e) async {
+    await e.place('x\n  ee');
+    await e.keyboard.press(LogicalKeyboardKey.end);
+    await e.keyboard.type('>');
+    await e.keyboard.press(LogicalKeyboardKey.home);
+    await e.keyboard.type('<');
+    expect(e.text, 'x\n  <een>\ny');
+  }, on: windowsAndLinux);
 }
 
 const windowsAndLinux = {TargetPlatform.windows, TargetPlatform.linux};
