@@ -73,4 +73,13 @@ void main() {
     await e.tester.pump();
     expect(e.drawn.replaceAll('><', ''), '<een fout woord>');
   });
+  testEditor('undo takes typed letters back in the right order', 'a b', (
+    e,
+  ) async {
+    await e.place('a');
+    await e.keyboard.type('xy');
+    e.underlineWord('y');
+    await e.undo();
+    expect(e.drawn, 'a b');
+  });
 }

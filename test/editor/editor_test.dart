@@ -738,4 +738,12 @@ void main() {
       expect(e.text, "een\n'xee");
     });
   });
+  testEditor('D8: swapping equal lines is no step of undo', '\n\n', (e) async {
+    await e.place('\n\n');
+    await e.keyboard.type('x');
+    await e.place('\n');
+    await e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt);
+    await e.undo();
+    expect(e.text, '\n\n');
+  });
 }
