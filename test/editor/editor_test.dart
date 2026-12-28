@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/editor/editor.dart';
@@ -13,6 +14,64 @@ void main() {
   testEditor('R-004: a bracket is not closed automatically', '', (e) async {
     await e.keyboard.type('#text(red)[');
     expect(e.text, '#text(red)[');
+  });
+
+  // The accent is marked first, and the letter replaces it. For the U.S. layout
+  // these calls were recorded on macOS 27.2. For the Dutch layout the accents
+  // come from the layout file of macOS.
+  group('R-004, D1: an accent with a dead key,', () {
+    const usInternational = {
+      "'e": ("'", 'é'),
+      '"e': ('"', 'ë'),
+      "'c": ("'", 'ç'),
+      '`a': ('`', 'à'),
+    };
+    const dutch = {
+      'Option-e e': ('´', 'é'),
+      'Option-u e': ('¨', 'ë'),
+      'Option-` a': ('`', 'à'),
+    };
+    ({...usInternational, ...dutch}).forEach((keys, calls) {
+      final (accent, letter) = calls;
+      testEditor('$keys gives $letter', 'caf bar', (e) async {
+        await e.place('caf');
+        await e.keyboard.press(null, [mark(accent)]);
+        expect(e.text, 'caf$accent bar');
+        await e.keyboard.press(null, [insert(letter)]);
+        expect(e.text, 'caf$letter bar');
+        await e.keyboard.type('x');
+        expect(e.text, 'caf${letter}x bar');
+      });
+    });
+  });
+
+  group('R-004,', () {
+    testEditor("D2: an apostrophe stays one apostrophe", '', (e) async {
+      await e.keyboard.type("foto's 's avonds don't");
+      expect(e.text, "foto's 's avonds don't");
+    });
+
+    // macOS sends both letters after one key press here.
+    testEditor("D3: ' then s gives 's", 'x', (e) async {
+      await e.keyboard.press(null, [mark("'")]);
+      await e.keyboard.press(null, [insert("'"), insert('s')]);
+      await e.keyboard.type('a');
+      expect(e.text, "'sax");
+    });
+
+    testEditor('D3: " then space gives "', 'x', (e) async {
+      await e.keyboard.press(null, [mark('"')]);
+      await e.keyboard.press(LogicalKeyboardKey.space, [insert('"')]);
+      await e.keyboard.type('a');
+      expect(e.text, '"ax');
+    });
+
+    testEditor('D3: " then " then ) gives "")', 'x', (e) async {
+      await e.keyboard.press(null, [mark('"')]);
+      await e.keyboard.press(null, [insert('"'), mark('"')]);
+      await e.keyboard.press(null, [insert('"'), insert(')')]);
+      expect(e.text, '"")x');
+    });
   });
 }
 
@@ -48,4 +107,22 @@ class EditorTester {
   final MacKeyboard keyboard;
 
   String get text => controller.text;
+
+  /// Puts the cursor behind [before], with the keyboard: to the start of the
+  /// text, then to the right. Every letter needs one key press.
+  Future<void> place(String before) async {
+    await shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.meta);
+    for (final _ in before.characters) {
+      await keyboard.press(LogicalKeyboardKey.arrowRight);
+    }
+  }
+
+  Future<void> shortcut(
+    LogicalKeyboardKey key,
+    LogicalKeyboardKey holding,
+  ) async {
+    await tester.sendKeyDownEvent(holding, platform: 'macos');
+    await keyboard.press(key);
+    await tester.sendKeyUpEvent(holding, platform: 'macos');
+  }
 }
