@@ -88,6 +88,63 @@ void main() {
       expect(e.text, 'een"\n');
     });
 
+    // The first five are from U.S. International, the last two from Dutch.
+    for (final accent in ["'", '"', '`', 'ˆ', '˜', '´', '¨']) {
+      testEditor('$accent then Backspace or Enter', 'een twee', (e) async {
+        await e.place('een');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(LogicalKeyboardKey.backspace, [
+          insert(accent),
+          command('deleteBackward:'),
+        ]);
+        expect(e.text, 'een twee');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(LogicalKeyboardKey.enter, [
+          insert(accent),
+          command('insertNewline:'),
+        ]);
+        expect(e.text, 'een$accent\n twee');
+      });
+    }
+
+    /// The x shows where the cursor is afterwards.
+    void key(
+      LogicalKeyboardKey key,
+      String? name, {
+      LogicalKeyboardKey? holding,
+      required String gives,
+    }) {
+      final keys = [?holding?.keyLabel, key.keyLabel].join(' + ');
+      testEditor("' then $keys", 'nul\neen twee', (e) async {
+        await e.place('nul\neen');
+        await e.keyboard.press(null, [mark("'")]);
+        final calls = [insert("'"), if (name != null) command(name)];
+        await (holding == null
+            ? e.keyboard.press(key, calls)
+            : e.shortcut(key, holding, calls));
+        await e.keyboard.type('x');
+        expect(e.text, gives);
+      });
+    }
+
+    const shift = LogicalKeyboardKey.shift, alt = LogicalKeyboardKey.alt;
+    const meta = LogicalKeyboardKey.meta;
+    key(.tab, 'insertTab:', gives: "nul\neen'  x twee");
+    key(.arrowLeft, 'moveLeft:', gives: "nul\neenx' twee");
+    key(.arrowRight, 'moveRight:', gives: "nul\neen' xtwee");
+    key(.arrowUp, 'moveUp:', gives: "nulx\neen' twee");
+    key(.arrowDown, 'moveDown:', gives: "nul\neen' tweex");
+    key(.delete, 'deleteForward:', gives: "nul\neen'xtwee");
+    key(.arrowLeft, holding: alt, 'moveWordLeft:', gives: "nul\neenx' twee");
+    key(
+      .arrowLeft,
+      holding: shift,
+      'moveLeftAndModifySelection:',
+      gives: 'nul\neenx twee',
+    );
+    key(.arrowLeft, holding: meta, null, gives: "nul\nxeen' twee");
+    key(.keyZ, holding: meta, null, gives: 'nul\neenx twee');
+
     // A Japanese keyboard also keeps text waiting, but Enter confirms it there.
     testEditor('Enter that only confirms a word', '', (e) async {
       await e.keyboard.press(null, [mark('か')]);
@@ -558,10 +615,11 @@ class EditorTester {
 
   Future<void> shortcut(
     LogicalKeyboardKey key,
-    LogicalKeyboardKey holding,
-  ) async {
+    LogicalKeyboardKey holding, [
+    List<MacCall> calls = const [],
+  ]) async {
     await tester.sendKeyDownEvent(holding, platform: 'macos');
-    await keyboard.press(key);
+    await keyboard.press(key, calls);
     await tester.sendKeyUpEvent(holding, platform: 'macos');
   }
 }
