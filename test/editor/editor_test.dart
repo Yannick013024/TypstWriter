@@ -87,6 +87,13 @@ void main() {
       ]);
       expect(e.text, 'een"\n');
     });
+
+    // A Japanese keyboard also keeps text waiting, but Enter confirms it there.
+    testEditor('Enter that only confirms a word', '', (e) async {
+      await e.keyboard.press(null, [mark('か')]);
+      await e.keyboard.press(LogicalKeyboardKey.enter, [insert('か')]);
+      expect(e.text, 'か');
+    });
   });
 
   testEditor('R-005: one word is underlined', 'een fout woord', (e) async {
