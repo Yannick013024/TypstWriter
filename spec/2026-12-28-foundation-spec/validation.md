@@ -107,7 +107,7 @@ Other input:
 | D9 Key right after a waiting accent | U.S. International – PC: `"`+Enter, and `"`+Backspace | The quote and a new line. With Backspace the waiting quote disappears and nothing else | Decision, 2026-12-28 |
 | D10 Whole words with accents | The cursor behind `één`, also with a loose accent: Option+Backspace, or Option+arrow. On Windows and Linux Ctrl instead of Option | The whole word is removed or jumped over | Decision, 2026-12-28 |
 | D11 Font of the editor | `iiii` and `WWWW` | The same width. Menlo on macOS, Consolas on Windows, DejaVu Sans Mono on Linux | Decision, 2026-12-28 |
-| D12 Backspace and Delete | Backspace directly between `()` or `""`, between `(a)`, in an indent of 4 spaces, and Delete in front of 2 spaces | Both symbols disappear only if they are right next to each other. In every other case one character | Decision, 2026-12-28 |
+| D12 Backspace and Delete | Backspace directly after the opening symbol of `()`, `""`, `( )`, `(a)`, `[]`, `{}` and `''`, Backspace in an indent of 4 spaces, and Delete in front of 2 spaces | Both symbols disappear only with `()` and `""`, and only if nothing is between them, not even a space. In every other case one character | Decision, 2026-12-28 |
 
 ## Check it yourself
 
