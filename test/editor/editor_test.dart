@@ -217,6 +217,12 @@ void main() {
     await e.keyboard.type('x');
   }, gives: 'een <fo>xord');
 
+  edit('replacing the end of the word by the same letter', (e) async {
+    await e.place('een fo');
+    await e.select('ut wo');
+    await e.keyboard.type('u');
+  }, gives: 'een <fo>uord');
+
   edit('replacing the start of the word and what is before it', (e) async {
     await e.place('ee');
     await e.select('n fo');
