@@ -122,6 +122,9 @@ class EditorTester {
     return lines.join('\n');
   }
 
+  ScrollPosition get scroll =>
+      tester.state<ScrollableState>(find.byType(Scrollable)).position;
+
   /// The place on the screen in front of a letter.
   Offset at(int line, int column) =>
       tester.getTopLeft(find.byType(EditorView)) +

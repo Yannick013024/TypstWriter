@@ -817,4 +817,39 @@ void main() {
       expect(e.text, 'zie | x');
     });
   });
+  group('D15: undo and redo', () {
+    final text = [for (var i = 0; i < 200; i++) 'line $i'].join('\n');
+
+    testEditor('scroll to a change out of sight', text, (e) async {
+      await e.place('line 0');
+      await e.keyboard.type('x');
+      e.scroll.jumpTo(e.scroll.maxScrollExtent);
+      await e.tester.pump();
+      expect(e.drawn, isNot(contains('line 0')));
+      await e.undo();
+      await e.tester.pumpAndSettle();
+      expect(e.drawn, contains('line 0\n'));
+      e.scroll.jumpTo(e.scroll.maxScrollExtent);
+      await e.tester.pump();
+      await e.redo();
+      await e.tester.pumpAndSettle();
+      expect(e.drawn, contains('line 0x\n'));
+    });
+
+    testEditor('do not move the text if the change is visible', text, (
+      e,
+    ) async {
+      await e.place('line 0\nline 1\nline 2');
+      await e.keyboard.type('x');
+      e.scroll.jumpTo(e.fontSize);
+      await e.tester.pump();
+      final before = e.scroll.pixels;
+      await e.undo();
+      await e.tester.pumpAndSettle();
+      expect(e.scroll.pixels, before);
+      await e.redo();
+      await e.tester.pumpAndSettle();
+      expect(e.scroll.pixels, before);
+    });
+  });
 }
