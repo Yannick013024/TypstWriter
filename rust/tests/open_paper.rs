@@ -16,3 +16,14 @@ fn a_folder_that_does_not_exist_gives_a_message() {
         format!("This folder does not exist: {path}")
     );
 }
+
+#[test]
+fn a_file_in_the_place_of_the_folder_gives_a_message() {
+    let folder = TestFolder::new();
+    folder.write("notes.txt", "");
+    let path = folder.path("notes.txt").display().to_string();
+
+    let problem = Paper::open(path.clone(), "main.typ".into()).err().unwrap();
+
+    assert_eq!(problem.message, format!("This is not a folder: {path}"));
+}
