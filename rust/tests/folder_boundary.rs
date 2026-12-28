@@ -7,6 +7,10 @@ use std::{process::Command, sync::mpsc, thread, time::Duration};
 
 use common::{LINK_REFUSED, RED_PNG, TestFolder, link_dir, link_file};
 use rust_lib_typst_writer::api::Compiled;
+#[cfg(target_os = "macos")]
+use rust_lib_typst_writer::api::Paper;
+#[cfg(target_os = "macos")]
+use std::fs;
 
 /// A4: the paper's own files stay readable.
 #[test]
@@ -44,6 +48,35 @@ fn a_link_to_outside_is_refused_without_following_it() {
     let result = folder.compile(r#"#read("link.txt")"#);
 
     assert_eq!(messages(&result), [LINK_REFUSED]);
+}
+
+/// A1: macOS follows a link without permissions, but does not tell where it
+/// points. An archive can contain such a link. Other systems do not have it.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_link_that_does_not_tell_where_it_points_is_refused() {
+    let folder = folder_with_secret();
+    link_file("../secret.x", folder.path("paper/link.txt"));
+    link_dir("..", folder.path("paper/linkdir"));
+    fs::create_dir(folder.path("other")).unwrap();
+    link_file("../secret.x", folder.path("other/main.typ"));
+    for link in ["paper/link.txt", "paper/linkdir", "other/main.typ"] {
+        let mut chmod = Command::new("chmod");
+        chmod.args(["-h", "000"]).arg(folder.path(link));
+        assert!(chmod.status().unwrap().success());
+    }
+
+    for name in ["link.txt", "linkdir/secret.x"] {
+        let result = folder.compile(&format!("#panic(read(\"{name}\"))"));
+        assert_eq!(
+            messages(&result),
+            ["failed to load file (access denied)"],
+            "{name}"
+        );
+    }
+    let other = folder.path("other").display().to_string();
+    let problem = Paper::open(other, "main.typ".into()).err().unwrap();
+    assert_eq!(problem.message, "failed to load file (access denied)");
 }
 
 /// A4: an absolute link works when it starts with the folder of the paper.
