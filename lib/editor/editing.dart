@@ -95,6 +95,13 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   @override
   void moveCursorToWordBoundaryForward() => _moveTo(_wordRight);
 
+  // re_editor swapped these two names: Forward selects to the left.
+  @override
+  void extendSelectionToWordBoundaryForward() => _selectTo(_wordLeft);
+
+  @override
+  void extendSelectionToWordBoundaryBackward() => _selectTo(_wordRight);
+
   /// The start of the word on the left. From the start of a line it goes on in
   /// the line above, as in re_editor.
   re.CodeLinePosition get _wordLeft {
@@ -118,6 +125,14 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   void _moveTo(re.CodeLinePosition place) {
     selection = re.CodeLineSelection.fromPosition(position: place);
+    makeCursorVisible();
+  }
+
+  void _selectTo(re.CodeLinePosition place) {
+    selection = selection.copyWith(
+      extentIndex: place.index,
+      extentOffset: place.offset,
+    );
     makeCursorVisible();
   }
 
