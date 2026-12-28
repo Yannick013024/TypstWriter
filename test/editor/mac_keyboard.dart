@@ -1,0 +1,118 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Types like a Mac: it sends the app the same messages as Flutter's macOS
+/// engine, in the same order.
+///
+/// A key first reaches the app as a key press. Only if no shortcut takes it,
+/// macOS turns it into text and calls `insertText`, or `setMarkedText` for an
+/// accent that still waits for its letter. The engine keeps its own copy of the
+/// text and tells the app what changed in it. This class does the same as
+/// `FlutterTextInputPlugin.mm` and `text_input_model.cc` in Flutter 3.50.4.
+class MacKeyboard {
+  MacKeyboard(this.tester);
+
+  final WidgetTester tester;
+  String _text = '';
+  int _start = 0, _end = 0;
+  TextRange _marked = TextRange.empty;
+  int _answersRead = 0;
+
+  /// Presses keys that each give one ordinary letter.
+  Future<void> type(String letters) async {
+    for (final letter in letters.characters) {
+      await press(null, [insert(letter)]);
+    }
+  }
+
+  /// Presses one key. [calls] is what macOS does if no shortcut takes the key.
+  Future<void> press(
+    LogicalKeyboardKey? key, [
+    List<MacCall> calls = const [],
+  ]) async {
+    // Which key makes a letter depends on the layout. The app gets the letter
+    // from the text messages, so any key without a shortcut will do.
+    key ??= LogicalKeyboardKey.keyE;
+    final taken = await tester.sendKeyDownEvent(key, platform: 'macos');
+    if (!taken && _readAnswers()) {
+      // Both messages of one key are on their way before the app answers.
+      final messages = [for (final call in calls) call(this)];
+      for (final message in messages) {
+        await _send(message);
+      }
+    }
+    await tester.sendKeyUpEvent(key, platform: 'macos');
+    await tester.pump();
+  }
+
+  /// Takes over what the app answered since the last key, like the engine. An
+  /// app that agrees with the engine sends nothing. False without a text field.
+  bool _readAnswers() {
+    final log = tester.testTextInput.log;
+    for (final call in log.skip(_answersRead)) {
+      if (call.method != 'TextInput.setEditingState') continue;
+      final state = TextEditingValue.fromJSON(
+        call.arguments as Map<String, dynamic>,
+      );
+      _text = state.text;
+      _start = state.selection.start;
+      _end = state.selection.end;
+      _marked = state.composing;
+    }
+    _answersRead = log.length;
+    return tester.testTextInput.hasAnyClients;
+  }
+
+  Map<String, Object> _replace(
+    TextRange old,
+    String text, {
+    bool mark = false,
+  }) {
+    final before = _text;
+    _text = old.textBefore(before) + text + old.textAfter(before);
+    _start = _end = old.start + text.length;
+    _marked = mark ? TextRange(start: old.start, end: _end) : TextRange.empty;
+    return {
+      'oldText': before,
+      'deltaText': text,
+      'deltaStart': old.start,
+      'deltaEnd': old.end,
+      'selectionBase': _start,
+      'selectionExtent': _end,
+      'selectionAffinity': 'TextAffinity.downstream',
+      'selectionIsDirectional': false,
+      'composingBase': _marked.start,
+      'composingExtent': _marked.end,
+    };
+  }
+
+  TextRange get _target =>
+      _marked.isValid ? _marked : TextRange(start: _start, end: _end);
+
+  Future<void> _send(Map<String, Object> delta) {
+    // -1 means "the current text field" in tests.
+    final message = MethodCall('TextInputClient.updateEditingStateWithDeltas', [
+      -1,
+      {
+        'deltas': [delta],
+      },
+    ]);
+    return tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.textInput.name,
+      SystemChannels.textInput.codec.encodeMethodCall(message),
+      (_) {},
+    );
+  }
+}
+
+/// A call that macOS makes to a text field. It gives the message for the app.
+typedef MacCall = Map<String, Object> Function(MacKeyboard keyboard);
+
+/// Final text. It replaces an accent that was waiting.
+MacCall insert(String text) =>
+    (keyboard) => keyboard._replace(keyboard._target, text);
+
+/// An accent that waits for its letter.
+MacCall mark(String accent) =>
+    (keyboard) => keyboard._replace(keyboard._target, accent, mark: true);
