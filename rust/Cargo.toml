@@ -1,0 +1,17 @@
+[package]
+name = "rust_lib_typst_writer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+# cdylib and staticlib are for the app, lib is for the tests in rust/tests/.
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.13.0"
+typst = "=0.15.1"
+typst-layout = "=0.15.1"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
