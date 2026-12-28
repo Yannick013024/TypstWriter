@@ -3,51 +3,46 @@ import 'package:re_editor/re_editor.dart' as re;
 
 import 'text_change.dart';
 
-/// The text of one editor.
+/// The text of one editor. Every place in it counts in UTF-16 units, as in any
+/// Dart string, and a line break counts as one.
 class EditorController {
   EditorController({String text = ''}) {
     _editor = re.CodeLineEditingController(
       codeLines: re.CodeLines.fromText(text),
       spanBuilder: _drawLine,
     );
-    _before = _editor.codeLines;
-    _editor.addListener(_moveUnderlines);
+    _now = _Version(_editor.codeLines);
+    _editor.addListener(_onChange);
   }
 
   late final re.CodeLineEditingController _editor;
+  late _Version _now;
   final _underlines = <_Underline>[];
-  late re.CodeLines _before;
 
   String get text => _editor.text;
 
-  /// Underlines a part of [text].
+  /// Underlines a part of [text]. The line moves along with edits. It grows
+  /// only when typing inside it, and disappears together with its text.
   void underline(TextRange range) {
-    _underlines.add(_Underline(range, _editor.codeLines));
+    _underlines.add(_Underline(range, _now));
     _editor.forceRepaint();
   }
 
   void dispose() => _editor.dispose();
 
-  void _moveUnderlines() {
-    final before = _before;
-    final after = _before = _editor.codeLines;
-    if (identical(before, after)) return; // Only the cursor moved.
+  void _onChange() {
+    final before = _now;
+    if (identical(before.id, _editor.codeLines)) return; // Only the cursor.
+    final after = _now = _Version(_editor.codeLines);
     late final change = TextChange.between(
-      before.asString(re.TextLineBreak.lf),
-      after.asString(re.TextLineBreak.lf),
-      _cursor,
+      before.text,
+      after.text,
+      after.starts[_editor.selection.endIndex] + _editor.selection.endOffset,
     );
     for (final underline in _underlines) {
-      underline.range = underline._rangeIn[after] ??=
-          _moveWithLine(underline.range, before.toList(), after.toList()) ??
-          change.move(underline.range);
+      underline.follow(before, after, () => change);
     }
   }
-
-  int get _cursor =>
-      _lineStart(_editor.selection.endIndex) + _editor.selection.endOffset;
-
-  int _lineStart(int index) => _lineStarts(_editor.codeLines.toList())[index];
 
   /// Gives re_editor one line of text with its underlined parts.
   TextSpan _drawLine({
@@ -58,7 +53,7 @@ class EditorController {
     required TextStyle style,
   }) {
     final text = codeLine.text;
-    final lineStart = _lineStart(index);
+    final lineStart = _now.starts[index];
     final pieces = <TextSpan>[];
     var done = 0;
     for (final _Underline(:range) in _underlines) {
@@ -77,41 +72,52 @@ class EditorController {
   }
 }
 
+/// The text as it was after one edit. re_editor makes a new [id] for every
+/// edit, and undo and redo put an old one back.
+class _Version {
+  _Version(this.id) : lines = id.toList() {
+    var start = 0;
+    for (final line in lines) {
+      starts.add(start);
+      start += line.length + 1;
+    }
+  }
+
+  final re.CodeLines id;
+  final List<re.CodeLine> lines;
+
+  /// Where each line starts in [text].
+  final starts = <int>[];
+
+  late final text = id.asString(re.TextLineBreak.lf);
+}
+
 class _Underline {
-  _Underline(this.range, re.CodeLines text) {
-    _rangeIn[text] = range;
+  _Underline(this.range, _Version text) {
+    _rangeIn[text.id] = range;
   }
 
   TextRange range;
 
-  /// Where the underline was in each earlier text. Undo and redo put back the
-  /// same object, so the underline returns exactly as it was, even after its
-  /// word was deleted.
+  /// Where the underline was in each earlier text. After undo or redo it
+  /// returns exactly as it was, even if its word was deleted.
   final _rangeIn = Expando<TextRange>();
-}
 
-/// Where [range] is now, if its line was not edited itself. The line can have
-/// moved, because of an edit elsewhere or with a shortcut that moves lines.
-TextRange? _moveWithLine(
-  TextRange range,
-  List<re.CodeLine> before,
-  List<re.CodeLine> after,
-) {
-  final starts = _lineStarts(before);
-  final old = starts.lastIndexWhere((start) => start <= range.start);
-  if (range.end > starts[old] + before[old].length) return null;
-  final now = after.indexWhere((line) => identical(line, before[old]));
-  if (now < 0) return null;
-  final shift = _lineStarts(after)[now] - starts[old];
-  return TextRange(start: range.start + shift, end: range.end + shift);
-}
+  void follow(_Version before, _Version after, TextChange Function() change) =>
+      range = _rangeIn[after.id] ??=
+          _moveWithLine(before, after) ?? change().move(range);
 
-List<int> _lineStarts(List<re.CodeLine> lines) {
-  final starts = [0];
-  for (final line in lines) {
-    starts.add(starts.last + line.length + 1);
+  /// Where the underline is now, if its line was not edited itself. The line
+  /// can have moved, by an edit elsewhere or by a shortcut that moves lines.
+  TextRange? _moveWithLine(_Version before, _Version after) {
+    final old = before.starts.lastIndexWhere((start) => start <= range.start);
+    final line = before.lines[old];
+    if (range.end > before.starts[old] + line.length) return null;
+    final now = after.lines.indexWhere((other) => identical(other, line));
+    if (now < 0) return null;
+    final shift = after.starts[now] - before.starts[old];
+    return TextRange(start: range.start + shift, end: range.end + shift);
   }
-  return starts;
 }
 
 const _underlineStyle = TextStyle(
