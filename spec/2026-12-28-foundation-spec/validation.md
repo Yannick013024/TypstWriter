@@ -108,6 +108,10 @@ Other input:
 | D10 Whole words with accents | The cursor behind `één`, also with a loose accent: Option+Backspace, or Option+arrow. On Windows and Linux Ctrl instead of Option | The whole word is removed or jumped over | Decision, 2026-12-28 |
 | D11 Font of the editor | `iiii` and `WWWW` | The same width. Menlo on macOS, Consolas on Windows, DejaVu Sans Mono on Linux | Decision, 2026-12-28 |
 | D12 Backspace and Delete | Backspace directly after the opening symbol of `()`, `""`, `( )`, `(a)`, `[]`, `{}` and `''`, Backspace in an indent of 4 spaces, and Delete in front of 2 spaces | Both symbols disappear only with `()` and `""`, and only if nothing is between them, not even a space. In every other case one character | Decision, 2026-12-28 |
+| D13 Quotes of two texts | `"a""b"` with the cursor between the two middle quotes, Backspace | Only the quote in front of the cursor disappears, because the two do not belong together | Decision, 2026-12-29 |
+| D14 Apostrophe in a word | Option+Backspace or Option+arrow behind `foto's`. On Windows and Linux Ctrl | `foto's` is one word | Decision, 2026-12-29 |
+| D15 Undo out of sight | Edit line 1 of a long text, scroll down, undo | The text scrolls to the change. The same with redo | Decision, 2026-12-29 |
+| D16 Click while an accent waits | U.S. International – PC: `"`, then click in another line and type `x` | The quote stays where it was typed, and `x` appears where the user clicked | Decision, 2026-12-29 |
 
 ## Check it yourself
 
