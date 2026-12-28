@@ -237,6 +237,13 @@ void main() {
       expect(e.drawn, 'x é café #<fout> y');
     });
 
+    testEditor('D5: emoji in an earlier line', '$student\nfout', (e) async {
+      e.underlineWord('fout');
+      await e.place('');
+      await e.keyboard.type('é');
+      expect(e.drawn, 'é$student\n<fout>');
+    });
+
     // The accent is a character of its own here, behind the e.
     testEditor('D6: Backspace removes a letter with its accent', '', (e) async {
       await e.paste('cafe\u0301');
