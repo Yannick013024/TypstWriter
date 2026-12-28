@@ -153,6 +153,19 @@ void main() {
     });
   });
 
+  group('D10: whole words with accents,', () {
+    const loose = 'e\u0301e\u0301n'; // Each accent is a character of its own.
+    for (final word in ['één', loose]) {
+      final name = word == loose ? 'loose accents' : word;
+
+      testEditor('Option+Backspace, $name', 'zin $word', (e) async {
+        await e.place('zin $word');
+        await e.shortcut(LogicalKeyboardKey.backspace, LogicalKeyboardKey.alt);
+        expect(e.text, 'zin ');
+      });
+    }
+  });
+
   testEditor('R-005: one word is underlined', 'een fout woord', (e) async {
     e.controller.underline(const TextRange(start: 4, end: 8));
     await e.tester.pump();
