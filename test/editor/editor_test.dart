@@ -1,7 +1,5 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:typst_writer/editor/editor.dart';
 
 import 'editor_tester.dart';
 import 'mac_keyboard.dart';
@@ -192,12 +190,7 @@ void main() {
       });
 
       testEditor('double click, $name', 'zin $word, x', (e) async {
-        final corner = e.tester.getTopLeft(find.byType(EditorView));
-        final place = corner + Offset(e.textLeft + 5.5 * e.fontSize, 10);
-        await e.tester.tapAt(place, kind: PointerDeviceKind.mouse);
-        await e.tester.pump(const Duration(milliseconds: 50));
-        await e.tester.tapAt(place, kind: PointerDeviceKind.mouse);
-        await e.tester.pump(const Duration(milliseconds: 500));
+        await e.doubleClick(0, 5);
         await e.keyboard.type('|');
         expect(e.text, 'zin |, x');
       });

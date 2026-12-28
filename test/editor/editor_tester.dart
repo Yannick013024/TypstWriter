@@ -136,6 +136,21 @@ class EditorTester {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
+  /// re_editor measures a double click with the real clock, not with the time of
+  /// the test. So this tries again if a busy computer was too slow.
+  Future<void> doubleClick(int line, int column) async {
+    final watch = Stopwatch();
+    do {
+      await tester.runAsync(() => Future.delayed(kDoubleTapTimeout * 1.5));
+      watch
+        ..reset()
+        ..start();
+      await tester.tapAt(at(line, column), kind: PointerDeviceKind.mouse);
+      await tester.tapAt(at(line, column), kind: PointerDeviceKind.mouse);
+    } while (watch.elapsed > kDoubleTapTimeout * 0.8);
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
   /// Puts the cursor behind [before], with the keyboard: to the start of the
   /// text, then to the right. Every letter needs one key press.
   Future<void> place(String before) async {
