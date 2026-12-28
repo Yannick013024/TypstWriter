@@ -180,6 +180,25 @@ void main() {
         await e.shortcut(LogicalKeyboardKey.delete, LogicalKeyboardKey.alt);
         expect(e.text, 'zin, x');
       });
+
+      testEditor('Shift+Option+arrow, $name', 'zin $word, x', (e) async {
+        Future<void> extend(LogicalKeyboardKey arrow) async {
+          const shift = LogicalKeyboardKey.shift;
+          await e.tester.sendKeyDownEvent(shift, platform: 'macos');
+          await e.shortcut(arrow, LogicalKeyboardKey.alt);
+          await e.tester.sendKeyUpEvent(shift, platform: 'macos');
+        }
+
+        await e.place('zin ');
+        await extend(LogicalKeyboardKey.arrowRight);
+        await e.keyboard.type('|');
+        expect(e.text, 'zin |, x');
+        await e.undo();
+        await e.place('zin $word');
+        await extend(LogicalKeyboardKey.arrowLeft);
+        await e.keyboard.type('|');
+        expect(e.text, 'zin |, x');
+      });
     }
   });
 
