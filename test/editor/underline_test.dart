@@ -1,0 +1,37 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'editor_tester.dart';
+
+/// Underlined words and commands that change more than one place, or another
+/// place than the one with the cursor. `fout` is always underlined.
+void main() {
+  const meta = LogicalKeyboardKey.meta, shift = LogicalKeyboardKey.shift;
+  const tab = LogicalKeyboardKey.tab;
+  testEditor('Tab with whole lines selected', 'a\nfout b\nc', (e) async {
+    e.underlineWord('fout');
+    await e.place('');
+    await e.select('a\nfout b\nc');
+    await e.keyboard.press(tab);
+    expect(e.drawn, '  a\n  <fout> b\n  c');
+    await e.shortcut(tab, shift);
+    expect(e.drawn, 'a\n<fout> b\nc');
+  });
+
+  testEditor('Tab with one whole line selected', 'een fout', (e) async {
+    e.underlineWord('fout');
+    await e.place('');
+    await e.select('een fout');
+    await e.keyboard.press(tab);
+    expect(e.drawn, '  een <fout>');
+  });
+
+  testEditor('Shift+Tab with the cursor behind the word', '- een\n  - fout', (
+    e,
+  ) async {
+    e.underlineWord('fout');
+    await e.place('- een\n  - fout');
+    await e.shortcut(tab, shift);
+    expect(e.drawn, '- een\n- <fout>');
+  });
+}

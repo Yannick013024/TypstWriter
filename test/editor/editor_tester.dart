@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -119,6 +120,20 @@ class EditorTester {
       lines.add('$drawn');
     }
     return lines.join('\n');
+  }
+
+  /// The place on the screen in front of a letter.
+  Offset at(int line, int column) =>
+      tester.getTopLeft(find.byType(EditorView)) +
+      Offset(
+        textLeft + (column + 0.1) * fontSize,
+        (_field.paddingTop as double) + (line + 0.5) * _field.lineHeight,
+      );
+
+  /// Clicks with the mouse, later than a double click.
+  Future<void> click(int line, int column) async {
+    await tester.tapAt(at(line, column), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 500));
   }
 
   /// Puts the cursor behind [before], with the keyboard: to the start of the
