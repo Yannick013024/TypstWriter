@@ -110,6 +110,14 @@ fn pages_of_different_sizes_are_the_same() {
     assert_eq!(sizes, [(100.0, 60.0), (842.0, 595.0), (420.0, 595.0)]);
 }
 
+/// Typst writes 1.png in a paper of 9 pages and also in one of 11.
+#[test]
+fn a_paper_of_more_than_9_pages_is_the_same() {
+    let folder = TestFolder::new();
+    let text = "#set page(width: 40pt, height: 40pt)\n#for n in range(11) [#page[#n]]";
+    assert_same_as_official(&folder, text);
+}
+
 /// A realistic paper with everything together: chapters, photos, a drawing with
 /// a photo in it, tables, maths, footnotes, references, code and colours.
 #[test]
