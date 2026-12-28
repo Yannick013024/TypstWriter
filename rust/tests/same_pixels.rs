@@ -4,7 +4,7 @@ mod common;
 mod official;
 
 use common::TestFolder;
-use official::assert_same_as_official;
+use official::{assert_same_as_official, official_pages};
 
 /// C4: 100.3 × 50.3 points at 2 pixels per point is 200.6 × 100.6 pixels.
 #[test]
@@ -48,4 +48,61 @@ fn a_page_that_is_too_large_gives_a_message() {
         "Page 1 is too large to show at this size: 200 × 200,000 pixels. \
          The maximum is 8,192 in width and height."
     );
+}
+
+/// C7: the maximum itself is allowed.
+#[test]
+fn a_page_of_exactly_the_maximum_size_is_drawn() {
+    let folder = TestFolder::new();
+    let paper = folder.open_paper();
+    paper.compile("#set page(width: 4096pt, height: 4pt, margin: 0pt)".into());
+
+    assert_eq!(paper.draw(0, 2.0).unwrap().unwrap().width, 8192);
+    assert!(paper.draw(0, 2.001).is_err());
+}
+
+/// C2: Typst itself chooses another font.
+#[test]
+fn a_missing_font_gives_the_same_fallback() {
+    let folder = TestFolder::new();
+    let text = r#"#set text(font: "No Such Font"); Text with *bold* and $x^2$."#;
+    assert_same_as_official(&folder, text);
+}
+
+/// C3: half transparent red. Flutter wants (128, 0, 0, 128), the PNG has
+/// (255, 0, 0, 128).
+#[test]
+fn a_transparent_page_has_the_same_colour() {
+    let folder = TestFolder::new();
+    let text = "#set page(width: 20pt, height: 20pt, fill: rgb(255,0,0,50%))";
+    assert_same_as_official(&folder, text);
+
+    let paper = folder.open_paper();
+    paper.compile(text.into());
+    let page = paper.draw(0, 1.0).unwrap().unwrap();
+    let official = &official_pages(&folder, 72.0)[0];
+
+    assert_eq!(page.rgba[..4], [128, 0, 0, 128]);
+    assert_eq!(
+        official.dynamic().to_rgba8().into_raw()[..4],
+        [255, 0, 0, 128]
+    );
+}
+
+/// C5: every page has its own size.
+#[test]
+fn pages_of_different_sizes_are_the_same() {
+    let folder = TestFolder::new();
+    let text = r#"
+        #page(width: 100pt, height: 60pt)[Small]
+        #page(paper: "a4", flipped: true)[Landscape A4]
+        #page(paper: "a5")[A5]
+    "#;
+    assert_same_as_official(&folder, text);
+
+    let sizes = folder.compile(text).pages.into_iter();
+    let sizes: Vec<_> = sizes
+        .map(|page| (page.width.round(), page.height.round()))
+        .collect();
+    assert_eq!(sizes, [(100.0, 60.0), (842.0, 595.0), (420.0, 595.0)]);
 }

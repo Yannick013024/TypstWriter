@@ -43,9 +43,12 @@ impl TestFolder {
         fs::write(path, content).unwrap();
     }
 
-    /// Opens the folder `paper` in this folder.
+    /// Opens the folder `paper` in this folder. Makes an empty main file if
+    /// there is none.
     pub fn open_paper(&self) -> Paper {
-        self.write("paper/main.typ", "");
+        if !self.path("paper/main.typ").exists() {
+            self.write("paper/main.typ", "");
+        }
         Paper::open(self.path("paper").display().to_string(), "main.typ".into()).unwrap()
     }
 
