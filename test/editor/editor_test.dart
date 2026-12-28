@@ -178,7 +178,7 @@ void main() {
     await e.place('een ');
     await e.select('fout');
     await e.keyboard.press(LogicalKeyboardKey.backspace);
-    await e.shortcut(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
+    await e.undo();
   }, gives: 'een <fout> woord');
 
   edit('undo after deleting a part of the word, then redo', (e) async {
@@ -186,7 +186,7 @@ void main() {
     await e.select('ut w');
     await e.keyboard.press(LogicalKeyboardKey.backspace);
     expect(e.drawn, 'een <fo>oord');
-    await e.shortcut(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
+    await e.undo();
     expect(e.drawn, 'een <fout> woord');
     await e.redo();
   }, gives: 'een <fo>oord');
@@ -195,7 +195,7 @@ void main() {
     await e.keyboard.type('fout');
     await e.keyboard.press(LogicalKeyboardKey.enter);
     e.controller.underline(const TextRange(start: 0, end: 4));
-    await e.shortcut(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
+    await e.undo();
     expect(e.drawn, '<fout>');
   });
 
@@ -237,6 +237,19 @@ void main() {
     await e.select('n fo');
     await e.keyboard.type('x');
   }, gives: 'eex<ut> woord');
+
+  group('D8: undo per pause,', () {
+    testEditor('also after moving the cursor', '', (e) async {
+      await e.keyboard.type('een');
+      await e.pause();
+      await e.keyboard.type(' twee');
+      await e.undo();
+      expect(e.text, 'een');
+      await e.keyboard.press(LogicalKeyboardKey.arrowLeft);
+      await e.redo();
+      expect(e.text, 'een twee');
+    });
+  });
 
   group('R-005,', () {
     const student = '\u{1F469}\u200D\u{1F393}'; // One emoji of five units.
@@ -405,6 +418,12 @@ class EditorTester {
       await shortcut(LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.shift);
     }
   }
+
+  /// Longer than the pause that starts a new undo step. No real waiting.
+  Future<void> pause() => tester.pump(const Duration(milliseconds: 1100));
+
+  Future<void> undo() =>
+      shortcut(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
 
   Future<void> redo() async {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shift, platform: 'macos');
