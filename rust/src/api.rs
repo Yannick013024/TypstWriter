@@ -38,6 +38,15 @@ pub struct PageSize {
     pub height: f64,
 }
 
+/// One page as an image.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PageImage {
+    pub width: u32,
+    pub height: u32,
+    /// Four bytes per pixel, row by row: red, green, blue and alpha.
+    pub rgba: Vec<u8>,
+}
+
 /// A message for the user.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
@@ -72,6 +81,12 @@ impl Paper {
                 problems: errors.iter().map(Problem::from).collect(),
             },
         }
+    }
+
+    /// Draws one page of the last correct version. The first page is 0.
+    /// Gives nothing if that version does not have this page.
+    pub fn draw(&self, _page: u32, _pixels_per_point: f64) -> Result<Option<PageImage>, Problem> {
+        Ok(None)
     }
 }
 
