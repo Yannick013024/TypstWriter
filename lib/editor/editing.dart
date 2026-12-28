@@ -20,6 +20,8 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     addListener(_remember);
   }
 
+  // Undo.
+
   /// The text and the cursor after the last change.
   late re.CodeLineEditingValue _last;
 
@@ -76,6 +78,14 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     _busy = Timer(const Duration(seconds: 1), () {});
   }
 
+  void _with(_Keys keys, VoidCallback edit) {
+    _now = keys;
+    edit();
+    _now = null;
+  }
+
+  // Typing, and the accents that wait for a letter.
+
   @override
   void edit(TextEditingValue newValue) {
     final at = composing.start;
@@ -88,6 +98,35 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     if (stays) _repeatKey();
     _dropped = null;
   }
+
+  /// re_editor drops every key that is pressed while an accent waits for its
+  /// letter. So this remembers the key, and offers it to the shortcuts again
+  /// once macOS has put the accent in the text.
+  late final focusNode = FocusNode(
+    onKeyEvent: (_, key) {
+      if (key is! KeyUpEvent) _dropped = isComposing ? key : null;
+      return KeyEventResult.ignored;
+    },
+  );
+  KeyEvent? _dropped;
+
+  /// One accent without a letter. Input methods for other languages also keep
+  /// text waiting, but there Enter or an arrow belongs to the input method.
+  static final _accent = RegExp(
+    r'''^['"~\p{Sk}\u02C6-\u02DD]$''',
+    unicode: true,
+  );
+
+  void _repeatKey() {
+    final key = _dropped;
+    if (key == null) return;
+    for (final node in focusNode.ancestors) {
+      final result = node.onKeyEvent?.call(node, key);
+      if (result != null && result != KeyEventResult.ignored) return;
+    }
+  }
+
+  // Deleting.
 
   @override
   void deleteBackward() => _with(_Keys.deleting, () {
@@ -114,6 +153,35 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     final behind = extentLine.substring(cursor).characters;
     _delete(cursor, cursor + behind.first.length);
   });
+
+  @override
+  void deleteWordBackward() {
+    final cursor = selection.extentOffset;
+    if (!selection.isCollapsed || cursor == 0) return deleteBackward();
+    _delete(wordStart(extentLine.text, cursor), cursor);
+  }
+
+  @override
+  void deleteWordForward() {
+    final cursor = selection.extentOffset;
+    if (!selection.isCollapsed || cursor == extentLine.length) {
+      return deleteForward();
+    }
+    _delete(cursor, wordEnd(extentLine.text, cursor));
+  }
+
+  /// Deletes a part of the line with the cursor.
+  void _delete(int start, int end) => replaceSelection(
+    '',
+    re.CodeLineSelection(
+      baseIndex: selection.extentIndex,
+      baseOffset: start,
+      extentIndex: selection.extentIndex,
+      extentOffset: end,
+    ),
+  );
+
+  // Whole words.
 
   @override
   void moveCursorToWordBoundaryBackward() => _moveTo(_wordLeft);
@@ -160,66 +228,6 @@ class Editing extends re.CodeLineEditingControllerDelegate {
       extentOffset: place.offset,
     );
     makeCursorVisible();
-  }
-
-  @override
-  void deleteWordBackward() {
-    final cursor = selection.extentOffset;
-    if (!selection.isCollapsed || cursor == 0) return deleteBackward();
-    _delete(wordStart(extentLine.text, cursor), cursor);
-  }
-
-  @override
-  void deleteWordForward() {
-    final cursor = selection.extentOffset;
-    if (!selection.isCollapsed || cursor == extentLine.length) {
-      return deleteForward();
-    }
-    _delete(cursor, wordEnd(extentLine.text, cursor));
-  }
-
-  /// Deletes a part of the line with the cursor.
-  void _delete(int start, int end) => replaceSelection(
-    '',
-    re.CodeLineSelection(
-      baseIndex: selection.extentIndex,
-      baseOffset: start,
-      extentIndex: selection.extentIndex,
-      extentOffset: end,
-    ),
-  );
-
-  void _with(_Keys keys, VoidCallback edit) {
-    _now = keys;
-    edit();
-    _now = null;
-  }
-
-  /// re_editor drops every key that is pressed while an accent waits for its
-  /// letter. So this remembers the key, and offers it to the shortcuts again
-  /// once macOS has put the accent in the text.
-  late final focusNode = FocusNode(
-    onKeyEvent: (_, key) {
-      if (key is! KeyUpEvent) _dropped = isComposing ? key : null;
-      return KeyEventResult.ignored;
-    },
-  );
-  KeyEvent? _dropped;
-
-  /// One accent without a letter. Input methods for other languages also keep
-  /// text waiting, but there Enter or an arrow belongs to the input method.
-  static final _accent = RegExp(
-    r'''^['"~\p{Sk}\u02C6-\u02DD]$''',
-    unicode: true,
-  );
-
-  void _repeatKey() {
-    final key = _dropped;
-    if (key == null) return;
-    for (final node in focusNode.ancestors) {
-      final result = node.onKeyEvent?.call(node, key);
-      if (result != null && result != KeyEventResult.ignored) return;
-    }
   }
 
   @override
