@@ -223,6 +223,15 @@ void main() {
     await e.keyboard.type('u');
   }, gives: 'een <fo>uord');
 
+  edit('replacing the first and the last letter of the word', (e) async {
+    await e.place('een ');
+    await e.select('f');
+    await e.keyboard.type('b');
+    await e.place('een bou');
+    await e.select('t');
+    await e.keyboard.type('w');
+  }, gives: 'een b<ou>w woord');
+
   edit('replacing the start of the word and what is before it', (e) async {
     await e.place('ee');
     await e.select('n fo');
