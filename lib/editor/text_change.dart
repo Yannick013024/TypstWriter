@@ -47,7 +47,7 @@ class TextChange {
     },
     end: switch (range.end) {
       final at when at <= start => at,
-      final at when at < oldEnd => start,
+      final at when at <= oldEnd => start,
       final at => at + newEnd - oldEnd,
     },
   );
