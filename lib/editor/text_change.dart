@@ -31,14 +31,17 @@ class TextChange {
   late final int start, oldEnd, newEnd;
 
   /// Where [range] is after this edit. It grows when the edit is inside it, and
-  /// loses what was deleted. New text at its edges stays outside.
-  TextRange move(TextRange range) {
-    final shift = newEnd - oldEnd;
-    return TextRange(
-      start: range.start >= oldEnd ? range.start + shift : range.start,
-      end: range.end > start && range.end >= oldEnd
-          ? range.end + shift
-          : range.end,
-    );
-  }
+  /// loses what was replaced or deleted. New text at its edges stays outside.
+  TextRange move(TextRange range) => TextRange(
+    start: switch (range.start) {
+      final at when at >= oldEnd => at + newEnd - oldEnd,
+      final at when at >= start => newEnd,
+      final at => at,
+    },
+    end: switch (range.end) {
+      final at when at <= start => at,
+      final at when at < oldEnd => start,
+      final at => at + newEnd - oldEnd,
+    },
+  );
 }
