@@ -9,6 +9,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use rust_lib_typst_writer::api::{Compiled, Paper};
 
+/// What the user sees when a link points outside the folder.
+pub const LINK_REFUSED: &str =
+    "failed to load file (it is a link to a place outside the paper's folder)";
+
 /// A new, empty folder that disappears at the end of the test.
 pub struct TestFolder(PathBuf);
 

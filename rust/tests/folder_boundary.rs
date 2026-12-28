@@ -5,7 +5,7 @@ mod common;
 #[cfg(unix)]
 use std::{process::Command, sync::mpsc, thread, time::Duration};
 
-use common::{TestFolder, link_dir, link_file};
+use common::{LINK_REFUSED, TestFolder, link_dir, link_file};
 use rust_lib_typst_writer::api::Compiled;
 
 /// A4: the paper's own files stay readable.
@@ -19,10 +19,6 @@ fn a_paper_reads_a_file_in_its_own_folder() {
     assert_eq!(result.problems, []);
     assert_eq!(result.pages.len(), 1);
 }
-
-/// What the user sees when a link points outside the folder.
-const LINK_REFUSED: &str =
-    "failed to load file (it is a link to a place outside the paper's folder)";
 
 /// A1: the official program does follow such a link.
 #[test]
