@@ -762,4 +762,59 @@ void main() {
       });
     });
   });
+  // The same as macOS 27.2 does in its own text fields.
+  group('D14: an apostrophe in a word,', () {
+    const alt = LogicalKeyboardKey.alt;
+
+    /// The first | is the cursor. Then where it stops: to the right, and back.
+    void stops(String text, List<String> right, List<String> left) {
+      testEditor(text, text.replaceFirst('|', ''), (e) async {
+        await e.place(text.split('|').first);
+        Future<void> check(LogicalKeyboardKey arrow, String stop) async {
+          await e.shortcut(arrow, alt);
+          await e.keyboard.type('|');
+          expect(e.text, stop);
+          await e.undo();
+        }
+
+        for (final stop in right) {
+          await check(LogicalKeyboardKey.arrowRight, stop);
+        }
+        for (final stop in left) {
+          await check(LogicalKeyboardKey.arrowLeft, stop);
+        }
+      });
+    }
+
+    stops("|foto's x", ["foto's| x"], ["|foto's x"]);
+    stops('|foto’s x', ['foto’s| x'], ['|foto’s x']);
+    stops("fo|to's x", ["foto's| x"], ["|foto's x"]);
+    stops("foto|'s x", ["foto's| x"], ["|foto's x"]);
+    stops("|rock'n'roll", ["rock'n'roll|"], ["|rock'n'roll"]);
+    stops("'s avonds|", [], ["'s |avonds", "'|s avonds"]);
+    stops("'|tekst' x", ["'tekst|' x"], ["'|tekst' x"]);
+    stops("a''b|", [], ["a''|b", "a|''b"]);
+
+    for (final (key, before, after) in [
+      (LogicalKeyboardKey.backspace, "zie foto's|", 'zie '),
+      (LogicalKeyboardKey.backspace, "zie 's|", "zie '"),
+      (LogicalKeyboardKey.delete, 'zie| foto’s x', 'zie x'),
+    ]) {
+      testEditor(
+        'Option+${key.keyLabel}: $before',
+        before.replaceFirst('|', ''),
+        (e) async {
+          await e.place(before.split('|').first);
+          await e.shortcut(key, alt);
+          expect(e.text, after);
+        },
+      );
+    }
+
+    testEditor('double click', "zie foto's x", (e) async {
+      await e.doubleClick(0, 5);
+      await e.keyboard.type('|');
+      expect(e.text, 'zie | x');
+    });
+  });
 }
