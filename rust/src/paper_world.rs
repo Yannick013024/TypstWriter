@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use typst::diag::FileResult;
+use typst::diag::{FileResult, PackageError};
 use typst::foundations::{Bytes, Datetime, Duration};
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
 use typst::text::{Font, FontBook};
@@ -52,7 +52,10 @@ impl PaperWorld {
 
 impl FileLoader for PaperFiles {
     fn load(&self, id: FileId) -> FileResult<Bytes> {
-        if id == self.main {
+        if let VirtualRoot::Package(_) = id.root() {
+            let message = "TypstWriter does not support packages yet".into();
+            Err(PackageError::Other(Some(message)).into())
+        } else if id == self.main {
             Ok(Bytes::from_string(self.text.clone()))
         } else {
             self.folder.read(id.vpath())
