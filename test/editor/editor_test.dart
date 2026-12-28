@@ -174,6 +174,12 @@ void main() {
         await e.keyboard.type('|');
         expect(e.text, 'zin |$word, x');
       });
+
+      testEditor('Option+Delete, $name', 'zin $word, x', (e) async {
+        await e.place('zin');
+        await e.shortcut(LogicalKeyboardKey.delete, LogicalKeyboardKey.alt);
+        expect(e.text, 'zin, x');
+      });
     }
   });
 
