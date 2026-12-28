@@ -54,9 +54,11 @@ class EditorController {
   }) {
     final text = codeLine.text;
     final lineStart = _now.starts[index];
+    final ranges = [for (final underline in _underlines) underline.range]
+      ..sort((a, b) => a.start.compareTo(b.start));
     final pieces = <TextSpan>[];
     var done = 0;
-    for (final _Underline(:range) in _underlines) {
+    for (final range in ranges) {
       final start = (range.start - lineStart).clamp(done, text.length);
       final end = (range.end - lineStart).clamp(start, text.length);
       if (start == end) continue;
