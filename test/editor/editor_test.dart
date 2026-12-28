@@ -88,6 +88,16 @@ void main() {
       expect(e.text, 'een"\n');
     });
 
+    testEditor('" then Backspace, in front of a quote', 'x"y', (e) async {
+      await e.place('x');
+      await e.keyboard.press(null, [mark('"')]);
+      await e.keyboard.press(LogicalKeyboardKey.backspace, [
+        insert('"'),
+        command('deleteBackward:'),
+      ]);
+      expect(e.text, 'x"y');
+    });
+
     // The first five are from U.S. International, the last two from Dutch.
     for (final accent in ["'", '"', '`', 'ˆ', '˜', '´', '¨']) {
       testEditor('$accent then Backspace or Enter', 'een twee', (e) async {
