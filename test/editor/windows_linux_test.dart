@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,6 +56,11 @@ void main() {
     await e.keyboard.press(null, [mark("'")]);
     await e.keyboard.press(LogicalKeyboardKey.backspace, [insert('')]);
     expect(e.text, 'een');
+  }, on: windowsAndLinux);
+
+  testEditor('D11: the font of the editor', '', (e) async {
+    final onWindows = defaultTargetPlatform == TargetPlatform.windows;
+    expect(e.font, onWindows ? 'Consolas' : 'DejaVu Sans Mono');
   }, on: windowsAndLinux);
 }
 

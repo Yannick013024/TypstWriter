@@ -280,6 +280,10 @@ void main() {
     });
   });
 
+  testEditor('D11: the font of the editor', '', (e) async {
+    expect(e.font, 'Menlo');
+  });
+
   testEditor('R-005: one word is underlined', 'een fout woord', (e) async {
     e.controller.underline(const TextRange(start: 4, end: 8));
     await e.tester.pump();

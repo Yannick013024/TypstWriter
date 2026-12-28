@@ -56,6 +56,7 @@ class EditorTester {
   );
 
   double get fontSize => _field.textStyle.fontSize as double;
+  String? get font => _field.textStyle.fontFamily as String?;
   double get textLeft => _field.paddingLeft as double;
 
   /// The places from left to right that contain the red of an underline.
