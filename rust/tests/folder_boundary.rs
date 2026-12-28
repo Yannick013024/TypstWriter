@@ -119,6 +119,20 @@ fn a_package_gives_a_message_without_a_download() {
     );
 }
 
+/// Typst also gives a hint about its argument `--root`. The app has no such
+/// argument, so that hint is left out.
+#[test]
+fn the_hint_for_a_path_to_outside_fits_the_app() {
+    let folder = TestFolder::new();
+
+    let result = folder.compile(r#"#read("../secret.x")"#);
+
+    assert_eq!(
+        result.problems[0].hints,
+        ["cannot access files outside of the project sandbox"]
+    );
+}
+
 fn messages(result: &Compiled) -> Vec<&str> {
     result
         .problems
