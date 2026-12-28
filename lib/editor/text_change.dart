@@ -36,7 +36,9 @@ class TextChange {
     final shift = newEnd - oldEnd;
     return TextRange(
       start: range.start >= oldEnd ? range.start + shift : range.start,
-      end: range.end >= oldEnd ? range.end + shift : range.end,
+      end: range.end > start && range.end >= oldEnd
+          ? range.end + shift
+          : range.end,
     );
   }
 }
