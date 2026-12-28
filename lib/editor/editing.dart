@@ -76,8 +76,9 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   @override
   void edit(TextEditingValue newValue) {
+    final waiting = isComposing ? composing.textInside(baseLine.text) : '';
     _with(_Keys.typing, () => super.edit(newValue));
-    _repeatKey();
+    if (_accent.hasMatch(waiting)) _repeatKey();
   }
 
   @override
@@ -102,6 +103,13 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     },
   );
   KeyEvent? _dropped;
+
+  /// One accent without a letter. Input methods for other languages also keep
+  /// text waiting, but there Enter or an arrow belongs to the input method.
+  static final _accent = RegExp(
+    r'''^['"~\p{Sk}\u02C6-\u02DD]$''',
+    unicode: true,
+  );
 
   void _repeatKey() {
     final key = _dropped;
