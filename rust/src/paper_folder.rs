@@ -1,5 +1,5 @@
 use std::ffi::OsString;
-use std::path::{Component, Path, PathBuf};
+use std::path::{self, Component, Path, PathBuf};
 use std::{fs, io};
 
 use typst::diag::{FileError, FileResult};
@@ -25,7 +25,7 @@ const TOO_MANY_LINKS: i32 = if cfg!(windows) {
 ///   be recognised.
 /// - Another program can swap a file between the check and the reading.
 pub struct PaperFolder {
-    /// The folder as the user opened it.
+    /// The folder as the user opened it, as an absolute path.
     opened: PathBuf,
     /// Where that folder really is, without links in its path.
     real: PathBuf,
@@ -39,10 +39,10 @@ impl PaperFolder {
         if !real.is_dir() {
             return Err(format!("This is not a folder: {}", folder.display()));
         }
-        Ok(Self {
-            opened: folder,
-            real,
-        })
+        // With the relative name `.`, every relative link would seem to start
+        // with this folder.
+        let opened = path::absolute(&folder).map_err(|error| error.to_string())?;
+        Ok(Self { opened, real })
     }
 
     /// Reads one file. `path` starts at the folder of the paper.
