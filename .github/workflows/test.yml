@@ -89,3 +89,15 @@ jobs:
 
       - name: Test the whole app
         run: ${{ matrix.screen }} flutter test integration_test -d ${{ matrix.device }}
+
+      # Trial only, never merged: shows the name and copyright of the program.
+      - name: Show the program on Windows
+        if: matrix.device == 'windows'
+        run: |
+          $info = (Get-Item build\windows\x64\runner\Debug\TypstWriter.exe).VersionInfo
+          $info | Format-List *
+          "Character after 'Copyright ': $([int]$info.LegalCopyright[10]) (169 is the copyright sign)"
+
+      - name: Show the program on Linux
+        if: matrix.device == 'linux'
+        run: ls -l build/linux/x64/debug/bundle/
