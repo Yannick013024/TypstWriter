@@ -1,10 +1,22 @@
 use std::ffi::OsString;
-use std::fs;
 use std::path::{Component, Path, PathBuf};
+use std::{fs, io};
 
 use typst::diag::{FileError, FileResult};
 use typst::foundations::Bytes;
 use typst::syntax::VirtualPath;
+
+/// More links than this in one path are a circle. Linux has the same maximum.
+const MAX_LINKS: u32 = 40;
+
+/// The number of the system for the error "too many links".
+const TOO_MANY_LINKS: i32 = if cfg!(windows) {
+    1921
+} else if cfg!(target_os = "macos") {
+    62
+} else {
+    40
+};
 
 /// Reads files for a paper, but only files that are really in its folder.
 ///
@@ -61,6 +73,7 @@ impl PaperFolder {
         let mut place = self.real.clone();
         // The pieces that are still to walk. The next one is at the end.
         let mut todo = pieces(path)?;
+        let mut links = 0;
         while let Some(piece) = todo.pop() {
             if piece == ".." {
                 if place == self.real {
@@ -73,6 +86,10 @@ impl PaperFolder {
             // An error never means "not a link": macOS follows a link without
             // permissions, but `read_link` fails. Windows has such links too.
             if fs::symlink_metadata(&place).map_err(error)?.is_symlink() {
+                links += 1;
+                if links > MAX_LINKS {
+                    return Err(error(io::Error::from_raw_os_error(TOO_MANY_LINKS)));
+                }
                 let target = fs::read_link(&place).map_err(error)?;
                 place.pop();
                 // An absolute link starts again at the folder of the paper.
