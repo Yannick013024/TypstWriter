@@ -3,13 +3,14 @@
 Statuses: todo, in progress, in review, done
 
 ## Phase 1: Foundation
-Status: todo
+Status: in progress
 Goal: you type Typst code on the left and see the real page on the right.
 
 Features:
-1. Automated test run: GitHub Actions on macOS, Windows and Linux, on every pull request into `developer` and `main`
+1. Automated test run: GitHub Actions on macOS, Windows and Linux, on every pull request into `developer` and `main`, with a tiny app that sends one line of text through `flutter_rust_bridge` to the official Typst compiler
 2. Code editor with `re_editor` behind our own layer: 200-page paper, accents, underlining (depends on: 1)
-3. Live page through the official Typst compiler and `flutter_rust_bridge` (depends on: 1)
+3. Typst part in Rust: compile, draw pages, report errors, guard the paper's folder (depends on: 1)
+4. Live page in the app (depends on: 2, 3)
 
 Requirements:
 - R-001 (technical): The project MUST run the full test suite on every pull request into developer and main.
@@ -19,7 +20,7 @@ Requirements:
 - R-003 (W-007, W-014): The editor MUST show a typed letter within 50 ms in a 200-page paper.
   Accepted when: in the generated 200-page paper on the M3 Mac, 95% of 1,000 typed letters meet the limit.
 - R-004 (W-014): The editor MUST accept accents typed with dead keys.
-  Accepted when: `é`, `ë`, `à` and `ç` each appear as one letter on a real Mac keyboard, also when typed as `'`+`e` and `"`+`e`.
+  Accepted when: `é`, `ë`, `à` and `ç` each appear as one letter on a real Mac keyboard with the Dutch layout, and also when typed as `'`+`e` and `"`+`e` with the U.S. International – PC layout.
 - R-005 (W-012, W-014): The editor MUST be able to underline a part of the text.
   Accepted when: a test underlines one word, and only that word is underlined after typing in front of it.
 - R-006 (W-003): The program MUST update the page while the user types.
@@ -37,10 +38,11 @@ Requirements:
 - R-012 (W-002): The program MUST NOT use a web view.
   Accepted when: a test fails if a web view package is in `pubspec.lock` or `Cargo.lock`.
 - R-013 (technical): A paper MUST NOT be able to read files outside its own folder.
-  Accepted when: a paper that reads `../secret.txt` gives an error and does not show the content.
+  Accepted when: a paper that reads `../secret.txt` gives an error and does not show the content, also when it reads that file through a link in its own folder.
 
 ## Phase 2: Window and files
 Status: todo
+Notes: spec/notes/window-and-files.md
 Goal: you open, write, save and export a real document, in light or dark mode.
 
 Features:
@@ -107,6 +109,7 @@ Requirements:
 
 ## Phase 4: Typing in the page
 Status: todo
+Notes: spec/notes/typing-in-the-page.md
 Goal: you edit your own text directly in the page on the right.
 
 Features:
