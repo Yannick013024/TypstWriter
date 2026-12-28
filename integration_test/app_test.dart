@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:typst_writer/main.dart' as app;
@@ -11,11 +10,6 @@ void main() {
     await app.main();
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('"Hello from Typst" fills 1 page', findRichText: true),
-      findsOneWidget,
-    );
-    // Takes the app down, so nothing is left running after the test.
-    await tester.pumpWidget(const SizedBox());
+    expect(find.text('"Hello from Typst" fills 1 page'), findsOneWidget);
   });
 }
