@@ -239,6 +239,12 @@ void main() {
     });
   });
 
+  testEditor('D12: Delete in front of two spaces', 'x  y', (e) async {
+    await e.place('x');
+    await e.keyboard.press(LogicalKeyboardKey.delete);
+    expect(e.text, 'x y');
+  });
+
   group('D12: Backspace,', () {
     // The | is the cursor.
     const cases = {
