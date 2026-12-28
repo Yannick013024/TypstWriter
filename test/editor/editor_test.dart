@@ -639,6 +639,47 @@ void main() {
           expect(e.text, 'abx');
         });
       }
+
+      const up = LogicalKeyboardKey.arrowUp;
+      const down = LogicalKeyboardKey.arrowDown;
+      const alt = LogicalKeyboardKey.alt, tab = LogicalKeyboardKey.tab;
+
+      // The cursor stands behind the letter, and has to stay there.
+      final commands = <String, EditorKeys>{
+        'moving the line up': (e) => e.shortcut(up, alt),
+        'moving the line down': (e) => e.shortcut(down, alt),
+        'Tab at the start and undo': (e) async {
+          await e.keyboard.press(tab);
+          await e.undo();
+        },
+        'Shift+Tab': (e) => e.shortcut(tab, LogicalKeyboardKey.shift),
+        'Backspace and undo': (e) async {
+          await e.keyboard.press(LogicalKeyboardKey.backspace);
+          await e.undo();
+        },
+      };
+      commands.forEach((command, press) {
+        testEditor('$command, $name', 'abc\n  a${letter}x\nabc', (e) async {
+          await e.place('abc\n  a$letter');
+          await press(e);
+          await e.keyboard.type('|');
+          expect(e.text, contains('a$letter|x'));
+        });
+      });
+
+      for (final (key, front) in [(up, 'ab${letter}x\n'), (down, '')]) {
+        final text = '${front}abcdef${key == down ? '\nab${letter}x' : ''}';
+        testEditor('${key.keyLabel}, $name', text, (e) async {
+          for (var column = 0; column <= 6; column++) {
+            await e.place('${front}abcdef'.substring(0, front.length + column));
+            await e.keyboard.press(key);
+            await e.keyboard.type('|');
+            expect(e.text, contains(letter), reason: 'from column $column');
+            await e.undo();
+            expect(e.text, text);
+          }
+        });
+      }
     }
   });
   testEditor('D16: a click while an accent waits', 'een\ntwee', (e) async {
@@ -811,11 +852,19 @@ void main() {
       );
     }
 
-    testEditor('double click', "zie foto's x", (e) async {
-      await e.doubleClick(0, 5);
-      await e.keyboard.type('|');
-      expect(e.text, 'zie | x');
-    });
+    for (final (before, after) in [
+      ("zie foto's x", 'zie | x'),
+      ('zie foto’s x', 'zie | x'),
+      ("de 'tekst' x", "de '|' x"),
+      ('de ‘tekst’ x', 'de ‘|’ x'),
+      ("om 's avonds", "om '| avonds"),
+    ]) {
+      testEditor('double click: $before', before, (e) async {
+        await e.doubleClick(0, before.startsWith('om') ? 4 : 5);
+        await e.keyboard.type('|');
+        expect(e.text, after);
+      });
+    }
   });
   group('D15: undo and redo', () {
     final text = [for (var i = 0; i < 200; i++) 'line $i'].join('\n');
