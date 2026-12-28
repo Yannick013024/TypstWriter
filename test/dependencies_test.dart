@@ -7,9 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('R-011: no Cargo file replaces a crate', () {
     // `[patch.crates-io]`, `patch.crates-io.typst = ...` and `patch = {...}`.
-    // `paths` does the same in `.cargo/config.toml`.
+    // `paths` and `[source.crates-io]` do the same in `.cargo/config.toml`.
     final replacement = RegExp(
-      r'''^\s*\[*\s*["']?(patch|replace|paths)["']?\s*[\].=]''',
+      r'''^\s*\[*\s*["']?(patch|replace|paths|source)["']?\s*[\].=]''',
     );
     final files = _cargoFiles(Directory.current).toList();
     expect(files, isNotEmpty);
