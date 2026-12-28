@@ -90,6 +90,38 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   void deleteForward() => _with(_Keys.deleting, super.deleteForward);
 
   @override
+  void moveCursorToWordBoundaryBackward() => _moveTo(_wordLeft);
+
+  @override
+  void moveCursorToWordBoundaryForward() => _moveTo(_wordRight);
+
+  /// The start of the word on the left. From the start of a line it goes on in
+  /// the line above, as in re_editor.
+  re.CodeLinePosition get _wordLeft {
+    var re.CodeLinePosition(:index, :offset) = selection.extent;
+    if (offset == 0 && index > 0) offset = codeLines[--index].length;
+    return _place(index, wordStart(codeLines[index].text, offset));
+  }
+
+  re.CodeLinePosition get _wordRight {
+    var re.CodeLinePosition(:index, :offset) = selection.extent;
+    final last = codeLines.length - 1;
+    if (offset == codeLines[index].length && index < last) {
+      index++;
+      offset = 0;
+    }
+    return _place(index, wordEnd(codeLines[index].text, offset));
+  }
+
+  re.CodeLinePosition _place(int index, int offset) =>
+      re.CodeLinePosition(index: index, offset: offset);
+
+  void _moveTo(re.CodeLinePosition place) {
+    selection = re.CodeLineSelection.fromPosition(position: place);
+    makeCursorVisible();
+  }
+
+  @override
   void deleteWordBackward() {
     final cursor = selection.extentOffset;
     if (!selection.isCollapsed || cursor == 0) return deleteBackward();

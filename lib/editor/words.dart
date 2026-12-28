@@ -7,6 +7,10 @@ import 'package:flutter/widgets.dart';
 int wordStart(String line, int offset) =>
     offset - _length(line.substring(0, offset).characters.toList().reversed);
 
+/// Where the word behind [offset] ends.
+int wordEnd(String line, int offset) =>
+    offset + _length(line.substring(offset).characters);
+
 /// The length of the first word in [letters], with the spaces in front of it.
 /// A row of other characters counts as a word too, as in re_editor.
 int _length(Iterable<String> letters) {
