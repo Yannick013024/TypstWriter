@@ -16,7 +16,7 @@ void main() {
     await e.undo();
     await e.shortcut(LogicalKeyboardKey.arrowLeft, control);
     await e.keyboard.type('|');
-    expect(e.text, '|zin één, x');
+    expect(e.text, 'zin |één, x');
   }, on: windowsAndLinux);
 }
 

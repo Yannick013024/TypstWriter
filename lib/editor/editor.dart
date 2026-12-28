@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
 
 import 'editing.dart';
+import 'keys.dart';
 import 'text_change.dart';
 
 /// The text of one editor. Every place in it counts in UTF-16 units, as in any
@@ -143,6 +144,7 @@ class EditorView extends StatelessWidget {
   Widget build(BuildContext context) => re.CodeEditor(
     controller: controller._editor,
     focusNode: controller._editor.focusNode,
+    shortcutsActivatorsBuilder: const Keys(),
     // Off, because it would also double the quote of an accent such as ' + e.
     autocompleteSymbols: false,
   );
