@@ -29,7 +29,7 @@ class PageCountApp extends StatelessWidget {
         color: const Color(0xFFFFFFFF),
         child: Center(
           child: Text(
-            '"$line" fills $pages page',
+            '"$line" fills $pages ${pages == 1 ? 'page' : 'pages'}',
             style: const TextStyle(color: Color(0xFF000000), fontSize: 20),
           ),
         ),
