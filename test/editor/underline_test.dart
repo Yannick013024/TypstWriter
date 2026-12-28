@@ -55,4 +55,15 @@ void main() {
       expect(e.drawn, 'een <fout> x');
     });
   }
+  testEditor('moving a line of a longer underline', 'fout een\ntwee\nx', (
+    e,
+  ) async {
+    e.underlineWord('fout een\ntwee');
+    await e.place('fout een\n');
+    await e.shortcut(LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.alt);
+    expect(e.drawn, '<fout een>\nx\n<twee>');
+    await e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt);
+    await e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt);
+    expect(e.drawn, '<twee>\n<fout een>\nx');
+  });
 }
