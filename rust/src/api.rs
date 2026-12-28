@@ -80,19 +80,17 @@ impl Paper {
     pub fn compile(&self, text: String) -> Compiled {
         let mut world = self.world.lock().unwrap();
         world.update(text);
-        match typst::compile::<PagedDocument>(&*world).output {
+        let problems = match typst::compile::<PagedDocument>(&*world).output {
             Ok(document) => {
-                let pages = page_sizes(&document);
                 *self.document.lock().unwrap() = Some(Arc::new(document));
-                Compiled {
-                    pages,
-                    problems: vec![],
-                }
+                vec![]
             }
-            Err(errors) => Compiled {
-                pages: vec![],
-                problems: errors.iter().map(Problem::from).collect(),
-            },
+            Err(errors) => errors.iter().map(Problem::from).collect(),
+        };
+        let document = self.document.lock().unwrap().clone();
+        Compiled {
+            pages: document.map_or(vec![], |document| page_sizes(&document)),
+            problems,
         }
     }
 
