@@ -1,0 +1,89 @@
+use std::path::PathBuf;
+
+use typst::diag::FileResult;
+use typst::foundations::{Bytes, Datetime, Duration};
+use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
+use typst::text::{Font, FontBook};
+use typst::utils::LazyHash;
+use typst::{Library, LibraryExt, World};
+use typst_kit::files::{FileLoader, FileStore, FsRoot};
+use typst_kit::fonts::{self, FontStore};
+
+/// Everything Typst can see while it compiles a paper.
+/// `World` is the interface through which the compiler asks for its input.
+pub struct PaperWorld {
+    library: LazyHash<Library>,
+    fonts: FontStore,
+    files: FileStore<PaperFiles>,
+}
+
+/// Gives the content of a file when Typst asks for it.
+struct PaperFiles {
+    folder: FsRoot,
+    main: FileId,
+    /// The text of the main file in the editor, which is not saved yet.
+    text: String,
+}
+
+impl PaperWorld {
+    pub fn new(folder: PathBuf, main_file: &str) -> Self {
+        let main = VirtualPath::new(main_file).expect("a file name");
+        let mut fonts = FontStore::new();
+        fonts.extend(fonts::embedded());
+        Self {
+            library: LazyHash::new(Library::default()),
+            fonts,
+            files: FileStore::new(PaperFiles {
+                folder: FsRoot::new(folder),
+                // `intern` gives the same path the same number every time.
+                main: RootedPath::new(VirtualRoot::Project, main).intern(),
+                text: String::new(),
+            }),
+        }
+    }
+
+    /// Replaces the text of the main file.
+    pub fn update(&mut self, text: String) {
+        self.files.loader_mut().text = text;
+    }
+}
+
+impl FileLoader for PaperFiles {
+    fn load(&self, id: FileId) -> FileResult<Bytes> {
+        if id == self.main {
+            Ok(Bytes::from_string(self.text.clone()))
+        } else {
+            self.folder.load(id.vpath())
+        }
+    }
+}
+
+impl World for PaperWorld {
+    fn library(&self) -> &LazyHash<Library> {
+        &self.library
+    }
+
+    fn book(&self) -> &LazyHash<FontBook> {
+        self.fonts.book()
+    }
+
+    fn main(&self) -> FileId {
+        self.files.loader().main
+    }
+
+    fn source(&self, id: FileId) -> FileResult<Source> {
+        self.files.source(id)
+    }
+
+    fn file(&self, id: FileId) -> FileResult<Bytes> {
+        self.files.file(id)
+    }
+
+    fn font(&self, index: usize) -> Option<Font> {
+        self.fonts.font(index)
+    }
+
+    fn today(&self, _: Option<Duration>) -> Option<Datetime> {
+        None
+    }
+}

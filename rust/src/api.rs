@@ -1,5 +1,9 @@
+use std::sync::Mutex;
+
+use typst::diag::SourceDiagnostic;
 use typst_layout::PagedDocument;
 
+use crate::paper_world::PaperWorld;
 use crate::world::TextWorld;
 
 /// The number of pages that Typst makes from this source text.
@@ -13,7 +17,11 @@ pub fn page_count(source: String) -> u32 {
 }
 
 /// One open paper: a folder and the main file in it.
-pub struct Paper {}
+pub struct Paper {
+    /// `Mutex` lets one thread at a time use the world, like `synchronized` in
+    /// Java.
+    world: Mutex<PaperWorld>,
+}
 
 /// The result of compiling the newest text.
 pub struct Compiled {
@@ -38,11 +46,45 @@ pub struct Problem {
 }
 
 impl Paper {
-    pub fn open(_folder: String, _main_file: String) -> Result<Paper, Problem> {
-        Ok(Paper {})
+    pub fn open(folder: String, main_file: String) -> Result<Paper, Problem> {
+        Ok(Paper {
+            world: Mutex::new(PaperWorld::new(folder.into(), &main_file)),
+        })
     }
 
-    pub fn compile(&self, _text: String) -> Compiled {
-        Compiled { pages: vec![], problems: vec![] }
+    /// Compiles this text as the main file.
+    pub fn compile(&self, text: String) -> Compiled {
+        let mut world = self.world.lock().unwrap();
+        world.update(text);
+        match typst::compile::<PagedDocument>(&*world).output {
+            Ok(document) => Compiled {
+                pages: page_sizes(&document),
+                problems: vec![],
+            },
+            Err(errors) => Compiled {
+                pages: vec![],
+                problems: errors.iter().map(Problem::from).collect(),
+            },
+        }
+    }
+}
+
+fn page_sizes(document: &PagedDocument) -> Vec<PageSize> {
+    let sizes = document.pages().iter().map(|page| page.frame.size());
+    sizes
+        .map(|size| PageSize {
+            width: size.x.to_pt(),
+            height: size.y.to_pt(),
+        })
+        .collect()
+}
+
+/// Turns an error of Typst into a message for the user.
+impl From<&SourceDiagnostic> for Problem {
+    fn from(error: &SourceDiagnostic) -> Self {
+        Problem {
+            message: error.message.to_string(),
+            hints: error.hints.iter().map(|hint| hint.v.to_string()).collect(),
+        }
     }
 }
