@@ -66,4 +66,5 @@ Facts the builder needs:
 | A photo that was added or replaced appears after the next edit | Enough for this phase | Watching the folder |
 | The underline grows only when typing inside the word | That is what users know from error underlining | Growing at the edges |
 | The macOS sandbox is off | Otherwise the app may not read the photos next to a paper. It is only mandatory in the App Store | Sandbox on |
+| The macOS tests run on the programmer's Mac, with a script that reports the `macOS` check on the pull request | GitHub's Macs often have long waiting times. The check only appears when someone runs the script | GitHub's Macs: too slow. Own Mac as a GitHub runner: unsafe for a public repo, because a stranger's pull request could run code on it |
 | No trial on borrowed computers after this phase | The programmer has no Windows or Linux computer until later. The risk stays open until phase 11 | – |

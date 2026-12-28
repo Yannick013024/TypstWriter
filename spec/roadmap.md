@@ -7,7 +7,7 @@ Status: in progress
 Goal: you type Typst code on the left and see the real page on the right.
 
 Features:
-1. Automated test run: GitHub Actions on macOS, Windows and Linux, on every pull request into `developer` and `main`, with a tiny app that sends one line of text through `flutter_rust_bridge` to the official Typst compiler
+1. Automated test run: GitHub Actions on Windows and Linux and a script on the programmer's Mac, on every pull request into `developer` and `main`, with a tiny app that sends one line of text through `flutter_rust_bridge` to the official Typst compiler
 2. Code editor with `re_editor` behind our own layer: 200-page paper, accents, underlining (depends on: 1)
 3. Typst part in Rust: compile, draw pages, report errors, guard the paper's folder (depends on: 1)
 4. Live page in the app (depends on: 2, 3)
