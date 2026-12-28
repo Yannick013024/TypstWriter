@@ -564,6 +564,17 @@ void main() {
     });
   });
 
+  testEditor('R-005, D4: moving text that replaced the word', 'fout', (
+    e,
+  ) async {
+    e.underlineWord('fout');
+    await e.place('');
+    await e.select('fout');
+    await e.paste('a\nb');
+    await e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt);
+    expect(e.drawn, 'b\na');
+  });
+
   group('R-005,', () {
     const student = '\u{1F469}\u200D\u{1F393}'; // One emoji of five units.
 
