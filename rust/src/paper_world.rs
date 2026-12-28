@@ -113,3 +113,26 @@ impl World for PaperWorld {
         self.time.today(offset)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// C6: with the app open past midnight, the next edit shows the new date.
+    /// `Time` remembers the date it gave first. An old date stands for the one
+    /// from before midnight.
+    #[test]
+    fn an_edit_forgets_the_date_of_yesterday() {
+        let folder = std::env::temp_dir().join(format!("typst-writer-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("main.typ"), "").unwrap();
+        let mut world = PaperWorld::open(folder.clone(), "main.typ").unwrap();
+        let old = Datetime::from_ymd(2000, 1, 1).unwrap();
+        world.time = Time::fixed(old).unwrap();
+
+        world.update("a letter".into());
+
+        assert_ne!(world.today(None), Some(old));
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+}
