@@ -59,7 +59,9 @@ impl PaperFolder {
             if let Ok(target) = fs::read_link(&place) {
                 place.pop();
                 // An absolute link starts again at the folder of the paper.
-                let inside = target.strip_prefix(&self.real);
+                let inside = target
+                    .strip_prefix(&self.real)
+                    .or_else(|_| target.strip_prefix(&self.opened));
                 if inside.is_ok() {
                     place = self.real.clone();
                 }
