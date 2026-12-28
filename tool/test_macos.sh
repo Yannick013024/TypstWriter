@@ -127,10 +127,13 @@ prepare_copy() {
 # Removes everything that is not in the commit, except the build output. -x also
 # removes ignored files, so first ask git itself in which folder it would work.
 # That must be the copy (-ef: the same folder), and not a link to elsewhere (-L).
+# Its .git must be a real folder (-d), because a link or a file there can point to
+# another project, and git would then change the HEAD and index of that project.
 reset_copy() {
   local top
   top=$(git_in_copy rev-parse --show-toplevel) &&
     [ "$top" -ef "$folder/copy" ] && [ ! -L "$folder/copy" ] &&
+    [ -d "$folder/copy/.git" ] && [ ! -L "$folder/copy/.git" ] &&
     git_in_copy checkout --quiet --force --detach "$commit" &&
     git_in_copy clean --quiet -ffdx -e /build -e /.dart_tool -e /rust/target
 }
