@@ -9,6 +9,9 @@ void main() {
         .whereType<File>()
         .where((file) => file.readAsStringSync().contains('package:re_editor'))
         .map((file) => file.path.replaceAll(r'\', '/'));
-    expect(files, ['lib/editor/editor.dart']);
+    expect(
+      files,
+      unorderedEquals(['lib/editor/editing.dart', 'lib/editor/editor.dart']),
+    );
   });
 }

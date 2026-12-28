@@ -1,21 +1,19 @@
 import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
 
+import 'editing.dart';
 import 'text_change.dart';
 
 /// The text of one editor. Every place in it counts in UTF-16 units, as in any
 /// Dart string, and a line break counts as one.
 class EditorController {
   EditorController({String text = ''}) {
-    _editor = re.CodeLineEditingController(
-      codeLines: re.CodeLines.fromText(text),
-      spanBuilder: _drawLine,
-    );
+    _editor = Editing(text, _drawLine);
     _now = _Version(_editor.codeLines);
     _editor.addListener(_onChange);
   }
 
-  late final re.CodeLineEditingController _editor;
+  late final Editing _editor;
   late _Version _now;
   final _underlines = <_Underline>[];
 
