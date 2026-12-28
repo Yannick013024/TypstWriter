@@ -11,7 +11,7 @@ crate-type = ["cdylib", "staticlib", "lib"]
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
 typst = "=0.15.1"
-typst-kit = { version = "=0.15.1", features = ["embedded-fonts"] }
+typst-kit = { version = "=0.15.1", features = ["embedded-fonts", "scan-fonts"] }
 typst-layout = "=0.15.1"
 typst-render = "=0.15.1"
 

@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::sync::LazyLock;
 
 use typst::diag::{FileResult, PackageError};
 use typst::foundations::{Bytes, Datetime, Duration};
@@ -11,11 +12,20 @@ use typst_kit::fonts::{self, FontStore};
 
 use crate::paper_folder::PaperFolder;
 
+/// The fonts of the computer and those of Typst, in the same order as in the
+/// official program. Finding them takes time, so it happens once, when the
+/// first paper needs them (`LazyLock`).
+static FONTS: LazyLock<FontStore> = LazyLock::new(|| {
+    let mut fonts = FontStore::new();
+    fonts.extend(fonts::system());
+    fonts.extend(fonts::embedded());
+    fonts
+});
+
 /// Everything Typst can see while it compiles a paper.
 /// `World` is the interface through which the compiler asks for its input.
 pub struct PaperWorld {
     library: LazyHash<Library>,
-    fonts: FontStore,
     files: FileStore<PaperFiles>,
 }
 
@@ -36,11 +46,8 @@ impl PaperWorld {
         let text = str::from_utf8(&bytes)
             .map_err(|_| format!("{main_file} is not readable text (UTF-8)"))?
             .to_owned();
-        let mut fonts = FontStore::new();
-        fonts.extend(fonts::embedded());
         Ok(Self {
             library: LazyHash::new(Library::default()),
-            fonts,
             files: FileStore::new(PaperFiles {
                 folder,
                 // `intern` gives the same path the same number every time.
@@ -80,7 +87,7 @@ impl World for PaperWorld {
     }
 
     fn book(&self) -> &LazyHash<FontBook> {
-        self.fonts.book()
+        FONTS.book()
     }
 
     fn main(&self) -> FileId {
@@ -96,7 +103,7 @@ impl World for PaperWorld {
     }
 
     fn font(&self, index: usize) -> Option<Font> {
-        self.fonts.font(index)
+        FONTS.font(index)
     }
 
     fn today(&self, _: Option<Duration>) -> Option<Datetime> {
