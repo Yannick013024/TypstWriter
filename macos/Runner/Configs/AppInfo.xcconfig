@@ -11,4 +11,4 @@ PRODUCT_NAME = TypstWriter
 PRODUCT_BUNDLE_IDENTIFIER = io.github.yannick013024.typstwriter
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 io.github.yannick013024. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Yannick013024. Licensed under the Apache License 2.0.
