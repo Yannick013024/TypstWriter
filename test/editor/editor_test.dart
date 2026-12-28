@@ -746,4 +746,21 @@ void main() {
     await e.undo();
     expect(e.text, '\n\n');
   });
+  group('D13: Backspace between two quotes,', () {
+    const cases = {
+      '"a"|"b"': '"a"b"',
+      '"a" ""|"b"': '"a" "b"',
+      '"a" "|"': '"a" ',
+      '""|""': '"""',
+      '"a\n"|"': '"a\n',
+    };
+    cases.forEach((before, after) {
+      final name = before.replaceAll('\n', '⏎');
+      testEditor(name, before.replaceFirst('|', ''), (e) async {
+        await e.place(before.split('|').first);
+        await e.keyboard.press(LogicalKeyboardKey.backspace);
+        expect(e.text, after);
+      });
+    });
+  });
 }
