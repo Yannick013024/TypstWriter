@@ -86,6 +86,12 @@ void main() {
       typedAt.add(same / before.length);
     }
 
+    // The letters really went to every part of the paper.
+    typedAt.sort();
+    expect(typedAt.first, lessThan(0.1));
+    expect(typedAt[places ~/ 2], closeTo(0.5, 0.1));
+    expect(typedAt.last, greaterThan(0.9));
+
     // Flutter reports the times of frames in groups, up to a second later.
     while (!timings.containsKey(letters.last.frame)) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -111,8 +117,8 @@ void main() {
       '($build build, ${Platform.operatingSystem}, '
       '${tester.view.display.refreshRate.round()} Hz, '
       'window ${size.width.round()} x ${size.height.round()}, '
-      'typed from ${(100 * typedAt.reduce(min)).round()}% '
-      'to ${(100 * typedAt.reduce(max)).round()}% of the text)',
+      'typed from ${(100 * typedAt.first).round()}% '
+      'to ${(100 * typedAt.last).round()}% of the text)',
     );
     // Only the M3 Mac counts. GitHub's computers just report their numbers.
     if (Platform.isMacOS) expect(limit, lessThan(50));

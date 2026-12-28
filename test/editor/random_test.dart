@@ -1,0 +1,122 @@
+import 'dart:math';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'editor_tester.dart';
+import 'mac_keyboard.dart';
+
+/// Presses random keys, always the same ones. For a longer search:
+/// flutter test test/editor/random_test.dart --dart-define=RUNS=500
+const runs = int.fromEnvironment('RUNS', defaultValue: 40);
+
+void main() {
+  // Every word has its own number. The user only types x, - and ', so no
+  // word can come back by accident.
+  const words = ['één1', 'cafe\u03012', '\u{1F600}3', 'fout4', 'zes6'];
+  final text =
+      '- ${words[0]} ${words[1]}\n\n  - ${words[2]}\n${words[3]}\n\n'
+      '${words[4]}';
+
+  for (var seed = 0; seed < runs; seed++) {
+    testEditor('random keys $seed', text, (e) async {
+      final random = Random(seed);
+      final underlined = <String>{};
+      final log = <String>[];
+
+      for (var i = 0; i < 40; i++) {
+        final word = words[random.nextInt(words.length)];
+        if (i % 5 == 0 && e.text.contains(word) && underlined.add(word)) {
+          e.underlineWord(word);
+          log.add('underline $word');
+        }
+        final name = actions.keys.elementAt(random.nextInt(actions.length));
+        log.add(name);
+        await actions[name]!(e, random);
+        await e.tester.pump();
+
+        final why = 'seed $seed: $log\n${e.text}';
+        // Half an emoji, or an accent without its letter.
+        final broken = RegExp(
+          '[\u{D800}-\u{DFFF}]|(?<!e)\u0301',
+          unicode: true,
+        );
+        expect(broken.hasMatch(e.text), false, reason: why);
+        final drawn = e.drawn;
+        final red = [
+          for (final part in drawn.split(RegExp('(?=<)|(?<=>)')))
+            for (final _ in part.replaceAll(RegExp('[<>]'), '').codeUnits)
+              part.startsWith('<'),
+        ];
+        for (final word in underlined) {
+          final at = e.text.indexOf(word);
+          if (at < 0) continue;
+          final itsLetters = red.sublist(at, at + word.length);
+          expect(itsLetters, everyElement(true), reason: '$word, $why\n$drawn');
+        }
+        for (final part in RegExp('<([^>]*)>').allMatches(drawn)) {
+          expect(
+            underlined.any((word) => isPartOf(part[1]!, word)),
+            true,
+            reason: '${part[1]}, $why',
+          );
+        }
+      }
+
+      final last = e.text;
+      for (var i = 0; i < 80; i++) {
+        await e.undo();
+      }
+      expect(e.text, text, reason: 'undo of seed $seed: $log');
+      for (var i = 0; i < 80; i++) {
+        await e.redo();
+      }
+      expect(e.text, last, reason: 'redo of seed $seed: $log');
+    });
+  }
+}
+
+/// Whether [part] is what is left of [word], also with typed letters inside.
+bool isPartOf(String part, String word) {
+  final left = part.replaceAll(RegExp("[-x' ]"), '').split('');
+  return RegExp(left.map(RegExp.escape).join('.*')).hasMatch(word);
+}
+
+const meta = LogicalKeyboardKey.meta, alt = LogicalKeyboardKey.alt;
+const shift = LogicalKeyboardKey.shift, tab = LogicalKeyboardKey.tab;
+
+typedef Action = Future<void> Function(EditorTester e, Random random);
+
+final actions = <String, Action>{
+  'type': (e, _) => e.keyboard.type('x-'),
+  'pause': (e, _) => e.pause(),
+  'click': (e, random) => e.click(random.nextInt(6), random.nextInt(12)),
+  'accent, click': (e, random) async {
+    await e.keyboard.press(null, [mark("'")]);
+    await e.click(random.nextInt(6), random.nextInt(12));
+  },
+  'accent, Backspace': (e, _) async {
+    await e.keyboard.press(null, [mark("'")]);
+    await e.keyboard.press(LogicalKeyboardKey.backspace, [insert("'")]);
+  },
+  'paste': (e, _) => e.paste('x\nx'),
+  'undo': (e, _) => e.undo(),
+  'redo': (e, _) => e.redo(),
+  'cut': (e, _) => e.shortcut(LogicalKeyboardKey.keyX, meta),
+  'delete line': (e, _) => e.shortcut(LogicalKeyboardKey.keyD, meta),
+  'Tab': (e, _) => e.keyboard.press(tab),
+  'Shift+Tab': (e, _) => e.shortcut(tab, shift),
+  for (final key in [
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.backspace,
+    LogicalKeyboardKey.delete,
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+  ]) ...{
+    key.keyLabel: (e, _) => e.keyboard.press(key),
+    'Shift+${key.keyLabel}': (e, _) => e.shortcut(key, shift),
+    'Option+${key.keyLabel}': (e, _) => e.shortcut(key, alt),
+  },
+};
