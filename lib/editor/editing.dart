@@ -86,6 +86,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
         _accent.hasMatch(waiting) &&
         baseLine.text.startsWith(waiting, at);
     if (stays) _repeatKey();
+    _dropped = null;
   }
 
   @override
@@ -94,9 +95,10 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     if (!selection.isCollapsed || cursor == 0) return super.deleteBackward();
     final before = extentLine.substring(0, cursor);
     final behind = extentLine.substring(cursor);
+    final accentWaited = _dropped != null;
     final emptyPair =
         before.endsWith('(') && behind.startsWith(')') ||
-        before.endsWith('"') && behind.startsWith('"');
+        before.endsWith('"') && behind.startsWith('"') && !accentWaited;
     _delete(
       cursor - before.characters.last.length,
       emptyPair ? cursor + 1 : cursor,
@@ -214,7 +216,6 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   void _repeatKey() {
     final key = _dropped;
     if (key == null) return;
-    _dropped = null;
     for (final node in focusNode.ancestors) {
       final result = node.onKeyEvent?.call(node, key);
       if (result != null && result != KeyEventResult.ignored) return;
