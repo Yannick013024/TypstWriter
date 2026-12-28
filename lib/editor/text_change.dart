@@ -39,16 +39,18 @@ class TextChange {
 
   /// Where [range] is after this edit. It grows when the edit is inside it, and
   /// loses what was replaced or deleted. New text at its edges stays outside.
-  TextRange move(TextRange range) => TextRange(
-    start: switch (range.start) {
+  TextRange move(TextRange range) {
+    final from = switch (range.start) {
       final at when at >= oldEnd => at + newEnd - oldEnd,
       final at when at >= start => newEnd,
       final at => at,
-    },
-    end: switch (range.end) {
+    };
+    final to = switch (range.end) {
       final at when at <= start => at,
       final at when at <= oldEnd => start,
       final at => at + newEnd - oldEnd,
-    },
-  );
+    };
+    // If all of its text is gone, `to` can be in front of `from`.
+    return TextRange(start: from, end: max(from, to));
+  }
 }
