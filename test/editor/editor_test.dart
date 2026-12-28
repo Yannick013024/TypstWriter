@@ -640,4 +640,12 @@ void main() {
       }
     }
   });
+  testEditor('D9: a click while an accent waits', 'een\ntwee', (e) async {
+    await e.place('een');
+    await e.keyboard.press(null, [mark('"')]);
+    await e.click(1, 2);
+    expect(e.text, 'een"\ntwee');
+    await e.keyboard.type('x');
+    expect(e.text, 'een"\ntwxee');
+  });
 }
