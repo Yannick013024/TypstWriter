@@ -3,6 +3,9 @@
 mod common;
 mod official;
 
+use std::fs;
+use std::path::{Path, PathBuf};
+
 use common::TestFolder;
 use official::{assert_same_as_official, official_pages};
 
@@ -105,4 +108,32 @@ fn pages_of_different_sizes_are_the_same() {
         .map(|page| (page.width.round(), page.height.round()))
         .collect();
     assert_eq!(sizes, [(100.0, 60.0), (842.0, 595.0), (420.0, 595.0)]);
+}
+
+/// A realistic paper with everything together: chapters, photos, a drawing with
+/// a photo in it, tables, maths, footnotes, references, code and colours.
+#[test]
+fn a_complete_paper_is_the_same() {
+    let folder = TestFolder::new();
+    copy_folder(&test_papers().join("everything"), &folder.path("paper"));
+    let text = fs::read_to_string(folder.path("paper/main.typ")).unwrap();
+
+    assert_same_as_official(&folder, &text);
+}
+
+fn test_papers() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../test_papers")
+}
+
+fn copy_folder(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let from = entry.unwrap().path();
+        let to = to.join(from.file_name().unwrap());
+        if from.is_dir() {
+            copy_folder(&from, &to);
+        } else {
+            fs::copy(from, to).unwrap();
+        }
+    }
 }
