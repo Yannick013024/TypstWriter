@@ -61,3 +61,12 @@ pub fn link_file(target: impl AsRef<Path>, link: PathBuf) {
     let result = std::os::windows::fs::symlink_file(target, link);
     result.expect("this test needs the right to make links");
 }
+
+/// Makes a link to a folder, for which Windows has its own function.
+pub fn link_dir(target: impl AsRef<Path>, link: PathBuf) {
+    #[cfg(unix)]
+    let result = std::os::unix::fs::symlink(target, link);
+    #[cfg(windows)]
+    let result = std::os::windows::fs::symlink_dir(target, link);
+    result.expect("this test needs the right to make links");
+}

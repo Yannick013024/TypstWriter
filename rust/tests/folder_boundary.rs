@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{TestFolder, link_file};
+use common::{TestFolder, link_dir, link_file};
 use rust_lib_typst_writer::api::Compiled;
 
 /// A4: the paper's own files stay readable.
@@ -55,6 +55,24 @@ fn an_absolute_link_into_the_own_folder_works() {
     link_file(folder.path("paper/ok.txt"), folder.path("paper/link.txt"));
 
     let result = folder.compile(r#"#assert.eq(read("link.txt"), "fine")"#);
+
+    assert_eq!(messages(&result), [] as [&str; 0]);
+}
+
+/// A5: the folder itself may be opened through a link, and an absolute link in
+/// the paper may use that same name.
+#[test]
+fn a_paper_opened_through_a_link_reads_its_own_files() {
+    let folder = TestFolder::new();
+    folder.write("real/main.typ", "");
+    folder.write("real/ok.txt", "fine");
+    link_dir("real", folder.path("paper"));
+    link_file(folder.path("paper/ok.txt"), folder.path("real/link.txt"));
+
+    let result = folder.compile(
+        r#"#assert.eq(read("ok.txt"), "fine")
+           #assert.eq(read("link.txt"), "fine")"#,
+    );
 
     assert_eq!(messages(&result), [] as [&str; 0]);
 }
