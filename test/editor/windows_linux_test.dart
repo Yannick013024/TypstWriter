@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_tester.dart';
+import 'mac_keyboard.dart';
 
 void main() {
   const control = LogicalKeyboardKey.control;
@@ -35,6 +36,25 @@ void main() {
     await select(LogicalKeyboardKey.arrowLeft);
     await e.keyboard.type('|');
     expect(e.text, 'zin |, x');
+  }, on: windowsAndLinux);
+
+  testEditor('D10: Ctrl+Backspace and Ctrl+Delete', 'een één, x', (e) async {
+    await e.place('een één');
+    await e.shortcut(LogicalKeyboardKey.backspace, control);
+    expect(e.text, 'een , x');
+    await e.undo();
+    await e.place('een');
+    await e.shortcut(LogicalKeyboardKey.delete, control);
+    expect(e.text, 'een, x');
+  }, on: windowsAndLinux);
+
+  // Not every system puts the accent in the text first, as macOS does. If the
+  // system already removed it, Backspace must not remove a letter as well.
+  testEditor('D9: the system removes the accent itself', 'een', (e) async {
+    await e.place('een');
+    await e.keyboard.press(null, [mark("'")]);
+    await e.keyboard.press(LogicalKeyboardKey.backspace, [insert('')]);
+    expect(e.text, 'een');
   }, on: windowsAndLinux);
 }
 
