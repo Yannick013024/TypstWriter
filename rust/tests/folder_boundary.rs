@@ -110,6 +110,19 @@ fn a_named_pipe_is_refused_instead_of_waiting_forever() {
     assert_eq!(messages(&result), ["failed to load file (access denied)"]);
 }
 
+/// A7: packages come in a later phase, after the user agrees to a download.
+#[test]
+fn a_package_gives_a_message_without_a_download() {
+    let folder = TestFolder::new();
+
+    let result = folder.compile(r#"#import "@preview/bestaat-niet:9.9.9": x"#);
+
+    assert_eq!(
+        messages(&result),
+        ["failed to load package (TypstWriter does not support packages yet)"]
+    );
+}
+
 fn messages(result: &Compiled) -> Vec<&str> {
     result
         .problems
