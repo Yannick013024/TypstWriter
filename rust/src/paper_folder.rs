@@ -24,6 +24,9 @@ impl PaperFolder {
     pub fn open(folder: PathBuf) -> Result<Self, String> {
         let real = fs::canonicalize(&folder)
             .map_err(|_| format!("This folder does not exist: {}", folder.display()))?;
+        if !real.is_dir() {
+            return Err(format!("This is not a folder: {}", folder.display()));
+        }
         Ok(Self {
             opened: folder,
             real,
