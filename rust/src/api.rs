@@ -1,5 +1,6 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
+use std::thread;
 
 use typst::diag::SourceDiagnostic;
 use typst::layout::Abs;
@@ -21,6 +22,11 @@ pub fn page_count(source: String) -> u32 {
 
 /// Graphics cards cannot show an image that is wider or higher than this.
 const MAX_PIXELS: u32 = 8192;
+
+/// Typst calls itself for every level of nesting in the text. A thread has 2 MB
+/// for its calls (the stack), which 200 nested fractions fill. That would end
+/// the whole app, and cannot be caught. Memory that is not used costs nothing.
+const STACK_FOR_TYPST: usize = 256 * 1024 * 1024;
 
 const TYPST_CRASHED: &str = "Typst stopped unexpectedly on this text.";
 
@@ -86,6 +92,15 @@ impl Paper {
     /// Compiles this text as the main file. Can take long, or never finish.
     /// `draw` works in the meantime, `text` and another `compile` wait.
     pub fn compile(&self, text: String) -> Compiled {
+        // A `scope` waits for its threads, so they can use `self`.
+        thread::scope(|scope| {
+            let thread = thread::Builder::new().stack_size(STACK_FOR_TYPST);
+            let compiling = thread.spawn_scoped(scope, || self.compile_here(text));
+            compiling.unwrap().join().unwrap()
+        })
+    }
+
+    fn compile_here(&self, text: String) -> Compiled {
         let mut world = self.world.lock().unwrap();
         world.update(text);
         // `catch_unwind` is like `catch` for a crash in Typst itself.
