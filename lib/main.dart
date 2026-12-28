@@ -5,7 +5,11 @@ import 'src/rust/frb_generated.dart';
 
 Future<void> main() async {
   await RustLib.init();
-  const line = 'Hello from Typst';
+  await showPageCount('Hello from Typst');
+}
+
+/// Lets Typst compile [line] and shows the result in the window.
+Future<void> showPageCount(String line) async {
   final pages = await pageCount(source: line);
   runApp(PageCountApp(line: line, pages: pages));
 }
