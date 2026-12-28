@@ -219,9 +219,13 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     if (!selection.isCollapsed || cursor == 0) return super.deleteBackward();
     final before = extentLine.substring(0, cursor);
     final behind = extentLine.substring(cursor);
+    // The first, third, fifth " of a line opens a text, the others close one.
+    // This is wrong if the text began on an earlier line, or if a loose " stands
+    // in front. Then Backspace takes one " too few or too many.
+    final opensText = '"'.allMatches(before).length.isOdd && !_repeating;
     final emptyPair =
         before.endsWith('(') && behind.startsWith(')') ||
-        before.endsWith('"') && behind.startsWith('"') && !_repeating;
+        before.endsWith('"') && behind.startsWith('"') && opensText;
     _delete(
       cursor - before.characters.last.length,
       emptyPair ? cursor + 1 : cursor,

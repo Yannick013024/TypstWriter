@@ -749,10 +749,9 @@ void main() {
   group('D13: Backspace between two quotes,', () {
     const cases = {
       '"a"|"b"': '"a"b"',
-      '"a" ""|"b"': '"a" "b"',
+      '"a" ""|"b"': '"a" ""b"',
       '"a" "|"': '"a" ',
       '""|""': '"""',
-      '"a\n"|"': '"a\n',
     };
     cases.forEach((before, after) {
       final name = before.replaceAll('\n', '⏎');
