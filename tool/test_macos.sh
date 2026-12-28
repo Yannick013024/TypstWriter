@@ -21,6 +21,9 @@ state=error
 description="The test run stopped before the end"
 
 main() {
+  # A git alias can pass on variables such as GIT_WORK_TREE. They would send the
+  # git commands below to another folder, so remove them all.
+  unset $(git rev-parse --local-env-vars)
   cd "$(dirname "${BASH_SOURCE[0]}")/.."
   commit=$(git rev-parse HEAD)
   refuse_if_not_on_github
@@ -31,7 +34,7 @@ main() {
 
   logs=$(mktemp -d)
   trap finish EXIT # like "finally" in Java: runs however the script ends
-  trap interrupted INT TERM HUP
+  trap interrupted INT TERM HUP PIPE # PIPE: the reader of our output is gone
 
   echo "Testing $commit"
   report pending "The tests are running on the Mac"
@@ -121,15 +124,21 @@ prepare_copy() {
   fi
 }
 
-# Removes everything that is not in the commit, except the build output.
+# Removes everything that is not in the commit, except the build output. -x also
+# removes ignored files, so first ask git itself in which folder it would work.
+# That must be the copy (-ef: the same folder), and not a link to elsewhere (-L).
 reset_copy() {
-  git_in_copy checkout --quiet --force --detach "$commit" &&
+  local top
+  top=$(git_in_copy rev-parse --show-toplevel) &&
+    [ "$top" -ef "$folder/copy" ] && [ ! -L "$folder/copy" ] &&
+    git_in_copy checkout --quiet --force --detach "$commit" &&
     git_in_copy clean --quiet -ffdx -e /build -e /.dart_tool -e /rust/target
 }
 
-# --git-dir makes sure that git never uses another project than the copy.
+# --git-dir: without it, git looks for a project in the folders above if the copy
+# has none. fsmonitor is a helper of git that would keep running, with our lock.
 git_in_copy() {
-  git -C "$folder/copy" --git-dir=.git "$@"
+  git -C "$folder/copy" --git-dir=.git -c core.fsmonitor=false "$@"
 }
 
 # Every command runs, also after a failure, so that all failures are visible.
@@ -194,7 +203,8 @@ finish() {
   trap '' INT TERM HUP PIPE
   set +e
 
-  # Stops the tests. Does nothing if they are finished.
+  # Stops the tests, or does nothing if they are finished. The minus sign before
+  # the number means the whole process group.
   if [ -n "${tests:-}" ] && kill -TERM -- "-$tests" 2> /dev/null; then
     sleep 2
     kill -KILL -- "-$tests" 2> /dev/null

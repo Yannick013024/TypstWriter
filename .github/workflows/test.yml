@@ -4,8 +4,8 @@ on:
   pull_request:
     branches: [developer, main]
     # "edited" is for a pull request that gets another target branch. It also
-    # gives an extra run after a new title. Do not skip that run with a condition:
-    # a skipped check counts as passed and can hide a red one.
+    # gives an extra run after a new title or description. Do not skip that run
+    # with a condition: a skipped check counts as passed and can hide a red one.
     types: [opened, synchronize, reopened, edited]
 
 permissions:
