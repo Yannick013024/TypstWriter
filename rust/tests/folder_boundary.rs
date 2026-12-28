@@ -34,6 +34,19 @@ fn a_link_to_a_file_outside_the_folder_is_refused() {
     assert_eq!(messages(&result), [LINK_REFUSED]);
 }
 
+/// Following a link can already contact a server, such as a Windows network
+/// folder. So the answer must not depend on what is at the other end.
+#[test]
+fn a_link_to_outside_is_refused_without_following_it() {
+    let folder = TestFolder::new();
+    folder.write("paper/main.typ", "");
+    link_file("../does-not-exist.txt", folder.path("paper/link.txt"));
+
+    let result = folder.compile(r#"#read("link.txt")"#);
+
+    assert_eq!(messages(&result), [LINK_REFUSED]);
+}
+
 fn messages(result: &Compiled) -> Vec<&str> {
     result
         .problems
