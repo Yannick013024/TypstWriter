@@ -620,4 +620,24 @@ void main() {
       expect(e.drawn, 'een $returned <fout>');
     });
   });
+  group('the cursor never stands inside a letter,', () {
+    const loose = 'e\u0301';
+    for (final letter in ['\u{1F600}', loose]) {
+      final name = letter == loose ? 'loose accent' : 'emoji';
+
+      for (final key in [LogicalKeyboardKey.keyX, LogicalKeyboardKey.keyD]) {
+        testEditor('Cmd+${key.keyLabel}, $name', 'abc\nab${letter}x', (
+          e,
+        ) async {
+          await e.place('abc');
+          await e.shortcut(key, LogicalKeyboardKey.meta);
+          await e.keyboard.type('Z');
+          expect(e.text, 'ab${letter}Zx');
+          await e.keyboard.press(LogicalKeyboardKey.backspace);
+          await e.keyboard.press(LogicalKeyboardKey.backspace);
+          expect(e.text, 'abx');
+        });
+      }
+    }
+  });
 }
