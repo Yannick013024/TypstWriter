@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
 
@@ -143,6 +144,15 @@ class EditorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => re.CodeEditor(
     controller: controller._editor,
+    style: re.CodeEditorStyle(
+      // From the system, not in the app. If it is missing, the system chooses.
+      fontFamily: switch (defaultTargetPlatform) {
+        TargetPlatform.macOS => 'Menlo',
+        TargetPlatform.windows => 'Consolas',
+        _ => 'DejaVu Sans Mono',
+      },
+      fontFamilyFallback: const ['Courier New', 'monospace'],
+    ),
     focusNode: controller._editor.focusNode,
     shortcutsActivatorsBuilder: const Keys(),
     // Off, because it would also double the quote of an accent such as ' + e.
