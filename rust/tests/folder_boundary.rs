@@ -240,6 +240,85 @@ fn an_svg_cannot_load_an_image_from_outside() {
     }
 }
 
+/// A2: less direct ways for an SVG to load a file. An SVG may ignore them
+/// without a message, so this looks for the red of the secret in the page.
+#[test]
+fn an_svg_does_not_show_a_file_from_outside() {
+    let folder = folder_with_secret();
+    folder.write("secret.png", RED_PNG);
+    folder.write(
+        "secret.svg",
+        r#"<svg xmlns="http://www.w3.org/2000/svg"
+        width="8" height="8"><rect id="red" width="8" height="8" fill="red"/></svg>"#,
+    );
+    link_dir("..", folder.path("paper/linkdir"));
+    // Pictures that are allowed, to prove that this test sees red.
+    for inside in [
+        r#"<image href="red.png" width="8" height="8"/>"#.into(),
+        svg_in_svg(r#"<rect width="8" height="8" fill="red"/>"#),
+    ] {
+        folder.write("paper/red.svg", svg(&inside));
+        assert!(shows_red(&folder, "red.svg"), "{inside}");
+    }
+
+    for file in ["linkdir/secret", "../secret"] {
+        for inside in [
+            svg_in_svg(&format!(
+                r#"<image href="{file}.png" width="8" height="8"/>"#
+            )),
+            format!(r##"<image href="{file}.svg#red" width="8" height="8"/>"##),
+            format!(r##"<use href="{file}.svg#red"/>"##),
+            format!(
+                r#"<filter id="f"><feImage href="{file}.png"/></filter>
+                <rect width="8" height="8" filter="url(#f)"/>"#
+            ),
+            format!(r##"<rect width="8" height="8" fill="url({file}.svg#red)"/>"##),
+            format!(r#"<style>@import url("{file}.x");</style><rect width="1" height="1"/>"#),
+        ] {
+            folder.write("paper/drawing.svg", svg(&inside));
+            assert!(!shows_red(&folder, "drawing.svg"), "{inside}");
+        }
+        let entity = format!(r#"<!DOCTYPE svg [<!ENTITY secret SYSTEM "{file}.x">]>"#);
+        let text = r#"<text y="8" font-size="8" fill="red">&secret;</text>"#;
+        folder.write("paper/drawing.svg", entity + &svg(text));
+        assert!(!shows_red(&folder, "drawing.svg"), "entity");
+    }
+}
+
+/// XML can name another file as the content of an entity.
+#[test]
+fn an_xml_entity_does_not_read_a_file() {
+    let folder = folder_with_secret();
+    let xml = r#"<!DOCTYPE a [<!ENTITY secret SYSTEM "../secret.x">]><a>&secret;</a>"#;
+    folder.write("paper/data.xml", xml);
+
+    let result = folder.compile(r#"#panic(repr(xml("data.xml")))"#);
+
+    assert_eq!(result.pages, []);
+    assert!(!messages(&result).concat().contains("SECRET"));
+}
+
+/// An SVG as the image of another SVG, written inside it.
+fn svg_in_svg(inside: &str) -> String {
+    let inner = svg(inside)
+        .replace('<', "%3C")
+        .replace('"', "'")
+        .replace('#', "%23");
+    format!(r#"<image href="data:image/svg+xml;utf8,{inner}" width="8" height="8"/>"#)
+}
+
+/// Whether a page with this image has a clearly red pixel.
+fn shows_red(folder: &TestFolder, image: &str) -> bool {
+    let paper = folder.open_paper();
+    let result = paper.compile(format!("#image(\"{image}\")"));
+    let page = paper.draw(0, 1.0).unwrap();
+    assert_eq!(result.problems.is_empty(), page.is_some());
+    page.is_some_and(|page| {
+        let red = |pixel: &[u8]| pixel[0] > 200 && pixel[1] < 100 && pixel[2] < 100;
+        page.rgba.chunks(4).any(red)
+    })
+}
+
 /// A4: these look dangerous, but stay in the folder.
 #[test]
 fn unusual_names_and_links_in_the_own_folder_work() {
@@ -332,10 +411,11 @@ fn folder_with_secret() -> TestFolder {
 }
 
 fn svg_with_image(href: &str) -> String {
-    format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-           <image href="{href}" width="8" height="8"/></svg>"#
-    )
+    svg(&format!(r#"<image href="{href}" width="8" height="8"/>"#))
+}
+
+fn svg(inside: &str) -> String {
+    format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">{inside}</svg>"#)
 }
 
 fn messages(result: &Compiled) -> Vec<&str> {
