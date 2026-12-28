@@ -1,7 +1,8 @@
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use typst::diag::SourceDiagnostic;
 use typst_layout::PagedDocument;
+use typst_render::RenderOptions;
 
 use crate::paper_world::PaperWorld;
 use crate::world::TextWorld;
@@ -21,6 +22,9 @@ pub struct Paper {
     /// `Mutex` lets one thread at a time use the world, like `synchronized` in
     /// Java.
     world: Mutex<PaperWorld>,
+    /// The last correct version. `Arc` is a shared reference: drawing keeps the
+    /// version it started with, and does not wait until compiling is ready.
+    document: Mutex<Option<Arc<PagedDocument>>>,
 }
 
 /// The result of compiling the newest text.
@@ -59,6 +63,7 @@ impl Paper {
         let world = PaperWorld::open(folder.into(), &main_file)?;
         Ok(Paper {
             world: Mutex::new(world),
+            document: Mutex::new(None),
         })
     }
 
@@ -72,10 +77,14 @@ impl Paper {
         let mut world = self.world.lock().unwrap();
         world.update(text);
         match typst::compile::<PagedDocument>(&*world).output {
-            Ok(document) => Compiled {
-                pages: page_sizes(&document),
-                problems: vec![],
-            },
+            Ok(document) => {
+                let pages = page_sizes(&document);
+                *self.document.lock().unwrap() = Some(Arc::new(document));
+                Compiled {
+                    pages,
+                    problems: vec![],
+                }
+            }
             Err(errors) => Compiled {
                 pages: vec![],
                 problems: errors.iter().map(Problem::from).collect(),
@@ -85,8 +94,24 @@ impl Paper {
 
     /// Draws one page of the last correct version. The first page is 0.
     /// Gives nothing if that version does not have this page.
-    pub fn draw(&self, _page: u32, _pixels_per_point: f64) -> Result<Option<PageImage>, Problem> {
-        Ok(None)
+    pub fn draw(&self, page: u32, pixels_per_point: f64) -> Result<Option<PageImage>, Problem> {
+        let document = self.document.lock().unwrap().clone();
+        let Some(page) = document
+            .as_ref()
+            .and_then(|document| document.pages().get(page as usize))
+        else {
+            return Ok(None);
+        };
+        let options = RenderOptions {
+            pixel_per_pt: pixels_per_point.into(),
+            ..Default::default()
+        };
+        let image = typst_render::render(page, &options);
+        Ok(Some(PageImage {
+            width: image.width(),
+            height: image.height(),
+            rgba: image.take(),
+        }))
     }
 }
 
