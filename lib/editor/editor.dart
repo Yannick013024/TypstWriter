@@ -21,6 +21,9 @@ class EditorView extends StatelessWidget {
   final EditorController controller;
 
   @override
-  Widget build(BuildContext context) =>
-      re.CodeEditor(controller: controller._editor);
+  Widget build(BuildContext context) => re.CodeEditor(
+    controller: controller._editor,
+    // Off, because it would also double the quote of an accent such as ' + e.
+    autocompleteSymbols: false,
+  );
 }
