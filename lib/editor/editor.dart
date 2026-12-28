@@ -3,18 +3,61 @@ import 'package:re_editor/re_editor.dart' as re;
 
 /// The text of one editor.
 class EditorController {
-  EditorController({String text = ''})
-    : _editor = re.CodeLineEditingController.fromText(text);
+  EditorController({String text = ''}) {
+    _editor = re.CodeLineEditingController(
+      codeLines: re.CodeLines.fromText(text),
+      spanBuilder: _drawLine,
+    );
+  }
 
-  final re.CodeLineEditingController _editor;
+  late final re.CodeLineEditingController _editor;
+  final _underlines = <TextRange>[];
 
   String get text => _editor.text;
 
   /// Underlines a part of [text].
-  void underline(TextRange range) {}
+  void underline(TextRange range) {
+    _underlines.add(range);
+    _editor.forceRepaint();
+  }
 
   void dispose() => _editor.dispose();
+
+  /// Gives re_editor one line of text with its underlined parts.
+  TextSpan _drawLine({
+    required BuildContext context,
+    required int index,
+    required re.CodeLine codeLine,
+    required TextSpan textSpan,
+    required TextStyle style,
+  }) {
+    final text = codeLine.text;
+    var lineStart = 0;
+    for (final line in _editor.codeLines.toList().take(index)) {
+      lineStart += line.length + 1;
+    }
+    final pieces = <TextSpan>[];
+    var done = 0;
+    for (final range in _underlines) {
+      final start = (range.start - lineStart).clamp(done, text.length);
+      final end = (range.end - lineStart).clamp(start, text.length);
+      if (start == end) continue;
+      pieces.add(TextSpan(text: text.substring(done, start)));
+      pieces.add(
+        TextSpan(text: text.substring(start, end), style: _underlineStyle),
+      );
+      done = end;
+    }
+    if (pieces.isEmpty) return textSpan;
+    pieces.add(TextSpan(text: text.substring(done)));
+    return TextSpan(style: style, children: pieces);
+  }
 }
+
+const _underlineStyle = TextStyle(
+  decoration: TextDecoration.underline,
+  decorationColor: Color(0xFFD32F2F),
+);
 
 /// The code editor. The rest of the app only sees this file, never the package
 /// behind it, so that the package can be replaced.
