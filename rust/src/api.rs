@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use typst::diag::SourceDiagnostic;
+use typst::layout::Abs;
 use typst_layout::PagedDocument;
 use typst_render::RenderOptions;
 
@@ -16,6 +17,9 @@ pub fn page_count(source: String) -> u32 {
         .expect("the text has a Typst error");
     document.pages().len() as u32
 }
+
+/// Graphics cards cannot show an image that is wider or higher than this.
+const MAX_PIXELS: u32 = 8192;
 
 /// One open paper: a folder and the main file in it.
 pub struct Paper {
@@ -96,17 +100,34 @@ impl Paper {
     /// Gives nothing if that version does not have this page.
     pub fn draw(&self, page: u32, pixels_per_point: f64) -> Result<Option<PageImage>, Problem> {
         let document = self.document.lock().unwrap().clone();
-        let Some(page) = document
+        let pages = document
             .as_ref()
-            .and_then(|document| document.pages().get(page as usize))
-        else {
+            .map_or(&[][..], |document| document.pages());
+        let Some(found) = pages.get(page as usize) else {
             return Ok(None);
         };
+        // The same calculation as in typst-render.
+        let pixels = |length: Abs| {
+            let length = pixels_per_point as f32 * length.to_pt() as f32;
+            length.round().max(1.0) as u32
+        };
+        let size = found.frame.size();
+        let (width, height) = (pixels(size.x), pixels(size.y));
+        if width > MAX_PIXELS || height > MAX_PIXELS {
+            return Err(Problem::from(format!(
+                "Page {} is too large to show at this size: {} × {} pixels. \
+                 The maximum is {} in width and height.",
+                page + 1,
+                with_commas(width),
+                with_commas(height),
+                with_commas(MAX_PIXELS),
+            )));
+        }
         let options = RenderOptions {
             pixel_per_pt: pixels_per_point.into(),
             ..Default::default()
         };
-        let image = typst_render::render(page, &options);
+        let image = typst_render::render(found, &options);
         Ok(Some(PageImage {
             width: image.width(),
             height: image.height(),
@@ -149,4 +170,15 @@ impl From<&SourceDiagnostic> for Problem {
                 .collect(),
         }
     }
+}
+
+/// Writes 200000 as 200,000.
+fn with_commas(number: u32) -> String {
+    let mut text = number.to_string();
+    let mut place = text.len();
+    while place > 3 {
+        place -= 3;
+        text.insert(place, ',');
+    }
+    text
 }
