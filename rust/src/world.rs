@@ -6,8 +6,8 @@ use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World};
 use typst_kit::fonts::{self, FontStore};
 
-/// Everything Typst can see while it compiles: one text and the
-/// fonts that come with Typst, but no other files.
+/// Everything Typst can see while it compiles: one text and the fonts that come
+/// with Typst, but no other files.
 /// `World` is the interface through which the compiler asks for its input.
 pub struct TextWorld {
     library: LazyHash<Library>,
