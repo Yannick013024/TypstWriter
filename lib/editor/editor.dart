@@ -15,14 +15,14 @@ class EditorController {
   }
 
   late final re.CodeLineEditingController _editor;
-  final _underlines = <TextRange>[];
+  final _underlines = <_Underline>[];
   late String _before;
 
   String get text => _editor.text;
 
   /// Underlines a part of [text].
   void underline(TextRange range) {
-    _underlines.add(range);
+    _underlines.add(_Underline(range, _editor.codeLines));
     _editor.forceRepaint();
   }
 
@@ -31,8 +31,8 @@ class EditorController {
   void _moveUnderlines() {
     final change = TextChange.between(_before, text, _cursor);
     _before = text;
-    for (final (index, range) in _underlines.indexed) {
-      _underlines[index] = change.move(range);
+    for (final underline in _underlines) {
+      underline.follow(change, _editor.codeLines);
     }
   }
 
@@ -56,7 +56,7 @@ class EditorController {
     final lineStart = _lineStart(index);
     final pieces = <TextSpan>[];
     var done = 0;
-    for (final range in _underlines) {
+    for (final _Underline(:range) in _underlines) {
       final start = (range.start - lineStart).clamp(done, text.length);
       final end = (range.end - lineStart).clamp(start, text.length);
       if (start == end) continue;
@@ -70,6 +70,22 @@ class EditorController {
     pieces.add(TextSpan(text: text.substring(done)));
     return TextSpan(style: style, children: pieces);
   }
+}
+
+class _Underline {
+  _Underline(this.range, re.CodeLines text) {
+    _rangeIn[text] = range;
+  }
+
+  TextRange range;
+
+  /// Where the underline was in each earlier text. Undo and redo put back the
+  /// same object, so the underline returns exactly as it was, even after its
+  /// word was deleted.
+  final _rangeIn = Expando<TextRange>();
+
+  void follow(TextChange change, re.CodeLines text) =>
+      range = _rangeIn[text] ??= change.move(range);
 }
 
 const _underlineStyle = TextStyle(
