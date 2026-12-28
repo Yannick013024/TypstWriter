@@ -12,6 +12,8 @@ crate-type = ["cdylib", "staticlib", "lib"]
 # the crates that Typst uses itself. They decide about pixels, hyphenation and
 # line breaks: a newer zune-jpeg already gives other colours in a photo. So do
 # not run `cargo update`. With a new Typst version, take over its versions again.
+# Newer on purpose, because of known security problems, and without influence on
+# the page: serde_json, time, url, crossbeam-epoch and memmap2.
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
 typst = "=0.15.1"
