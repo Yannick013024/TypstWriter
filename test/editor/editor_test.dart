@@ -97,6 +97,11 @@ void main() {
     await e.place('een');
     await e.keyboard.type(' x');
   }, gives: 'een x <fout> woord');
+
+  edit('typing the first letter of the word again', (e) async {
+    await e.place('een ');
+    await e.keyboard.type('f');
+  }, gives: 'een f<fout> woord');
 }
 
 /// The editor on a simulated Mac, on every system that runs the tests.
