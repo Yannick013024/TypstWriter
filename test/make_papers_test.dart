@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'make_papers.dart';
@@ -33,5 +34,17 @@ void main() {
     expect(found['pictures'], 40);
     expect(found['footnotes'], greaterThan(300));
     expect(found['formulas'], greaterThan(100));
+  });
+
+  test('R-003: the same command gives the same paper', () {
+    final again = makeLongPaper();
+    addTearDown(() => again.deleteSync(recursive: true));
+
+    final files = paper.listSync(recursive: true).whereType<File>();
+    expect(files, hasLength(41));
+    for (final file in files) {
+      final other = File(again.path + file.path.substring(paper.path.length));
+      expect(listEquals(file.readAsBytesSync(), other.readAsBytesSync()), true);
+    }
   });
 }
