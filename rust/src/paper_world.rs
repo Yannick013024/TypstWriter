@@ -65,11 +65,12 @@ impl PaperWorld {
         &self.files.loader().text
     }
 
-    /// Replaces the text of the main file, and forgets the date, which may be
-    /// that of yesterday.
+    /// Replaces the text of the main file. Forgets the date, which may be that
+    /// of yesterday, and the other files, which may have changed on the disk.
     pub fn update(&mut self, text: String) {
-        self.time = Time::system();
         self.files.loader_mut().text = text;
+        self.files.reset();
+        self.time = Time::system();
     }
 }
 
