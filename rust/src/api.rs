@@ -100,7 +100,13 @@ impl From<&SourceDiagnostic> for Problem {
     fn from(error: &SourceDiagnostic) -> Self {
         Problem {
             message: error.message.to_string(),
-            hints: error.hints.iter().map(|hint| hint.v.to_string()).collect(),
+            hints: error
+                .hints
+                .iter()
+                .map(|hint| hint.v.to_string())
+                // An argument of the official program, which the app has not.
+                .filter(|hint| !hint.contains("`--root`"))
+                .collect(),
         }
     }
 }
