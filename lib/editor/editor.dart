@@ -10,13 +10,10 @@ import 'text_change.dart';
 /// Dart string, and a line break counts as one.
 class EditorController {
   EditorController({String text = ''}) {
-    _editor = Editing(text, _drawLine);
-    _now = _Version(_editor.codeLines);
-    _editor.addListener(_onChange);
+    _editor = Editing(text, _drawLine, _onEdit);
   }
 
   late final Editing _editor;
-  late _Version _now;
   final _underlines = <_Underline>[];
 
   String get text => _editor.text;
@@ -24,24 +21,15 @@ class EditorController {
   /// Underlines a part of [text]. The line moves along with edits. It grows
   /// only when typing inside it, and disappears together with its text.
   void underline(TextRange range) {
-    _underlines.add(_Underline(range, _now));
+    _underlines.add(_Underline(range, _editor.now));
     _editor.forceRepaint();
   }
 
   void dispose() => _editor.dispose();
 
-  void _onChange() {
-    final before = _now;
-    if (identical(before.id, _editor.codeLines)) return; // Only the cursor.
-    final after = _now = _Version(_editor.codeLines);
-    late final change = TextChange.between(
-      before.text,
-      after.text,
-      selectionStart: before.offsetOf(_editor.preValue!.selection.start),
-      cursor: after.offsetOf(_editor.selection.end),
-    );
+  void _onEdit(List<TextChange> changes) {
     for (final underline in _underlines) {
-      underline.follow(before, after, () => change);
+      underline.follow(_editor.now, changes);
     }
   }
 
@@ -54,8 +42,8 @@ class EditorController {
     required TextStyle style,
   }) {
     final text = codeLine.text;
-    final lineStart = _now.starts[index];
-    final ranges = [for (final underline in _underlines) underline.range]
+    final lineStart = _editor.now.starts[index];
+    final ranges = [for (final underline in _underlines) ...underline.ranges]
       ..sort((a, b) => a.start.compareTo(b.start));
     final pieces = <TextSpan>[];
     var done = 0;
@@ -79,53 +67,25 @@ class EditorController {
   }
 }
 
-/// The text as it was after one edit. re_editor makes a new [id] for every
-/// edit, and undo and redo put an old one back.
-class _Version {
-  _Version(this.id) : lines = id.toList() {
-    var start = 0;
-    for (final line in lines) {
-      starts.add(start);
-      start += line.length + 1;
-    }
-  }
-
-  final re.CodeLines id;
-  final List<re.CodeLine> lines;
-
-  /// Where each line starts in [text].
-  final starts = <int>[];
-
-  int offsetOf(re.CodeLinePosition place) => starts[place.index] + place.offset;
-
-  late final text = id.asString(re.TextLineBreak.lf);
-}
-
 class _Underline {
-  _Underline(this.range, _Version text) {
-    _rangeIn[text.id] = range;
+  _Underline(TextRange range, TextVersion text) : ranges = [range] {
+    _rangesIn[text.id] = ranges;
   }
 
-  TextRange range;
+  /// Usually one. An underline over two lines gets two parts if one of the lines
+  /// moves away, and none if its text is deleted.
+  List<TextRange> ranges;
 
   /// Where the underline was in each earlier text. After undo or redo it
-  /// returns exactly as it was, even if its word was deleted.
-  final _rangeIn = Expando<TextRange>();
+  /// returns exactly as it was, even if its word was deleted. An Expando is like
+  /// a WeakMap in JavaScript: it forgets a text that undo no longer needs.
+  final _rangesIn = Expando<List<TextRange>>();
 
-  void follow(_Version before, _Version after, TextChange Function() change) =>
-      range = _rangeIn[after.id] ??=
-          _moveWithLine(before, after) ?? change().move(range);
-
-  /// Where the underline is now, if its line was not edited itself. The line
-  /// can have moved, by an edit elsewhere or by a shortcut that moves lines.
-  TextRange? _moveWithLine(_Version before, _Version after) {
-    final old = before.starts.lastIndexWhere((start) => start <= range.start);
-    final line = before.lines[old];
-    if (range.end > before.starts[old] + line.length) return null;
-    final now = after.lines.indexWhere((other) => identical(other, line));
-    if (now < 0) return null;
-    final shift = after.starts[now] - before.starts[old];
-    return TextRange(start: range.start + shift, end: range.end + shift);
+  void follow(TextVersion now, List<TextChange> changes) {
+    for (final change in changes) {
+      ranges = [for (final range in ranges) ...change.move(range)];
+    }
+    ranges = _rangesIn[now.id] ??= ranges;
   }
 }
 
@@ -142,7 +102,22 @@ class EditorView extends StatelessWidget {
   final EditorController controller;
 
   @override
-  Widget build(BuildContext context) => re.CodeEditor(
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.passthrough,
+    children: [
+      _editor(),
+      // re_editor ignores the mouse while an accent waits for its letter. This
+      // layer lies on top, gets every click first, and ends the waiting.
+      Positioned.fill(
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => controller._editor.clearComposing(),
+        ),
+      ),
+    ],
+  );
+
+  Widget _editor() => re.CodeEditor(
     controller: controller._editor,
     style: re.CodeEditorStyle(
       // From the system, not in the app. If it is missing, the system chooses.
