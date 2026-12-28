@@ -35,8 +35,13 @@ impl PaperFolder {
         let shown = path.realize(&self.opened)?;
         let place = self.find(Path::new(path.get_without_slash()))?;
         let error = |error| FileError::from_io(error, &shown);
-        if fs::metadata(&place).map_err(error)?.is_dir() {
+        let kind = fs::metadata(&place).map_err(error)?;
+        if kind.is_dir() {
             return Err(FileError::IsDirectory);
+        }
+        // Reading something else, such as a named pipe, can wait forever.
+        if !kind.is_file() {
+            return Err(FileError::AccessDenied);
         }
         fs::read(place).map(Bytes::new).map_err(error)
     }
