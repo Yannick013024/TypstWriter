@@ -13,6 +13,9 @@ use rust_lib_typst_writer::api::{Compiled, Paper};
 pub const LINK_REFUSED: &str =
     "failed to load file (it is a link to a place outside the paper's folder)";
 
+/// A red square of 8 by 8 pixels.
+pub const RED_PNG: &[u8] = include_bytes!("../../../test_papers/files/red.png");
+
 /// A new, empty folder that disappears at the end of the test.
 pub struct TestFolder(PathBuf);
 

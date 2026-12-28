@@ -5,7 +5,7 @@ mod common;
 #[cfg(unix)]
 use std::{process::Command, sync::mpsc, thread, time::Duration};
 
-use common::{LINK_REFUSED, TestFolder, link_dir, link_file};
+use common::{LINK_REFUSED, RED_PNG, TestFolder, link_dir, link_file};
 use rust_lib_typst_writer::api::Compiled;
 
 /// A4: the paper's own files stay readable.
@@ -131,6 +131,211 @@ fn the_hint_for_a_path_to_outside_fits_the_app() {
         result.problems[0].hints,
         ["cannot access files outside of the project sandbox"]
     );
+}
+
+/// Every way to name a file in Typst. `FILE` stands for the path.
+const WAYS_TO_READ: [&str; 18] = [
+    r#"#read("FILE")"#,
+    r#"#read(path("FILE"))"#,
+    r#"#csv("FILE")"#,
+    r#"#json("FILE")"#,
+    r#"#yaml("FILE")"#,
+    r#"#toml("FILE")"#,
+    r#"#xml("FILE")"#,
+    r#"#cbor("FILE")"#,
+    r#"#image("FILE")"#,
+    r#"#image("red.png", icc: "FILE")"#,
+    r#"#include "FILE""#,
+    r#"#import "FILE": x"#,
+    r#"#bibliography("FILE")"#,
+    r#"#bibliography("ok.bib", style: "FILE")"#,
+    r#"#raw("x", theme: "FILE")"#,
+    r#"#raw("x", syntaxes: "FILE")"#,
+    r#"#pdf.attach("FILE")"#,
+    r#"#plugin("FILE")"#,
+];
+
+/// A3: Typst itself refuses `..` that leaves the folder.
+#[test]
+fn no_function_reads_a_path_to_outside() {
+    let folder = folder_with_secret();
+    for way in WAYS_TO_READ {
+        let result = folder.compile(&way.replace("FILE", "../secret.x"));
+
+        let messages = messages(&result);
+        assert_eq!(
+            messages,
+            ["path `\"../secret.x\"` would escape the project root"],
+            "{way}"
+        );
+        assert_eq!(result.pages, [], "{way}");
+    }
+}
+
+/// A1: a link to a folder, in the middle of the path.
+#[test]
+fn no_function_follows_a_link_to_a_folder_outside() {
+    let folder = folder_with_secret();
+    link_dir("..", folder.path("paper/linkdir"));
+    for way in WAYS_TO_READ {
+        let result = folder.compile(&way.replace("FILE", "linkdir/secret.x"));
+
+        assert_eq!(messages(&result), [LINK_REFUSED], "{way}");
+        assert_eq!(result.pages, [], "{way}");
+    }
+}
+
+/// A1: other ways to write a link that ends outside the folder.
+#[test]
+fn a_link_that_leaves_the_folder_in_another_way_is_refused() {
+    let folder = folder_with_secret();
+    folder.write("paper-2/secret.x", "SECRET");
+    folder.write("paper/sub/ok.txt", "");
+    link_file("sub/../../secret.x", folder.path("paper/up.txt"));
+    link_file(folder.path("secret.x"), folder.path("paper/absolute.txt"));
+    link_file(
+        folder.path("paper/../secret.x"),
+        folder.path("paper/mixed.txt"),
+    );
+    link_file("../paper-2/secret.x", folder.path("paper/same-start.txt"));
+    link_file("up.txt", folder.path("paper/link-to-link.txt"));
+    link_dir("../..", folder.path("paper/sub/top"));
+
+    for name in [
+        "up.txt",
+        "absolute.txt",
+        "mixed.txt",
+        "same-start.txt",
+        "link-to-link.txt",
+        "sub/top/secret.x",
+    ] {
+        let result = folder.compile(&format!("#read(\"{name}\")"));
+        assert_eq!(messages(&result), [LINK_REFUSED], "{name}");
+    }
+}
+
+/// A2: an image that loads another file.
+#[test]
+fn an_svg_cannot_load_an_image_from_outside() {
+    let folder = folder_with_secret();
+    folder.write("secret.png", RED_PNG);
+    link_dir("..", folder.path("paper/linkdir"));
+    for (href, reason) in [
+        (
+            "linkdir/secret.png",
+            "it is a link to a place outside the paper's folder",
+        ),
+        ("../secret.png", "would escape the project root"),
+        ("file:///etc/passwd", "absolute paths are not allowed"),
+        ("file://../secret.png", "would escape the project root"),
+        ("http://localhost/secret.png", "URLs are not allowed"),
+    ] {
+        folder.write("paper/drawing.svg", svg_with_image(href));
+
+        let result = folder.compile(r#"#image("drawing.svg")"#);
+
+        let message = messages(&result).concat();
+        assert!(message.contains(reason), "{href}: {message}");
+        assert_eq!(result.pages, [], "{href}");
+    }
+}
+
+/// A4: these look dangerous, but stay in the folder.
+#[test]
+fn unusual_names_and_links_in_the_own_folder_work() {
+    let folder = TestFolder::new();
+    for name in [
+        "ok.png",
+        "foto..1.png",
+        "foto één (1) #2.png",
+        "sub/deep/ok.png",
+    ] {
+        folder.write(&format!("paper/{name}"), RED_PNG);
+    }
+    folder.write("paper/kap/een.typ", r#"#image("../ok.png")"#);
+    folder.write("paper/drawing.svg", svg_with_image("sub/deep/ok.png"));
+    link_file("ok.png", folder.path("paper/link.png"));
+    link_dir("sub/deep", folder.path("paper/linkdir"));
+    link_file("../linkdir/../../ok.png", folder.path("paper/kap/link.png"));
+
+    let result = folder.compile(
+        r#"
+        #include "kap/een.typ"
+        #image("sub/../ok.png")
+        #image("/ok.png")
+        #image("foto..1.png")
+        #image("foto één (1) #2.png")
+        #image("drawing.svg")
+        #image("link.png")
+        #image("linkdir/ok.png")
+        #image("kap/link.png")
+        "#,
+    );
+
+    assert_eq!(result.problems, []);
+    assert_eq!(result.pages.len(), 1);
+}
+
+/// A6: on Windows these are drives, servers and devices. On other systems they
+/// are ordinary names of files that do not exist.
+#[test]
+fn windows_paths_are_refused() {
+    let folder = folder_with_secret();
+    let special = if cfg!(windows) {
+        "failed to load file (path contains invalid component"
+    } else {
+        "file not found"
+    };
+    for (path, reason) in [
+        ("C:/Windows/win.ini", special),
+        ("C:secret.x", special),
+        ("NUL", special),
+        ("sub/nul.txt", special),
+        ("//server/share/x.txt", "file not found"),
+        (
+            r"sub\\..\\..\\secret.x",
+            "path must not contain a backslash",
+        ),
+    ] {
+        let result = folder.compile(&format!("#read(\"{path}\")"));
+
+        let message = messages(&result).concat();
+        assert!(message.starts_with(reason), "{path}: {message}");
+    }
+}
+
+/// A6: opening such a link would contact the server.
+#[cfg(windows)]
+#[test]
+fn a_link_to_a_server_is_refused() {
+    let folder = folder_with_secret();
+    for (name, target) in [
+        ("server.txt", r"\\server.invalid\share\x.txt"),
+        ("long.txt", r"\\?\UNC\server.invalid\share\x.txt"),
+        ("drive.txt", r"C:\Windows\win.ini"),
+        ("root.txt", r"\Windows\win.ini"),
+    ] {
+        link_file(target, folder.path(&format!("paper/{name}")));
+        let result = folder.compile(&format!("#read(\"{name}\")"));
+        assert_eq!(messages(&result), [LINK_REFUSED], "{name}");
+    }
+}
+
+/// `secret.x` lies next to the folder `paper`, which has valid files for the
+/// functions that need two.
+fn folder_with_secret() -> TestFolder {
+    let folder = TestFolder::new();
+    folder.write("secret.x", "SECRET");
+    folder.write("paper/red.png", RED_PNG);
+    folder.write("paper/ok.bib", "@book{a, title={A}}");
+    folder
+}
+
+fn svg_with_image(href: &str) -> String {
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+           <image href="{href}" width="8" height="8"/></svg>"#
+    )
 }
 
 fn messages(result: &Compiled) -> Vec<&str> {
