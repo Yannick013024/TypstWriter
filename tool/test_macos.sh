@@ -4,9 +4,16 @@
 #
 # Usage: commit, push, then run tool/test_macos.sh
 #
+# The tests run in a separate copy of the project, so you can keep working. To
+# free its disk space, delete ~/Library/Caches/TypstWriter-macos-tests.
+#
 # Written for bash 3.2, the version that comes with macOS.
 
 set -euo pipefail # stop at the first error, instead of going on
+
+# The copy is outside the project, because cargo also reads the settings in the
+# folders above it. Build output stays there, which makes later runs fast.
+folder="$HOME/Library/Caches/TypstWriter-macos-tests"
 
 # What GitHub gets when the script stops, for whatever reason. Only the last
 # lines of main change this to "success".
@@ -16,7 +23,11 @@ description="The test run stopped before the end"
 main() {
   cd "$(dirname "${BASH_SOURCE[0]}")/.."
   commit=$(git rev-parse HEAD)
-  refuse_if_not_testable
+  refuse_if_not_on_github
+  refuse_other_flutter_version
+  refuse_second_run
+  prepare_copy
+  cd "$folder/copy"
 
   logs=$(mktemp -d)
   trap finish EXIT # like "finally" in Java: runs however the script ends
@@ -25,28 +36,24 @@ main() {
   echo "Testing $commit"
   report pending "The tests are running on the Mac"
 
-  # Both groups run at the same time. "set -m" gives each its own process
-  # group, so that finish can stop it with everything it started.
+  # "set -m" gives the tests their own process group, so that finish can stop
+  # them together with everything they started.
   set -m
-  rust_tests &
-  rust_group=$!
-  flutter_tests &
-  flutter_group=$!
+  all_tests &
+  tests=$!
   set +m
 
-  local passed=yes
-  wait "$rust_group" || passed=no
-  wait "$flutter_group" || passed=no
-  print_logs
+  while kill -0 "$tests" 2> /dev/null; do # as long as the tests are running
+    if [ "$SECONDS" -gt 3600 ]; then
+      description="Stopped after 60 minutes"
+      exit 1
+    fi
+    sleep 1
+  done
 
-  # The result is only about this commit if nothing changed in the meantime.
-  local commit_now changes failed
-  commit_now=$(git rev-parse HEAD)
-  changes=$(changed_files)
-  if [ "$commit_now" != "$commit" ] || [ -n "$changes" ]; then
-    description="The code changed during the test run"
-    exit 1
-  fi
+  local passed=yes failed
+  wait "$tests" || passed=no
+  print_logs
 
   if [ "$passed" = no ]; then
     failed=$(paste -s -d , "$logs/failed")
@@ -54,50 +61,100 @@ main() {
     description="Failed: $failed"
     exit 1
   fi
-
   state=success
   description="All tests passed in $SECONDS seconds"
 }
 
-# Only code that is committed and on GitHub can get a result there.
-refuse_if_not_testable() {
-  local changes
-  changes=$(changed_files)
+refuse() {
+  echo "Not tested: $1"
+  exit 1
+}
+
+refuse_if_not_on_github() {
+  local changes answer
+  changes=$(git status --porcelain --untracked-files=all)
   if [ -n "$changes" ]; then
-    echo "Not tested: commit or remove these files first."
-    echo "$changes"
-    exit 1
+    refuse "commit or remove these files first.
+$changes"
   fi
-  if ! gh api --silent "repos/{owner}/{repo}/commits/$commit"; then
-    echo "Not tested: GitHub does not have commit $commit. Push it first."
-    exit 1
+
+  if ! answer=$(gh api --silent "repos/{owner}/{repo}/commits/$commit" 2>&1); then
+    case "$answer" in
+      *"No commit found"*) refuse "commit $commit is not on GitHub. Push it first." ;;
+      *) refuse "asking GitHub about commit $commit failed.
+$answer" ;;
+    esac
   fi
 }
 
-changed_files() {
-  git status --porcelain --untracked-files=all
+refuse_other_flutter_version() {
+  local workflow=.github/workflows/test.yml expected installed
+  expected=$(sed -n 's/^ *FLUTTER_VERSION: *//p' "$workflow") || true
+  installed=$(flutter --version --machine |
+    sed -n 's/.*"frameworkVersion": "\(.*\)".*/\1/p') || true
+  if [ -z "$expected" ]; then
+    refuse "there is no FLUTTER_VERSION in $workflow."
+  fi
+  if [ "$installed" != "$expected" ]; then
+    refuse "$workflow expects Flutter $expected, but this Mac has ${installed:-none}."
+  fi
 }
 
-rust_tests() {
+# The lock belongs to open file number 9. macOS releases it when this script and
+# its commands have ended, also after a crash.
+refuse_second_run() {
+  mkdir -p "$folder"
+  exec 9> "$folder/lock"
+  lockf -s -t 0 9 || refuse "another run is still busy. Try again when it is finished."
+}
+
+# Gives the copy exactly the files of the commit. If that fails, for example
+# because the copy does not exist, it starts again with a new copy.
+prepare_copy() {
+  if ! reset_copy 2> /dev/null; then
+    echo "Making a new copy in $folder. This run takes a few minutes longer."
+    rm -rf "$folder/copy"
+    git clone --quiet --shared --no-checkout \
+      "$(git rev-parse --path-format=absolute --git-common-dir)" "$folder/copy"
+    git_in_copy remote set-url origin "$(git remote get-url origin)"
+    reset_copy
+  fi
+}
+
+# Removes everything that is not in the commit, except the build output.
+reset_copy() {
+  git_in_copy checkout --quiet --force --detach "$commit" &&
+    git_in_copy clean --quiet -ffdx -e /build -e /.dart_tool -e /rust/target
+}
+
+# --git-dir makes sure that git never uses another project than the copy.
+git_in_copy() {
+  git -C "$folder/copy" --git-dir=.git "$@"
+}
+
+# Every command runs, also after a failure, so that all failures are visible.
+all_tests() {
+  local result=0 rust_version rust_tests
   # cargo reads rust-toolchain.toml only inside rust/, so pass its version on.
-  local version
-  version=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)
-  run "cargo test" cargo "+$version" test --manifest-path rust/Cargo.toml
-}
+  rust_version=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)
 
-# One after the other, because Flutter commands wait for each other. A failure
-# does not stop the rest, so that every failure is visible.
-flutter_tests() {
-  local result=0
+  # First the packages: --locked and --enforce-lockfile fail if a lock file does
+  # not match, and the tests could update it.
+  run "cargo fetch" cargo "+$rust_version" fetch --locked --manifest-path rust/Cargo.toml || result=1
   run "flutter pub get" flutter pub get --enforce-lockfile || result=1
+
+  # cargo test runs next to the Flutter commands, which wait for each other.
+  run "cargo test" cargo "+$rust_version" test --manifest-path rust/Cargo.toml &
+  rust_tests=$!
   run "flutter analyze" flutter analyze || result=1
   run "flutter test" flutter test || result=1
   run "integration test" flutter test integration_test -d macos || result=1
+  wait "$rust_tests" || result=1
   return $result
 }
 
-# run NAME COMMAND...: keeps the output in a file, so that the two groups do
-# not write through each other.
+# run NAME COMMAND...: keeps the output in a file, so that commands that run at
+# the same time do not write through each other.
 run() {
   local name=$1
   shift
@@ -132,10 +189,16 @@ interrupted() {
 }
 
 finish() {
-  trap '' INT TERM HUP # a second Ctrl-C must not stop the report
-  set +e               # nor may an echo to a terminal that was closed
-  stop_group "${rust_group:-}"
-  stop_group "${flutter_group:-}"
+  # Nothing may stop the report: not a second Ctrl-C, and not an echo to a
+  # terminal or a program such as tee that is already closed.
+  trap '' INT TERM HUP PIPE
+  set +e
+
+  # Stops the tests. Does nothing if they are finished.
+  if [ -n "${tests:-}" ] && kill -TERM -- "-$tests" 2> /dev/null; then
+    sleep 2
+    kill -KILL -- "-$tests" 2> /dev/null
+  fi
   rm -rf "$logs"
 
   echo
@@ -143,14 +206,6 @@ finish() {
   if ! report "$state" "$description"; then
     echo "GitHub did not get this result. Run the script again."
     exit 1
-  fi
-}
-
-# Does nothing if the group is already finished.
-stop_group() {
-  if [ -n "$1" ] && kill -TERM -- "-$1" 2> /dev/null; then
-    sleep 2
-    kill -KILL -- "-$1" 2> /dev/null
   fi
 }
 
