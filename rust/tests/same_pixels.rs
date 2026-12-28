@@ -25,3 +25,10 @@ fn emoji_and_other_scripts_are_the_same() {
     let folder = TestFolder::new();
     assert_same_as_official(&folder, "Hello 👩 漢字 العربية");
 }
+
+/// C6: today's date. This fails if it runs at the exact moment of midnight.
+#[test]
+fn the_date_of_today_is_the_same() {
+    let folder = TestFolder::new();
+    assert_same_as_official(&folder, "#datetime.today().display()");
+}
