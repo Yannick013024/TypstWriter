@@ -47,7 +47,7 @@ pub struct Problem {
 
 impl Paper {
     pub fn open(folder: String, main_file: String) -> Result<Paper, Problem> {
-        let world = PaperWorld::new(folder.into(), &main_file)?;
+        let world = PaperWorld::open(folder.into(), &main_file)?;
         Ok(Paper {
             world: Mutex::new(world),
         })
@@ -55,7 +55,7 @@ impl Paper {
 
     /// The text of the main file: the saved one, or the last one compiled.
     pub fn text(&self) -> String {
-        String::new()
+        self.world.lock().unwrap().text().to_owned()
     }
 
     /// Compiles this text as the main file.

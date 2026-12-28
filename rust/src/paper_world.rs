@@ -28,20 +28,29 @@ struct PaperFiles {
 }
 
 impl PaperWorld {
-    pub fn new(folder: PathBuf, main_file: &str) -> Result<Self, String> {
-        let main = VirtualPath::new(main_file).expect("a file name");
+    /// Gives a message for the user if the main file cannot be read.
+    pub fn open(folder: PathBuf, main_file: &str) -> Result<Self, String> {
+        let folder = PaperFolder::open(folder)?;
+        let main = VirtualPath::new(main_file).map_err(|error| error.to_string())?;
+        let bytes = folder.read(&main).map_err(|error| error.to_string())?;
+        let text = str::from_utf8(&bytes).expect("a text").to_owned();
         let mut fonts = FontStore::new();
         fonts.extend(fonts::embedded());
         Ok(Self {
             library: LazyHash::new(Library::default()),
             fonts,
             files: FileStore::new(PaperFiles {
-                folder: PaperFolder::open(folder)?,
+                folder,
                 // `intern` gives the same path the same number every time.
                 main: RootedPath::new(VirtualRoot::Project, main).intern(),
-                text: String::new(),
+                text,
             }),
         })
+    }
+
+    /// The text of the main file.
+    pub fn text(&self) -> &str {
+        &self.files.loader().text
     }
 
     /// Replaces the text of the main file.
