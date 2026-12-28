@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
 
+import 'words.dart';
+
 /// re_editor's own controller, with other rules where the programmer chose
 /// them. re_editor calls the methods of this class for every key.
 class Editing extends re.CodeLineEditingControllerDelegate {
@@ -86,6 +88,24 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   @override
   void deleteForward() => _with(_Keys.deleting, super.deleteForward);
+
+  @override
+  void deleteWordBackward() {
+    final cursor = selection.extentOffset;
+    if (!selection.isCollapsed || cursor == 0) return deleteBackward();
+    _delete(wordStart(extentLine.text, cursor), cursor);
+  }
+
+  /// Deletes a part of the line with the cursor.
+  void _delete(int start, int end) => replaceSelection(
+    '',
+    re.CodeLineSelection(
+      baseIndex: selection.extentIndex,
+      baseOffset: start,
+      extentIndex: selection.extentIndex,
+      extentOffset: end,
+    ),
+  );
 
   void _with(_Keys keys, VoidCallback edit) {
     _now = keys;
