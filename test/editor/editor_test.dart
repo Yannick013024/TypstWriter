@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,6 +79,19 @@ void main() {
     e.controller.underline(const TextRange(start: 4, end: 8));
     await e.tester.pump();
     expect(e.drawn, 'een <fout> woord');
+  });
+
+  testEditor('R-005: the line is really on the screen', 'een fout woord', (
+    e,
+  ) async {
+    expect(await e.redColumns(), isEmpty);
+    e.underlineWord('fout');
+    await e.tester.pump();
+    final red = await e.redColumns();
+    // Every letter of the test font is exactly as wide as it is high.
+    final size = e.fontSize;
+    expect(red.last - red.first, closeTo('fout'.length * size, 1));
+    expect(red.first, closeTo('een '.length * size + e.textLeft, 1));
   });
 
   testEditor('R-005: two words in one line', 'een fout woord', (e) async {
@@ -267,6 +281,7 @@ void testEditor(
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFFFFFFFF),
+        debugShowCheckedModeBanner: false,
         builder: (context, _) => EditorView(controller: editor.controller),
       ),
     );
@@ -289,6 +304,35 @@ class EditorTester {
 
   String get text => controller.text;
 
+  /// The part of re_editor that draws. Its class is private, but the lines that
+  /// it draws are not.
+  dynamic get _field => tester.allRenderObjects.firstWhere(
+    (object) => object.runtimeType.toString() == '_CodeFieldRender',
+  );
+
+  double get fontSize => _field.textStyle.fontSize as double;
+  double get textLeft => _field.paddingLeft as double;
+
+  /// The places from left to right that contain the red of an underline.
+  Future<List<double>> redColumns() async {
+    final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+    final area = Offset.zero & tester.view.physicalSize;
+    final (width, pixels) = (await tester.runAsync(() async {
+      final image = await layer.toImage(area);
+      return (image.width, (await image.toByteData())!);
+    }))!;
+    final columns = <int>{};
+    for (var i = 0; i < pixels.lengthInBytes; i += 4) {
+      // The letters of the test font cover most of the line, so it is dark red.
+      final red = pixels.getUint8(i) - 10;
+      if (red > pixels.getUint8(i + 1) && red > pixels.getUint8(i + 2)) {
+        columns.add(i ~/ 4 % width);
+      }
+    }
+    final scale = tester.view.devicePixelRatio;
+    return [for (final column in columns) column / scale]..sort();
+  }
+
   void underlineWord(String word) {
     final start = text.indexOf(word);
     controller.underline(TextRange(start: start, end: start + word.length));
@@ -308,11 +352,7 @@ class EditorTester {
   /// The text on the screen, with the underlined parts between < and >.
   String get drawn {
     final lines = <String>[];
-    // The class is private, but the lines that it draws are not.
-    final dynamic field = tester.allRenderObjects.firstWhere(
-      (object) => object.runtimeType.toString() == '_CodeFieldRender',
-    );
-    for (final dynamic line in field.displayParagraphs) {
+    for (final dynamic line in _field.displayParagraphs) {
       final drawn = StringBuffer();
       final span = line.paragraph.span as TextSpan;
       span.visitChildren((piece) {
