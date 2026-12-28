@@ -208,6 +208,52 @@ void main() {
     await e.select('n fo');
     await e.keyboard.type('x');
   }, gives: 'eex<ut> woord');
+
+  group('R-005,', () {
+    const student = '\u{1F469}\u200D\u{1F393}'; // One emoji of five units.
+
+    testEditor('D5: emoji in front', 'x $student café #fout y', (e) async {
+      e.underlineWord('fout');
+      expect(e.drawn, 'x $student café #<fout> y');
+      await e.place('x $student');
+      await e.keyboard.type('é');
+      expect(e.drawn, 'x ${student}é café #<fout> y');
+      await e.place('x $student');
+      await e.keyboard.press(LogicalKeyboardKey.backspace);
+      expect(e.drawn, 'x é café #<fout> y');
+    });
+
+    // The accent is a character of its own here, behind the e.
+    testEditor('D6: Backspace removes a letter with its accent', '', (e) async {
+      await e.paste('cafe\u0301');
+      expect(e.text, 'cafe\u0301');
+      await e.keyboard.press(LogicalKeyboardKey.backspace);
+      expect(e.text, 'caf');
+    });
+
+    testEditor('D6: an accent is pasted behind the word', 'cafe x', (e) async {
+      e.underlineWord('cafe');
+      await e.place('cafe');
+      await e.paste('\u0301');
+      expect(e.drawn, '<cafe\u0301> x');
+    });
+
+    const unusual = 'een\u000Btwee\u2028drie\r\nvier\n#fout';
+    const returned = 'een\u000Btwee\u2028drie\nvier\n#fout';
+
+    testEditor('D7: unusual line breaks in a file', unusual, (e) async {
+      e.underlineWord('fout');
+      expect(e.drawn, returned.replaceFirst('fout', '<fout>'));
+      expect(e.text, returned);
+    });
+
+    testEditor('D7: unusual line breaks are pasted', 'een fout', (e) async {
+      e.underlineWord('fout');
+      await e.place('een ');
+      await e.paste('$unusual ');
+      expect(e.drawn, 'een $returned <fout>');
+    });
+  });
 }
 
 /// The editor on a simulated Mac, on every system that runs the tests.
@@ -242,6 +288,22 @@ class EditorTester {
   final MacKeyboard keyboard;
 
   String get text => controller.text;
+
+  void underlineWord(String word) {
+    final start = text.indexOf(word);
+    controller.underline(TextRange(start: start, end: start + word.length));
+  }
+
+  /// Pastes [text] from a clipboard that only exists in the test.
+  Future<void> paste(String text) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async =>
+          call.method == 'Clipboard.getData' ? {'text': text} : null,
+    );
+    await shortcut(LogicalKeyboardKey.keyV, LogicalKeyboardKey.meta);
+    await tester.pump();
+  }
 
   /// The text on the screen, with the underlined parts between < and >.
   String get drawn {
