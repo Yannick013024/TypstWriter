@@ -13,12 +13,12 @@ Goal: you type Typst code on the left and see the real page on the right.
 Requirements: R-001, R-002, R-011, R-012
 Depends on: none
 Mode: sequential, because it creates the shared configuration
-Files: `.github/workflows/test.yml`, `pubspec.yaml`, `lib/main.dart`, `hook/build.dart`, `rust/`, `macos/`, `windows/`, `linux/`
+Files: `.github/workflows/test.yml`, `tool/test_macos.sh`, `pubspec.yaml`, `lib/main.dart`, `hook/build.dart`, `rust/`, `macos/`, `windows/`, `linux/`
 Size: about 170 lines + 80 lines of tests. Generated files do not count.
 
 1.1 Failing tests: one line of text becomes one page through the bridge. No `[patch]`, no `typst` crate from outside crates.io, no web view package.
 1.2 Implement: the app with native assets, the smallest Rust function, macOS sandbox off.
-1.3 Implement: the workflow for macOS, Windows and Linux, with read-only rights and actions pinned to an exact version.
+1.3 Implement: the workflow for Windows and Linux, with read-only rights and actions pinned to an exact version, and a script that runs the tests on the Mac and reports them as the `macOS` check. The script is tried on the red and the green pull request instead of with TDD.
 1.4 Break the lock file checks on purpose to see them fail.
 1.5 **Stop:** you look at two test pull requests, one red and one green, each with three checks. The red one is closed, never merged.
 1.6 Refactor and review.

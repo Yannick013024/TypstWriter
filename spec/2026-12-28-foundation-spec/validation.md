@@ -6,6 +6,7 @@ Run these in the project folder. They can run at the same time, except the last 
 
 | Command | What it checks | Good result |
 |---|---|---|
+| `tool/test_macos.sh` | All four, on the Mac, and reports the result on the pull request | A green `macOS` check on the pull request |
 | `cargo test --manifest-path rust/Cargo.toml` | The Typst part in Rust | Every block ends with `test result: ok` |
 | `flutter analyze` | Mistakes in the Dart code that can be seen without running it | `No issues found!` |
 | `flutter test` | The editor and page view, with a stand-in for Rust | `All tests passed!` |
