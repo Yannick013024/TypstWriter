@@ -11,8 +11,10 @@ void main() {
     await app.main();
     await tester.pumpAndSettle();
 
-    expect(find.text('"Hello from Typst" fills 1 page', findRichText: true),
-        findsOneWidget);
+    expect(
+      find.text('"Hello from Typst" fills 1 page', findRichText: true),
+      findsOneWidget,
+    );
     // Takes the app down, so nothing is left running after the test.
     await tester.pumpWidget(const SizedBox());
   });
