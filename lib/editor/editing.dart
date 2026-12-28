@@ -47,7 +47,8 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   void _show(re.CodeLineEditingValue old) {
     _typing?.cancel();
-    value = _last = old;
+    // An accent in the old text no longer waits for its letter.
+    value = _last = old.copyWith(composing: TextRange.empty);
   }
 
   void _remember() {
