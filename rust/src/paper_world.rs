@@ -7,6 +7,7 @@ use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
 use typst::text::{Font, FontBook};
 use typst::utils::LazyHash;
 use typst::{Library, LibraryExt, World};
+use typst_kit::datetime::Time;
 use typst_kit::files::{FileLoader, FileStore};
 use typst_kit::fonts::{self, FontStore};
 
@@ -27,6 +28,7 @@ static FONTS: LazyLock<FontStore> = LazyLock::new(|| {
 pub struct PaperWorld {
     library: LazyHash<Library>,
     files: FileStore<PaperFiles>,
+    time: Time,
 }
 
 /// Gives the content of a file when Typst asks for it.
@@ -54,6 +56,7 @@ impl PaperWorld {
                 main: RootedPath::new(VirtualRoot::Project, main).intern(),
                 text,
             }),
+            time: Time::system(),
         })
     }
 
@@ -106,7 +109,7 @@ impl World for PaperWorld {
         FONTS.font(index)
     }
 
-    fn today(&self, _: Option<Duration>) -> Option<Datetime> {
-        None
+    fn today(&self, offset: Option<Duration>) -> Option<Datetime> {
+        self.time.today(offset)
     }
 }
