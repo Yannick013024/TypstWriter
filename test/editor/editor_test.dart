@@ -153,6 +153,13 @@ void main() {
     await e.keyboard.type('nieuw');
   }, gives: 'een nieuw woord');
 
+  edit('undo after deleting the word', (e) async {
+    await e.place('een ');
+    await e.select('fout');
+    await e.keyboard.press(LogicalKeyboardKey.backspace);
+    await e.shortcut(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
+  }, gives: 'een <fout> woord');
+
   edit('typing over the word', (e) async {
     await e.place('een ');
     await e.select('fout');
