@@ -19,3 +19,18 @@
 | W-015 | A warning when a font is missing | Yannick | high |
 | W-016 | Document outline (chosen from a list) | Yannick | medium |
 | W-017 | Spelling check in Dutch and English (chosen from a list) | Yannick | medium |
+| W-018 | "I am missing a dark mode option. For both the editor and the output file (WYSIWYG) and the application as a whole. M3E should be adapted to it" | Yannick | medium |
+| W-019 | Losing work (chosen from a list) | Students, passed on by Yannick | high |
+| W-020 | Unclear style rules (chosen from a list) | Students, passed on by Yannick | high |
+| W-021 | Not knowing which parts count towards the word limit (chosen from a list) | Students, passed on by Yannick | high |
+| W-022 | Unsaved text is back after a crash | Suggested by Claude, accepted by Yannick | high |
+| W-023 | "a shared undo": one undo history for the page and the editor | Suggested by Claude, accepted by Yannick | high |
+
+## What students do today
+
+They write in Word and type their references and bibliography by hand.
+
+## Decisions about wishes
+
+- W-004 and W-020: a violated rule is shown with its name and its place in the guide, without an explanation.
+- W-018: the page turns dark together with the app, and one button shows the real colours. Photos, the PDF and the Typst code do not change.
