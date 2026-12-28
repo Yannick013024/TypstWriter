@@ -249,6 +249,15 @@ void main() {
       await e.redo();
       expect(e.text, 'een twee');
     });
+
+    testEditor('typing elsewhere is a step of its own', 'a b', (e) async {
+      await e.place('a');
+      await e.keyboard.type('x');
+      await e.keyboard.press(LogicalKeyboardKey.arrowRight);
+      await e.keyboard.type('y');
+      await e.undo();
+      expect(e.text, 'ax b');
+    });
   });
 
   group('R-005,', () {
