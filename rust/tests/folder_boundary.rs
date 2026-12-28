@@ -2,6 +2,9 @@
 
 mod common;
 
+#[cfg(unix)]
+use std::{process::Command, sync::mpsc, thread, time::Duration};
+
 use common::{TestFolder, link_dir, link_file};
 use rust_lib_typst_writer::api::Compiled;
 
@@ -86,6 +89,25 @@ fn a_folder_in_the_place_of_a_file_gives_a_message() {
     let result = folder.compile(r#"#read("sub")"#);
 
     assert_eq!(messages(&result), ["failed to load file (is a directory)"]);
+}
+
+/// A named pipe is a file that waits until another program writes to it. It does
+/// not exist in a Windows folder.
+#[cfg(unix)]
+#[test]
+fn a_named_pipe_is_refused_instead_of_waiting_forever() {
+    let folder = TestFolder::new();
+    folder.write("paper/main.typ", "");
+    let pipe = folder.path("paper/pipe.txt");
+    assert!(Command::new("mkfifo").arg(pipe).status().unwrap().success());
+    let (sender, receiver) = mpsc::channel();
+
+    // In its own thread, so that waiting forever fails after 10 seconds.
+    thread::spawn(move || sender.send(folder.compile(r#"#read("pipe.txt")"#)));
+    let result = receiver.recv_timeout(Duration::from_secs(10));
+
+    let result = result.expect("the compiler is still waiting for the pipe");
+    assert_eq!(messages(&result), ["failed to load file (access denied)"]);
 }
 
 fn messages(result: &Compiled) -> Vec<&str> {
