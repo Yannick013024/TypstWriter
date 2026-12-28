@@ -1,5 +1,8 @@
 //! Helpers for the tests of a paper folder.
 
+// Every test file compiles its own copy of this one, and uses a part of it.
+#![allow(dead_code)]
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
