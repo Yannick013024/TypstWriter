@@ -9,11 +9,12 @@ import 'mac_keyboard.dart';
 
 /// The editor on a simulated Mac, on every system that runs the tests. re_editor
 /// remembers the system it runs on, so one test file cannot mix a Mac and others.
+/// Without [on] it is the real system.
 void testEditor(
   String name,
   String text,
   Future<void> Function(EditorTester editor) test, {
-  Set<TargetPlatform> on = const {TargetPlatform.macOS},
+  Set<TargetPlatform>? on = const {TargetPlatform.macOS},
 }) {
   testWidgets(name, (tester) async {
     final editor = EditorTester(tester, EditorController(text: text));
@@ -31,7 +32,7 @@ void testEditor(
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
     editor.controller.dispose();
-  }, variant: TargetPlatformVariant(on));
+  }, variant: TargetPlatformVariant(on ?? {defaultTargetPlatform}));
 }
 
 class EditorTester {
@@ -57,6 +58,12 @@ class EditorTester {
 
   double get fontSize => _field.textStyle.fontSize as double;
   String? get font => _field.textStyle.fontFamily as String?;
+
+  /// How wide each line on the screen is.
+  List<double> get lineWidths => [
+    for (final dynamic line in _field.displayParagraphs)
+      line.paragraph.width as double,
+  ];
   double get textLeft => _field.paddingLeft as double;
 
   /// The places from left to right that contain the red of an underline.
