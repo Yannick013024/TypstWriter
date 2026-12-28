@@ -40,6 +40,10 @@ void main() {
       () => SchedulerBinding.instance.removeTimingsCallback(remember),
     );
 
+    // Someone may click another window meanwhile. The editor keeps the keyboard.
+    PlatformDispatcher.instance.onViewFocusChange = (_) {};
+    SystemChannels.lifecycle.setMessageHandler((_) async => null);
+
     tester.testTextInput.register();
     final controller = EditorController(text: text);
     for (var i = 0; i < places; i++) {
@@ -65,15 +69,16 @@ void main() {
         final pause = Future<void>.delayed(
           Duration(milliseconds: 40 + random.nextInt(25)),
         );
+        final length = controller.text.length;
         final arrived = Timeline.now;
         await keyboard.pressDown(LogicalKeyboardKey.keyE, [insert(letter)]);
+        expect(controller.text.length, length + 1);
         final frame = await _frameWith(tester, keyboard.line);
         letters.add((arrived: arrived, frame: frame));
         await tester.sendKeyUpEvent(LogicalKeyboardKey.keyE);
         await pause;
       }
       final after = controller.text;
-      expect(after.length, before.length + lettersPerPlace);
       var same = 0;
       while (same < before.length && before[same] == after[same]) {
         same++;
