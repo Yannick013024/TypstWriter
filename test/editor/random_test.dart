@@ -63,14 +63,17 @@ void main() {
         }
       }
 
+      Future<void> repeat(Future<void> Function() key) async {
+        for (var i = 0; i < 80; i++) {
+          await key();
+        }
+      }
+
+      await repeat(e.redo); // The last command can have been undo.
       final last = e.text;
-      for (var i = 0; i < 80; i++) {
-        await e.undo();
-      }
+      await repeat(e.undo);
       expect(e.text, text, reason: 'undo of seed $seed: $log');
-      for (var i = 0; i < 80; i++) {
-        await e.redo();
-      }
+      await repeat(e.redo);
       expect(e.text, last, reason: 'redo of seed $seed: $log');
     });
   }
