@@ -113,6 +113,52 @@ void main() {
     await e.keyboard.type('en');
   }, gives: 'een <fout>en woord');
 
+  edit('Enter in front of the word', (e) async {
+    await e.place('een ');
+    await e.keyboard.press(LogicalKeyboardKey.enter);
+  }, gives: 'een \n<fout> woord');
+
+  edit('Backspace joins two lines again', (e) async {
+    await e.place('een ');
+    await e.keyboard.press(LogicalKeyboardKey.enter);
+    await e.keyboard.press(LogicalKeyboardKey.backspace);
+  }, gives: 'een <fout> woord');
+
+  edit('Enter inside the word', (e) async {
+    await e.place('een fo');
+    await e.keyboard.press(LogicalKeyboardKey.enter);
+    await e.keyboard.type('x');
+  }, gives: 'een <fo>\n<xut> woord');
+
+  edit('an accent at the start and the end of the word', (e) async {
+    await e.place('een ');
+    await e.keyboard.press(null, [mark("'")]);
+    await e.keyboard.press(null, [insert('é')]);
+    await e.place('een éfout');
+    await e.keyboard.press(null, [mark("'")]);
+    await e.keyboard.press(null, [insert('é')]);
+  }, gives: 'een é<fout>é woord');
+
+  edit('an accent inside the word', (e) async {
+    await e.place('een fo');
+    await e.keyboard.press(null, [mark("'")]);
+    await e.keyboard.press(null, [insert('é')]);
+  }, gives: 'een <foéut> woord');
+
+  edit('deleting the word', (e) async {
+    await e.place('een fout');
+    for (var i = 0; i < 4; i++) {
+      await e.keyboard.press(LogicalKeyboardKey.backspace);
+    }
+    await e.keyboard.type('nieuw');
+  }, gives: 'een nieuw woord');
+
+  edit('typing over the word', (e) async {
+    await e.place('een ');
+    await e.select('fout');
+    await e.keyboard.type('g');
+  }, gives: 'een g woord');
+
   edit('replacing the end of the word and what follows', (e) async {
     await e.place('een fo');
     await e.select('ut wo');
