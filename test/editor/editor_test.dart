@@ -160,6 +160,30 @@ void main() {
     await e.shortcut(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
   }, gives: 'een <fout> woord');
 
+  edit('undo after deleting a part of the word, then redo', (e) async {
+    await e.place('een fo');
+    await e.select('ut w');
+    await e.keyboard.press(LogicalKeyboardKey.backspace);
+    expect(e.drawn, 'een <fo>oord');
+    await e.shortcut(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
+    expect(e.drawn, 'een <fout> woord');
+    await e.redo();
+  }, gives: 'een <fo>oord');
+
+  testEditor('R-005, D4: undo to before the underline', '', (e) async {
+    await e.keyboard.type('fout');
+    await e.keyboard.press(LogicalKeyboardKey.enter);
+    e.controller.underline(const TextRange(start: 0, end: 4));
+    await e.shortcut(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
+    expect(e.drawn, '<fout>');
+  });
+
+  edit('moving the line up', (e) async {
+    await e.place('een ');
+    await e.keyboard.press(LogicalKeyboardKey.enter);
+    await e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt);
+  }, gives: '<fout> woord\neen ');
+
   edit('typing over the word', (e) async {
     await e.place('een ');
     await e.select('fout');
@@ -249,6 +273,12 @@ class EditorTester {
     for (final _ in text.characters) {
       await shortcut(LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.shift);
     }
+  }
+
+  Future<void> redo() async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift, platform: 'macos');
+    await shortcut(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift, platform: 'macos');
   }
 
   Future<void> shortcut(
