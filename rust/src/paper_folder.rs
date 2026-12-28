@@ -38,9 +38,10 @@ impl PaperFolder {
         // `realize` refuses names with a special meaning on Windows, such as
         // `C:` and `NUL`. `?` returns that error, like a rethrown exception.
         let shown = path.realize(&self.opened)?;
-        let place = self.find(Path::new(path.get_without_slash()))?;
+        let place = self.find(Path::new(path.get_without_slash()), &shown)?;
         let error = |error| FileError::from_io(error, &shown);
-        let kind = fs::metadata(&place).map_err(error)?;
+        // This looks at the place itself, also if it is a link after all.
+        let kind = fs::symlink_metadata(&place).map_err(error)?;
         if kind.is_dir() {
             return Err(FileError::IsDirectory);
         }
@@ -53,8 +54,9 @@ impl PaperFolder {
 
     /// Walks to a file piece by piece, and looks where a link points before
     /// going there. Following a link can already contact a server, so checking
-    /// afterwards is too late.
-    fn find(&self, path: &Path) -> FileResult<PathBuf> {
+    /// afterwards is too late. `shown` is the path for in a message.
+    fn find(&self, path: &Path, shown: &Path) -> FileResult<PathBuf> {
+        let error = |error| FileError::from_io(error, shown);
         // `place` never contains a link and never leaves the folder.
         let mut place = self.real.clone();
         // The pieces that are still to walk. The next one is at the end.
@@ -68,7 +70,10 @@ impl PaperFolder {
                 continue;
             }
             place.push(piece);
-            if let Ok(target) = fs::read_link(&place) {
+            // An error never means "not a link": macOS follows a link without
+            // permissions, but `read_link` fails. Windows has such links too.
+            if fs::symlink_metadata(&place).map_err(error)?.is_symlink() {
+                let target = fs::read_link(&place).map_err(error)?;
                 place.pop();
                 // An absolute link starts again at the folder of the paper.
                 let inside = target
