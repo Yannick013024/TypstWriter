@@ -648,4 +648,18 @@ void main() {
     await e.keyboard.type('x');
     expect(e.text, 'een"\ntwxee');
   });
+  testEditor('D8: a step that changes no text', 'a\n\n\nb', (e) async {
+    await e.place('a\n\n');
+    await e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt);
+    await e.keyboard.press(LogicalKeyboardKey.arrowRight);
+    await e.keyboard.type('x');
+    final typed = e.text;
+    await e.undo();
+    await e.undo();
+    expect(e.text, 'a\n\n\nb');
+    await e.keyboard.press(LogicalKeyboardKey.arrowLeft);
+    await e.redo();
+    await e.redo();
+    expect(e.text, typed);
+  });
 }
