@@ -104,7 +104,14 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   });
 
   @override
-  void deleteForward() => _with(_Keys.deleting, super.deleteForward);
+  void deleteForward() => _with(_Keys.deleting, () {
+    final cursor = selection.extentOffset;
+    if (!selection.isCollapsed || cursor == extentLine.length) {
+      return super.deleteForward();
+    }
+    final behind = extentLine.substring(cursor).characters;
+    _delete(cursor, cursor + behind.first.length);
+  });
 
   @override
   void moveCursorToWordBoundaryBackward() => _moveTo(_wordLeft);
