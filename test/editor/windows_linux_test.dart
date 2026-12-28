@@ -62,6 +62,14 @@ void main() {
     final onWindows = defaultTargetPlatform == TargetPlatform.windows;
     expect(e.font, onWindows ? 'Consolas' : 'DejaVu Sans Mono');
   }, on: windowsAndLinux);
+  testEditor("D9: a removed accent in front of the same quote", "x'y", (
+    e,
+  ) async {
+    await e.place('x');
+    await e.keyboard.press(null, [mark("'")]);
+    await e.keyboard.press(LogicalKeyboardKey.backspace, [insert('')]);
+    expect(e.text, "x'y");
+  }, on: windowsAndLinux);
 }
 
 const windowsAndLinux = {TargetPlatform.windows, TargetPlatform.linux};
