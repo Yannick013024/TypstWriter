@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/editor/editor.dart';
@@ -9,6 +8,11 @@ void main() {
   testEditor('R-004: a typed letter appears in the text', '', (editor) async {
     await editor.keyboard.type('a');
     expect(editor.text, 'a');
+  });
+
+  testEditor('R-004: a bracket is not closed automatically', '', (e) async {
+    await e.keyboard.type('#text(red)[');
+    expect(e.text, '#text(red)[');
   });
 }
 
