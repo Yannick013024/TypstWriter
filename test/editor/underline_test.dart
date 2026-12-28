@@ -34,4 +34,12 @@ void main() {
     await e.shortcut(tab, shift);
     expect(e.drawn, '- een\n- <fout>');
   });
+  testEditor('Cmd+X without a selection', 'x\n#fout(a)\n#fout(b)', (e) async {
+    e.underlineWord('fout');
+    await e.place('x\n#fout(a)');
+    await e.shortcut(LogicalKeyboardKey.keyX, meta);
+    expect(e.drawn, 'x\n#fout(b)');
+    await e.undo();
+    expect(e.drawn, 'x\n#<fout>(a)\n#fout(b)');
+  });
 }
