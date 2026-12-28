@@ -135,3 +135,54 @@ Other input:
 ## Results
 
 Filled in by yannick-implementation
+
+### Feature 1: automated test run with a tiny app
+
+Merged on 2026-12-28 as `246428f`, after 4 rounds of independent review. The programmer approved the merge after the reading guide.
+
+**Tests on the spec branch, on the Mac:** `cargo test` 2 passed, `flutter analyze` no issues, `flutter test` 4 passed, integration test 1 passed.
+
+**Trial on GitHub (task 1.5).** All pull requests are closed without merging. The programmer looked at #1 and #2.
+
+| Pull request | Commit | macOS (script) | Windows | Linux |
+|---|---|---|---|---|
+| #1, no mistakes | `252c0c0` | green | green | green |
+| #2, one failing integration test | `5756445` | red | red | red |
+| #3, target branch changed to `developer` afterwards | `f1df17d` | green | green | green |
+| #4, program file named `TypstWriter` | `7699914` (`17aa608` plus a trial step) | green on `17aa608` | green | green |
+
+**TDD:** 6 test commits, of which 4 failed first. The workflow, the platform folders and `tool/test_macos.sh` are approved exceptions. These tests passed at once, because they guard against a later mistake:
+
+| Requirement | Test | Why it passed at once | How it was checked | Commit |
+|-------------|------|---------------------|-------------|-------------|
+| R-011 | `no Cargo file replaces a crate` | Guards against a later mistake | Failed on every form of `[patch]`, `[replace]` and `paths` | `167720b` |
+| R-011 | `every typst crate comes from crates.io` | Same | Failed on a local path, git, only `typst-kit` from git, and a real patch | `167720b` |
+| R-012 | `no web view package in pubspec.lock` | Same | Failed on five real web view packages | `167720b` |
+| R-012 | `no web view crate in Cargo.lock` | Same | Failed on `wry`, `tauri` and `cef` | `167720b` |
+| R-011 | `no Cargo file replaces a crate`, extended with `source` | Same | Failed on both forms of `[source.crates-io]` | `f1df17d` |
+
+**Review findings:** 5 blocking, all solved and checked by the same reviewer.
+
+- The Mac script could report green for a failing commit after switching branches. It now tests a separate copy.
+- The Mac script could delete ignored files in the project if `GIT_WORK_TREE` was set. It now removes such variables, and checks the folder before it deletes.
+- The `macOS` check could stay on "pending" when the output went through a pipe (found twice, in two forms).
+- A pull request whose target branch changed to `developer` got no run.
+
+Accepted and left as it is:
+
+- A link in the place of `index` inside the `.git` of the script's copy still changes the index of another project. Someone has to put it there by hand.
+- Sleep counts towards the 60 minutes of the Mac script.
+- The Mac tests the branch itself, GitHub tests it merged with the target branch.
+
+**Deviations:** 117 lines of app code, 156 of configuration, about 225 for the Mac script and 114 of tests, instead of about 170 + 80. `typst-kit`, an official Typst crate, was added for the fonts of Typst. The Mac script has no automated tests.
+
+**Decisions of the programmer:** the program file is called `TypstWriter` on every system. The app information names the Apache License 2.0.
+
+**For yannick-replanning:**
+
+- Set a rule on GitHub that blocks a merge into `developer` without green `macOS`, `Windows` and `Linux` checks. Approved by the programmer. Every change to `developer` then needs a pull request.
+- Flutter 3.50 marks its built-in Material library as deprecated, in favour of `material_ui`. `material_3_expressive` already uses that package. Propose it for the tech stack in phase 2.
+- The Windows file properties still name `io.github.yannick013024` as the company. Proposal: `Yannick013024`.
+- The icon is still Flutter's own.
+
+**Not tested:** the app by hand on Windows or Linux, and release builds there.
