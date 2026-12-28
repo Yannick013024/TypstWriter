@@ -118,3 +118,24 @@ fn drawing_does_not_wait_for_compiling() {
     );
     assert!(!compiling.is_finished(), "this text must keep Typst busy");
 }
+
+/// This text crashes Typst 0.15.1 itself, before it uses any memory. A newer
+/// version may give an ordinary error, and then this test needs another text.
+const CRASHES_TYPST: &str = r#"#("a" * 9223372036854775807)"#;
+
+/// R-009: a crash in Typst is shown like an error.
+#[test]
+fn a_crash_in_typst_keeps_the_last_correct_version() {
+    let folder = TestFolder::new();
+    let paper = folder.open_paper();
+    paper.compile("1 #pagebreak() 2".into());
+
+    let result = paper.compile(CRASHES_TYPST.into());
+
+    assert_eq!(
+        result.problems[0].message,
+        "Typst stopped unexpectedly on this text."
+    );
+    assert_eq!(result.pages.len(), 2);
+    assert!(paper.draw(1, 1.0).unwrap().is_some());
+}
