@@ -30,9 +30,13 @@ class TextChange {
 
   late final int start, oldEnd, newEnd;
 
-  /// Where [range] is after this edit.
+  /// Where [range] is after this edit. It grows when the edit is inside it, and
+  /// loses what was deleted. New text at its edges stays outside.
   TextRange move(TextRange range) {
-    final shift = oldEnd <= range.start ? newEnd - oldEnd : 0;
-    return TextRange(start: range.start + shift, end: range.end + shift);
+    final shift = newEnd - oldEnd;
+    return TextRange(
+      start: range.start >= oldEnd ? range.start + shift : range.start,
+      end: range.end >= oldEnd ? range.end + shift : range.end,
+    );
   }
 }
