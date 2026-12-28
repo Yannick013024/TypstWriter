@@ -119,7 +119,25 @@ impl World for PaperWorld {
 
 #[cfg(test)]
 mod tests {
+    use std::any::Any;
+
     use super::*;
+
+    /// R-010: if the computer has another version of a font of Typst, the order
+    /// decides which one is used. Comparing pages does not show a wrong order on
+    /// a computer without such a font.
+    #[test]
+    fn the_fonts_of_the_computer_come_before_those_of_typst() {
+        // Fonts of Typst are in memory (`Font`), the others are paths of files.
+        let from_typst: Vec<bool> = (0..)
+            .map_while(|index| FONTS.source(index))
+            .map(|source| (source as &dyn Any).is::<Font>())
+            .collect();
+
+        let first = from_typst.iter().position(|&typst| typst).unwrap();
+        assert!(first > 0, "no font of the computer was found first");
+        assert_eq!(from_typst.len() - first, fonts::embedded().count());
+    }
 
     /// C6: with the app open past midnight, the next edit shows the new date.
     /// `Time` remembers the date it gave first. An old date stands for the one
