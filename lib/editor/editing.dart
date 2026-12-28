@@ -25,9 +25,9 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   final _steps = <_Step>[];
   int _done = 0;
 
-  /// Runs while the user types without a pause.
+  /// Runs while the user types without a pause. That is one step, as in Word.
   Timer? _typing;
-  bool _sameStep = false;
+  bool _isTyping = false;
 
   @override
   bool get canUndo => _done > 0;
@@ -55,23 +55,25 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     _last = value;
     if (identical(before.codeLines, value.codeLines))
       return; // Only the cursor.
-    if (!_sameStep) {
-      _typing?.cancel();
+    final sameStep =
+        _isTyping &&
+        (_typing?.isActive ?? false) &&
+        before.selection == _steps.last.after.selection;
+    if (!sameStep) {
       _steps.length = _done;
       _steps.add(_Step(before));
       _done++;
     }
     _steps.last.after = value;
+    _typing?.cancel();
+    if (_isTyping) _typing = Timer(const Duration(seconds: 1), () {});
   }
 
-  /// Typing. Everything typed without a pause is one step.
   @override
   void edit(TextEditingValue newValue) {
-    _sameStep = _typing?.isActive ?? false;
+    _isTyping = true;
     super.edit(newValue);
-    _sameStep = false;
-    _typing?.cancel();
-    _typing = Timer(const Duration(seconds: 1), () {});
+    _isTyping = false;
   }
 
   @override
