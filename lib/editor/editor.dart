@@ -37,7 +37,8 @@ class EditorController {
     late final change = TextChange.between(
       before.text,
       after.text,
-      after.starts[_editor.selection.endIndex] + _editor.selection.endOffset,
+      selectionStart: before.offsetOf(_editor.preValue!.selection.start),
+      cursor: after.offsetOf(_editor.selection.end),
     );
     for (final underline in _underlines) {
       underline.follow(before, after, () => change);
@@ -94,6 +95,8 @@ class _Version {
 
   /// Where each line starts in [text].
   final starts = <int>[];
+
+  int offsetOf(re.CodeLinePosition place) => starts[place.index] + place.offset;
 
   late final text = id.asString(re.TextLineBreak.lf);
 }

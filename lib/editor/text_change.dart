@@ -7,8 +7,14 @@ import 'package:flutter/widgets.dart';
 class TextChange {
   /// Finds the edit that turned [before] into [after]. Comparing alone is not
   /// enough: an f typed in front of `fout` could also be the second one of
-  /// `ffout`. The [cursor], which stands behind an edit, tells which it was.
-  TextChange.between(String before, String after, int cursor) {
+  /// `ffout`. So this also uses the start of the selection before the edit, and
+  /// the [cursor] after it, which stands behind the new text.
+  TextChange.between(
+    String before,
+    String after, {
+    required int selectionStart,
+    required int cursor,
+  }) {
     final shortest = min(before.length, after.length);
     var sameAtEnd = after.length - cursor;
     if (!before.endsWith(after.substring(cursor))) {
@@ -20,7 +26,8 @@ class TextChange {
       }
     }
     var same = 0;
-    while (same < shortest - sameAtEnd && before[same] == after[same]) {
+    final longest = min(shortest - sameAtEnd, selectionStart);
+    while (same < longest && before[same] == after[same]) {
       same++;
     }
     start = same;
