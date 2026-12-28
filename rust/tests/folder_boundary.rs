@@ -47,6 +47,18 @@ fn a_link_to_outside_is_refused_without_following_it() {
     assert_eq!(messages(&result), [LINK_REFUSED]);
 }
 
+/// A4: an absolute link works when it starts with the folder of the paper.
+#[test]
+fn an_absolute_link_into_the_own_folder_works() {
+    let folder = TestFolder::new();
+    folder.write("paper/ok.txt", "fine");
+    link_file(folder.path("paper/ok.txt"), folder.path("paper/link.txt"));
+
+    let result = folder.compile(r#"#assert.eq(read("link.txt"), "fine")"#);
+
+    assert_eq!(messages(&result), [] as [&str; 0]);
+}
+
 fn messages(result: &Compiled) -> Vec<&str> {
     result
         .problems
