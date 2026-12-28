@@ -1,3 +1,4 @@
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
 use typst::diag::SourceDiagnostic;
@@ -20,6 +21,8 @@ pub fn page_count(source: String) -> u32 {
 
 /// Graphics cards cannot show an image that is wider or higher than this.
 const MAX_PIXELS: u32 = 8192;
+
+const TYPST_CRASHED: &str = "Typst stopped unexpectedly on this text.";
 
 /// One open paper: a folder and the main file in it.
 pub struct Paper {
@@ -80,12 +83,15 @@ impl Paper {
     pub fn compile(&self, text: String) -> Compiled {
         let mut world = self.world.lock().unwrap();
         world.update(text);
-        let problems = match typst::compile::<PagedDocument>(&*world).output {
-            Ok(document) => {
+        // `catch_unwind` is like `catch` for a crash in Typst itself.
+        let compile = AssertUnwindSafe(|| typst::compile::<PagedDocument>(&*world).output);
+        let problems = match catch_unwind(compile) {
+            Ok(Ok(document)) => {
                 *self.document.lock().unwrap() = Some(Arc::new(document));
                 vec![]
             }
-            Err(errors) => errors.iter().map(Problem::from).collect(),
+            Ok(Err(errors)) => errors.iter().map(Problem::from).collect(),
+            Err(_) => vec![Problem::from(TYPST_CRASHED.to_owned())],
         };
         // Typst remembers the result of every step. In a paper of 187 pages that
         // is 165 MB per edit, so the memory would be full after a few minutes.
