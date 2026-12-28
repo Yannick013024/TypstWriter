@@ -277,6 +277,18 @@ void main() {
       await e.keyboard.type('a');
       expect(e.text, '"a');
     });
+
+    testEditor('holding Backspace is one step', 'een twee', (e) async {
+      await e.place('een twee');
+      for (var i = 0; i < 4; i++) {
+        await e.keyboard.press(LogicalKeyboardKey.backspace);
+      }
+      await e.keyboard.type('x');
+      await e.undo();
+      expect(e.text, 'een ');
+      await e.undo();
+      expect(e.text, 'een twee');
+    });
   });
 
   group('R-005,', () {
