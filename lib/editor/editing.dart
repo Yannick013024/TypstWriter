@@ -352,6 +352,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   /// The start of the word on the left. From the start of a line it goes on in
   /// the line above, as in re_editor.
   re.CodeLinePosition get _wordLeft {
+    // As in JavaScript: let { index, offset } = selection.extent
     var re.CodeLinePosition(:index, :offset) = selection.extent;
     if (offset == 0 && index > 0) offset = codeLines[--index].length;
     return _place(index, wordStart(codeLines[index].text, offset));
