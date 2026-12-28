@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
 
+import 'text_change.dart';
+
 /// The text of one editor.
 class EditorController {
   EditorController({String text = ''}) {
@@ -8,10 +10,13 @@ class EditorController {
       codeLines: re.CodeLines.fromText(text),
       spanBuilder: _drawLine,
     );
+    _before = text;
+    _editor.addListener(_moveUnderlines);
   }
 
   late final re.CodeLineEditingController _editor;
   final _underlines = <TextRange>[];
+  late String _before;
 
   String get text => _editor.text;
 
@@ -22,6 +27,14 @@ class EditorController {
   }
 
   void dispose() => _editor.dispose();
+
+  void _moveUnderlines() {
+    final change = TextChange.between(_before, text);
+    _before = text;
+    for (final (index, range) in _underlines.indexed) {
+      _underlines[index] = change.move(range);
+    }
+  }
 
   /// Gives re_editor one line of text with its underlined parts.
   TextSpan _drawLine({
