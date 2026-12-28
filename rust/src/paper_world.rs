@@ -28,20 +28,20 @@ struct PaperFiles {
 }
 
 impl PaperWorld {
-    pub fn new(folder: PathBuf, main_file: &str) -> Self {
+    pub fn new(folder: PathBuf, main_file: &str) -> Result<Self, String> {
         let main = VirtualPath::new(main_file).expect("a file name");
         let mut fonts = FontStore::new();
         fonts.extend(fonts::embedded());
-        Self {
+        Ok(Self {
             library: LazyHash::new(Library::default()),
             fonts,
             files: FileStore::new(PaperFiles {
-                folder: PaperFolder::open(folder),
+                folder: PaperFolder::open(folder)?,
                 // `intern` gives the same path the same number every time.
                 main: RootedPath::new(VirtualRoot::Project, main).intern(),
                 text: String::new(),
             }),
-        }
+        })
     }
 
     /// Replaces the text of the main file.

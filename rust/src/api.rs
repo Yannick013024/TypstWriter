@@ -47,8 +47,9 @@ pub struct Problem {
 
 impl Paper {
     pub fn open(folder: String, main_file: String) -> Result<Paper, Problem> {
+        let world = PaperWorld::new(folder.into(), &main_file)?;
         Ok(Paper {
-            world: Mutex::new(PaperWorld::new(folder.into(), &main_file)),
+            world: Mutex::new(world),
         })
     }
 
@@ -77,6 +78,16 @@ fn page_sizes(document: &PagedDocument) -> Vec<PageSize> {
             height: size.y.to_pt(),
         })
         .collect()
+}
+
+/// Lets `?` turn a text into a problem.
+impl From<String> for Problem {
+    fn from(message: String) -> Self {
+        Problem {
+            message,
+            hints: vec![],
+        }
+    }
 }
 
 /// Turns an error of Typst into a message for the user.

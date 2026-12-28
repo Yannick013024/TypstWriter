@@ -20,12 +20,14 @@ pub struct PaperFolder {
 }
 
 impl PaperFolder {
-    pub fn open(folder: PathBuf) -> Self {
-        let real = fs::canonicalize(&folder).expect("an existing folder");
-        Self {
+    /// Gives a message for the user if this is not a folder.
+    pub fn open(folder: PathBuf) -> Result<Self, String> {
+        let real = fs::canonicalize(&folder)
+            .map_err(|_| format!("This folder does not exist: {}", folder.display()))?;
+        Ok(Self {
             opened: folder,
             real,
-        }
+        })
     }
 
     /// Reads one file. `path` starts at the folder of the paper.
