@@ -17,7 +17,7 @@ class MacKeyboard {
   String _text = '';
   int _start = 0, _end = 0;
   TextRange _marked = TextRange.empty;
-  int _answersRead = 0;
+  int _answersRead = 0, _textField = 0;
 
   /// Presses keys that each give one ordinary letter.
   Future<void> type(String letters) async {
@@ -26,7 +26,8 @@ class MacKeyboard {
     }
   }
 
-  /// Presses one key. [calls] is what macOS does if no shortcut takes the key.
+  /// Presses and releases one key, and shows the result. [calls] is what macOS
+  /// does if no shortcut takes the key.
   Future<void> press(
     LogicalKeyboardKey? key, [
     List<MacCall> calls = const [],
@@ -34,6 +35,16 @@ class MacKeyboard {
     // Which key makes a letter depends on the layout. The app gets the letter
     // from the text messages, so any key without a shortcut will do.
     key ??= LogicalKeyboardKey.keyE;
+    await pressDown(key, calls);
+    await tester.sendKeyUpEvent(key, platform: 'macos');
+    await tester.pump();
+  }
+
+  /// The line of text with the cursor, as the engine knows it.
+  String get line => _text;
+
+  /// Only the first half of [press].
+  Future<void> pressDown(LogicalKeyboardKey key, List<MacCall> calls) async {
     final taken = await tester.sendKeyDownEvent(key, platform: 'macos');
     if (!taken && _readAnswers()) {
       // Both messages of one key are on their way before the app answers.
@@ -42,8 +53,6 @@ class MacKeyboard {
         await _send(message);
       }
     }
-    await tester.sendKeyUpEvent(key, platform: 'macos');
-    await tester.pump();
   }
 
   /// Takes over what the app answered since the last key, like the engine. An
@@ -51,6 +60,9 @@ class MacKeyboard {
   bool _readAnswers() {
     final log = tester.testTextInput.log;
     for (final call in log.skip(_answersRead)) {
+      if (call.method == 'TextInput.setClient') {
+        _textField = (call.arguments as List<dynamic>).first as int;
+      }
       if (call.method != 'TextInput.setEditingState') continue;
       final state = TextEditingValue.fromJSON(
         call.arguments as Map<String, dynamic>,
@@ -91,9 +103,8 @@ class MacKeyboard {
       _marked.isValid ? _marked : TextRange(start: _start, end: _end);
 
   Future<void> _send(Map<String, Object> delta) {
-    // -1 means "the current text field" in tests.
     final message = MethodCall('TextInputClient.updateEditingStateWithDeltas', [
-      -1,
+      _textField,
       {
         'deltas': [delta],
       },
