@@ -77,6 +77,17 @@ fn a_paper_opened_through_a_link_reads_its_own_files() {
     assert_eq!(messages(&result), [] as [&str; 0]);
 }
 
+/// The official program gives the same message.
+#[test]
+fn a_folder_in_the_place_of_a_file_gives_a_message() {
+    let folder = TestFolder::new();
+    folder.write("paper/sub/ok.txt", "fine");
+
+    let result = folder.compile(r#"#read("sub")"#);
+
+    assert_eq!(messages(&result), ["failed to load file (is a directory)"]);
+}
+
 fn messages(result: &Compiled) -> Vec<&str> {
     result
         .problems
