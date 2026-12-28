@@ -107,6 +107,11 @@ void main() {
     await e.place('een fo');
     await e.keyboard.type('xy');
   }, gives: 'een <foxyut> woord');
+
+  edit('typing behind the word', (e) async {
+    await e.place('een fout');
+    await e.keyboard.type('en');
+  }, gives: 'een <fout>en woord');
 }
 
 /// The editor on a simulated Mac, on every system that runs the tests.
