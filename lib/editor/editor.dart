@@ -10,6 +10,9 @@ class EditorController {
 
   String get text => _editor.text;
 
+  /// Underlines a part of [text].
+  void underline(TextRange range) {}
+
   void dispose() => _editor.dispose();
 }
 

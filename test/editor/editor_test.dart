@@ -73,6 +73,12 @@ void main() {
       expect(e.text, '"")x');
     });
   });
+
+  testEditor('R-005: one word is underlined', 'een fout woord', (e) async {
+    e.controller.underline(const TextRange(start: 4, end: 8));
+    await e.tester.pump();
+    expect(e.drawn, 'een <fout> woord');
+  });
 }
 
 /// The editor on a simulated Mac, on every system that runs the tests.
@@ -107,6 +113,29 @@ class EditorTester {
   final MacKeyboard keyboard;
 
   String get text => controller.text;
+
+  /// The text on the screen, with the underlined parts between < and >.
+  String get drawn {
+    final lines = <String>[];
+    // The class is private, but the lines that it draws are not.
+    final dynamic field = tester.allRenderObjects.firstWhere(
+      (object) => object.runtimeType.toString() == '_CodeFieldRender',
+    );
+    for (final dynamic line in field.displayParagraphs) {
+      final drawn = StringBuffer();
+      final span = line.paragraph.span as TextSpan;
+      span.visitChildren((piece) {
+        final underlined =
+            piece.style?.decoration == TextDecoration.underline &&
+            piece != span;
+        final text = (piece as TextSpan).text ?? '';
+        drawn.write(underlined ? '<$text>' : text);
+        return true;
+      });
+      lines.add('$drawn');
+    }
+    return lines.join('\n');
+  }
 
   /// Puts the cursor behind [before], with the keyboard: to the start of the
   /// text, then to the right. Every letter needs one key press.
