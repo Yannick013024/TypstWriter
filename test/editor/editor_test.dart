@@ -75,6 +75,20 @@ void main() {
     });
   });
 
+  // Recorded on macOS 27.2: such a key first inserts the waiting accent, and
+  // then gives its own command.
+  group('R-004, D9: a key right after a waiting accent,', () {
+    testEditor('" then Enter', 'een', (e) async {
+      await e.place('een');
+      await e.keyboard.press(null, [mark('"')]);
+      await e.keyboard.press(LogicalKeyboardKey.enter, [
+        insert('"'),
+        command('insertNewline:'),
+      ]);
+      expect(e.text, 'een"\n');
+    });
+  });
+
   testEditor('R-005: one word is underlined', 'een fout woord', (e) async {
     e.controller.underline(const TextRange(start: 4, end: 8));
     await e.tester.pump();
