@@ -78,9 +78,14 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   @override
   void edit(TextEditingValue newValue) {
+    final at = composing.start;
     final waiting = isComposing ? composing.textInside(baseLine.text) : '';
     _with(_Keys.typing, () => super.edit(newValue));
-    if (_accent.hasMatch(waiting)) _repeatKey();
+    final stays =
+        !isComposing &&
+        _accent.hasMatch(waiting) &&
+        baseLine.text.startsWith(waiting, at);
+    if (stays) _repeatKey();
   }
 
   @override
@@ -189,7 +194,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   void _repeatKey() {
     final key = _dropped;
-    if (key == null || isComposing) return;
+    if (key == null) return;
     _dropped = null;
     for (final node in focusNode.ancestors) {
       final result = node.onKeyEvent?.call(node, key);
