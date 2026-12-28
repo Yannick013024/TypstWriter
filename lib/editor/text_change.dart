@@ -5,19 +5,25 @@ import 'package:flutter/widgets.dart';
 /// One edit: the text between [start] and [oldEnd] was replaced by the text
 /// that now stands between [start] and [newEnd].
 class TextChange {
-  TextChange.between(String before, String after) {
+  /// Finds the edit that turned [before] into [after]. Comparing alone is not
+  /// enough: an f typed in front of `fout` could also be the second one of
+  /// `ffout`. The [cursor], which stands behind an edit, tells which it was.
+  TextChange.between(String before, String after, int cursor) {
     final shortest = min(before.length, after.length);
+    var sameAtEnd = after.length - cursor;
+    if (!before.endsWith(after.substring(cursor))) {
+      sameAtEnd = 0;
+      while (sameAtEnd < shortest &&
+          before[before.length - 1 - sameAtEnd] ==
+              after[after.length - 1 - sameAtEnd]) {
+        sameAtEnd++;
+      }
+    }
     var same = 0;
-    while (same < shortest && before[same] == after[same]) {
+    while (same < shortest - sameAtEnd && before[same] == after[same]) {
       same++;
     }
     start = same;
-    var sameAtEnd = 0;
-    while (sameAtEnd < shortest - start &&
-        before[before.length - 1 - sameAtEnd] ==
-            after[after.length - 1 - sameAtEnd]) {
-      sameAtEnd++;
-    }
     oldEnd = before.length - sameAtEnd;
     newEnd = after.length - sameAtEnd;
   }

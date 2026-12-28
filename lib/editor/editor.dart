@@ -29,12 +29,20 @@ class EditorController {
   void dispose() => _editor.dispose();
 
   void _moveUnderlines() {
-    final change = TextChange.between(_before, text);
+    final change = TextChange.between(_before, text, _cursor);
     _before = text;
     for (final (index, range) in _underlines.indexed) {
       _underlines[index] = change.move(range);
     }
   }
+
+  int get _cursor =>
+      _lineStart(_editor.selection.endIndex) + _editor.selection.endOffset;
+
+  int _lineStart(int index) => _editor.codeLines
+      .toList()
+      .take(index)
+      .fold(0, (start, line) => start + line.length + 1);
 
   /// Gives re_editor one line of text with its underlined parts.
   TextSpan _drawLine({
@@ -45,10 +53,7 @@ class EditorController {
     required TextStyle style,
   }) {
     final text = codeLine.text;
-    var lineStart = 0;
-    for (final line in _editor.codeLines.toList().take(index)) {
-      lineStart += line.length + 1;
-    }
+    final lineStart = _lineStart(index);
     final pieces = <TextSpan>[];
     var done = 0;
     for (final range in _underlines) {
