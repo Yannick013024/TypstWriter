@@ -80,6 +80,13 @@ void main() {
     expect(e.drawn, 'een <fout> woord');
   });
 
+  testEditor('R-005: two words in one line', 'een fout woord', (e) async {
+    e.controller.underline(const TextRange(start: 9, end: 14));
+    e.controller.underline(const TextRange(start: 0, end: 3));
+    await e.tester.pump();
+    expect(e.drawn, '<een> fout <woord>');
+  });
+
   /// D4: every edit starts with `fout` underlined in `een fout woord`.
   void edit(
     String what,
