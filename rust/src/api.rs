@@ -53,6 +53,11 @@ impl Paper {
         })
     }
 
+    /// The text of the main file: the saved one, or the last one compiled.
+    pub fn text(&self) -> String {
+        String::new()
+    }
+
     /// Compiles this text as the main file.
     pub fn compile(&self, text: String) -> Compiled {
         let mut world = self.world.lock().unwrap();

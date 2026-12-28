@@ -27,3 +27,13 @@ fn a_file_in_the_place_of_the_folder_gives_a_message() {
 
     assert_eq!(problem.message, format!("This is not a folder: {path}"));
 }
+
+#[test]
+fn an_open_paper_gives_the_text_of_its_main_file() {
+    let folder = TestFolder::new();
+    folder.write("main.typ", "één café");
+
+    let paper = Paper::open(folder.path("").display().to_string(), "main.typ".into()).unwrap();
+
+    assert_eq!(paper.text(), "één café");
+}
