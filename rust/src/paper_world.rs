@@ -33,7 +33,9 @@ impl PaperWorld {
         let folder = PaperFolder::open(folder)?;
         let main = VirtualPath::new(main_file).map_err(|error| error.to_string())?;
         let bytes = folder.read(&main).map_err(|error| error.to_string())?;
-        let text = str::from_utf8(&bytes).expect("a text").to_owned();
+        let text = str::from_utf8(&bytes)
+            .map_err(|_| format!("{main_file} is not readable text (UTF-8)"))?
+            .to_owned();
         let mut fonts = FontStore::new();
         fonts.extend(fonts::embedded());
         Ok(Self {
