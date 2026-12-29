@@ -83,6 +83,15 @@ void main() {
     await _pageUntil(tester, (page) => page.count(_isDark) > 0);
     await _close(tester);
   });
+
+  testWidgets('R-004, D17: a quote right after Shift+6 in a formula', (
+    tester,
+  ) async {
+    final keyboard = await _openEmptyPaper(tester);
+    await keyboard.typeOnMac(r'$x^"max" $');
+    await _pageUntil(tester, (page) => page.count(_isDark) > 0);
+    await _close(tester);
+  });
 }
 
 /// The app with an empty page, and the cursor in the editor.
