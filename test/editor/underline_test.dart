@@ -394,4 +394,14 @@ void main() {
       expect(e.drawn, '<een>Z<fout>');
     });
   });
+  testEditor('typing é over an underlined é, then undo', 'x é y', (e) async {
+    e.underlineWord('é');
+    await e.place('x ');
+    await e.select('é');
+    await e.keyboard.press(null, [mark("'")]);
+    await e.keyboard.press(null, [insert('é')]);
+    expect(e.drawn, 'x é y');
+    await e.undo();
+    expect(e.drawn, 'x <é> y');
+  });
 }
