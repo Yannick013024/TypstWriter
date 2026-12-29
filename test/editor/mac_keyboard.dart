@@ -43,7 +43,10 @@ class MacKeyboard {
   }
 
   /// The line of text with the cursor, as the engine knows it.
-  String get line => _text;
+  String get line {
+    _readAnswers();
+    return _text;
+  }
 
   /// Only the first half of [press].
   Future<void> pressDown(LogicalKeyboardKey key, List<MacCall> calls) async {
