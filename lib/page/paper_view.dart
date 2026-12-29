@@ -12,48 +12,37 @@ class PaperView extends StatelessWidget {
 
   final LivePaper paper;
 
-  /// In points, like all sizes in Typst: 72 points are 1 inch.
-  static const _a4Width = 595.28, _margin = 16.0;
-
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, space) => ListenableBuilder(
       listenable: paper,
       builder: (context, _) {
-        final pixelsPerUnit = MediaQuery.devicePixelRatioOf(context);
-        // Whole pixels, because half a pixel makes the letters less sharp.
-        double whole(double size) =>
-            (size * pixelsPerUnit).round() / pixelsPerUnit;
-        // An A4 page with its margins fills the width. Smaller pages have the
-        // same scale, and wider pages are made to fit.
-        final a4Scale = space.maxWidth / (_a4Width + 2 * _margin);
-        final margin = whole(_margin * a4Scale);
-        double scale(PageSize page) => a4Scale * min(1, _a4Width / page.width);
         final pages = paper.pages;
+        final sizes = _Sizes(
+          space.maxWidth,
+          MediaQuery.devicePixelRatioOf(context),
+        );
         // Makes only the pages that are visible, or almost.
         return ListView.builder(
-          padding: EdgeInsets.only(bottom: margin),
+          padding: EdgeInsets.only(bottom: sizes.margin),
           itemCount: pages.length,
           itemExtentBuilder: (i, _) => i < pages.length
-              ? margin + whole(pages[i].height * scale(pages[i]))
+              ? sizes.margin + sizes.of(pages[i]).height
               : null,
           itemBuilder: (_, i) => Padding(
             padding: EdgeInsets.only(
-              top: margin,
-              left: whole(
-                (space.maxWidth - pages[i].width * scale(pages[i])) / 2,
-              ),
+              top: sizes.margin,
+              left: sizes.whole((sizes.width - sizes.of(pages[i]).width) / 2),
             ),
             child: Align(
               alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: whole(pages[i].width * scale(pages[i])),
-                height: double.infinity,
+              child: SizedBox.fromSize(
+                size: sizes.of(pages[i]),
                 child: _PageView(
                   paper: paper,
                   version: paper.version,
                   page: i,
-                  pixelsPerPoint: scale(pages[i]) * pixelsPerUnit,
+                  pixelsPerPoint: sizes.scale(pages[i]) * sizes.pixels,
                 ),
               ),
             ),
@@ -62,6 +51,32 @@ class PaperView extends StatelessWidget {
       },
     ),
   );
+}
+
+/// How large the pages are in a view of this width.
+class _Sizes {
+  _Sizes(this.width, this.pixels);
+
+  final double width;
+
+  /// The pixels of the screen per unit of Flutter: 2 on a Mac, often 1 elsewhere.
+  final double pixels;
+
+  /// In points, as in Typst: 72 points are 1 inch.
+  static const _a4Width = 595.28, _margin = 16.0;
+
+  /// Units of Flutter per point. An A4 page with its margins fills the view.
+  late final _a4Scale = width / (_a4Width + 2 * _margin);
+  late final margin = whole(_margin * _a4Scale);
+
+  /// Smaller pages have the scale of A4, and wider pages are made to fit.
+  double scale(PageSize page) => _a4Scale * min(1, _a4Width / page.width);
+
+  Size of(PageSize page) =>
+      Size(whole(page.width * scale(page)), whole(page.height * scale(page)));
+
+  /// Whole pixels, because letters are less sharp between two pixels.
+  double whole(double size) => (size * pixels).round() / pixels;
 }
 
 /// One page. Lives as long as the page is visible, or almost.
