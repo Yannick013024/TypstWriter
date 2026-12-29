@@ -197,3 +197,136 @@ Accepted and left as it is:
 - The icon is still Flutter's own.
 
 **Not tested:** the app by hand on Windows or Linux, and release builds there.
+
+### Feature 2: Code editor
+
+Merged on 2026-12-29 as `045201a`, after 4 rounds with two independent reviewers. The programmer tried the demo and approved the code after the reading guide.
+
+**Tests on the spec branch, on the Mac:** `cargo test` 65 passed, `flutter analyze` no issues, `flutter test` 301 passed, integration tests 3 passed. GitHub: `1c5588c` green on Windows and Linux (draft pull request #6, never merged).
+
+**R-003, typing speed (task 2.4):** 95% of 1,000 letters within 17.7 ms on the merged code, median 10.8, slowest 34.0. An earlier run on the same app code gave 18.8 ms, which the programmer accepted as the official result. The Mac was in use both times, which differs from the plan. With a locked screen the test gives more than 200 ms, because macOS then draws less often: such a run does not count. GitHub, only for information: Windows 23.9 ms, Linux 52.1 ms (between 47 and 74 ms in earlier runs).
+
+**R-004, accents (task 2.5):** the programmer typed them on a real keyboard with both layouts on `321b581`: they work.
+
+**TDD:** 76 test commits, of which 55 failed first and 21 passed at once. Some of the 55 also hold tests that passed at once; those are in the table too. Three more test commits are upkeep: `bc53b0f`, `2919330` and `bc397ab`.
+
+| Requirement | Test | Why it passed at once | How it was checked | Commit |
+|---|---|---|---|---|
+| R-004 | D1 (7 accents), D2, D3 (3 cases) | Automatic closing was already off | Closing on: all fail except `´` and `¨`. Waiting accent forgotten: all of D1 and D3 fail | `04c3b83` |
+| R-005 | D4: Enter in front of and inside the word, Backspace joins lines, accents at the edges and inside, deleting the word | The general rule covers them | Line break not counted, edges included, never moves, deletions not shifted: each test failed on at least one | `9eb9040` |
+| R-005 | Undo and redo of a partly deleted word, undo to before the underline | Each text remembered its underlines | No memory: the first fails. Underline gone when the text gets shorter: both fail | `432b8ee` |
+| R-004, R-005 | D5, D6 Backspace, D7 (2 cases) | Offsets are in UTF-16 units, and `re_editor` deletes whole letters | Never moves, Backspace removes one unit, line break not counted | `dc9aa0c` |
+| R-005 | The underline is on the screen (pixels) | Other tests already proved the drawing | Underline style removed | `1974f4b` |
+| R-005 | Emoji in an earlier line | Same as D5 | Counting letters instead of units: only this test fails | `cf2f406` |
+| R-003 | Same command, same paper | Fixed starting number | Random start | `d92e252` |
+| R-003 | 1,000 letters | The editor was fast enough | Letter not drawn: fails. 45 ms extra per letter: fails with 51.6 ms | `f68f583` |
+| – | Only `lib/editor` uses the editor package | Guards against a later mistake | Import added to `main.dart` | `0b62ddd` |
+| D8 | Every other edit is one step; typing drops redo; redo puts the cursor behind the change | Came with the step list | 4 planted mistakes, all caught | `fb84e99` |
+| D8 | A pause of 0.9 seconds does not split a step | Came with the step list | Pause of 0.5 seconds: caught | `dde2582` |
+| D9 | 7 accents with Backspace and Enter; 10 other keys | The solution works for every key | Only quotes count, only Enter repeats: both caught | `d3dceae` |
+| D10 | Across lines, past emoji, double click | Same rule; double click is `re_editor`'s own | 3 planted mistakes, all caught | `e831a4e` |
+| D10 | Ctrl+Backspace and Ctrl+Delete | Already bound to words | Binding removed: caught | in `34ccb34` |
+| D12 | `()`, `""`, `( )`, `(a)`, `" "`, `(` + line break | `re_editor` already did this | 5 planted mistakes, all caught | in `14b0db3` |
+| R-005, D9, D10, D12 | Edges of lines, selections, overlapping underlines, Home/End, drag and Shift+click | Behaviour existed or came with `f2dc828` | 14 planted mistakes, all caught | `1eaf602` |
+| R-005, D8 | Random keys | Written after the fix | 8 of the first 21 planted mistakes made it fail | `4a425cc` |
+| R-005, D8 | Order of undo; swapping equal lines | Two planted mistakes were missed at first | Both are now caught | `1d91d86` |
+| D14 | Ctrl on Windows and Linux | Same code as Option on the Mac | Planted mistake caught | in `1b2c17c` |
+| D15 | No jump if the change is visible | There was no scrolling yet | Planted mistake caught | in `71a7010` |
+| R-004, D14 | Other commands next to an emoji; double click on apostrophes | The general fix and Flutter already covered them | Emoji: planted mistakes caught; up/down one place off is repaired by the general fix, and caught once that repair is off. Double click: **no planted mistake**, it is Flutter's code | `761dc3c` |
+| R-005 | Undo moves an underline in a line without a change | Written after the fix, to check the repainting | Planted mistakes caught | in `c0b37a9` |
+| R-005, D13 | Every command; later underline after a moved line; Cmd+X on the last line; typing between swapped letters; random test with Ctrl+T; restored D13 case | Behaviour existed or came with `c0b37a9` | Planted mistakes caught. The restored D13 case: **no planted mistake** | `d8138ea` |
+| R-005 | Two swapped lines stay one underline; pasting over the same word; underline added between undo and redo | Three planted mistakes were missed at first | All three are now caught | `870ad3f` |
+| R-005 | Two different underlines that touch stay two | They were never joined; it guards the new joining | **No planted mistake** | in `b909c24` |
+| R-005 | Random test: split and lost underlines | Written after the fix | 32 of 40 runs fail on the code before the fix | `55781a9` |
+| R-005 | Equal lines: the model also deletes lines | The fix already covered it | Planted mistakes in the same code were caught | `f40d59e` |
+| R-005, D8 | `é` typed over an underlined `é`, then undo | The fix already covered it | One planted mistake was missed at first, now caught | `7a81399` |
+| R-005 | Undo one of two steps, move an equal line, redo | The code was right, the test was missing | `_steps.last` instead of `_steps[_done - 1]`: only this test fails | `245f6e3` |
+
+**Review findings:**
+
+- Round 1: 8 blocking. Cutting a line could split an emoji, the underline could disappear or move to another word (Tab, cutting a line, undo), a click was ignored while an accent waited, moving the cursor could lose redo, missing tests, and a waiting accent on Linux. The cause of most of them was that the editor compared two texts and guessed the change. Now every command reports what it changed.
+- Round 2: 3 blocking, about underlines and Ctrl+T, one of them a missing test. The limit of D13 went to the programmer, who accepted it until phase 3.
+- Round 3: 3 blocking, rare faults of the underline. The programmer chose to fix all three.
+- Round 4: 1 blocking, a missing test. Added and checked.
+- In all rounds together, the reviewers' own random tests found no fault in the text itself after round 1.
+
+**Deviations:** 866 lines of app code, 474 of test tools and 2,032 of tests, instead of about 90 + 110 + 200. `re_editor` lost keys while an accent waited, could split letters and had other rules for undo, and D8 to D16 were added later. More files than the plan named. Several failing tests were sometimes committed before one shared fix.
+
+**Decisions of the programmer:** D8 to D16. Enter copies the indent, Tab gives spaces up to the next multiple of 2, Cmd+C and Cmd+X without a selection take the whole line, Option+Up and Option+Down move a line. Undo takes three steps for a line, Enter and another line. Swapping two equal lines belongs to the undo step before it. The underline is a straight red line until phase 3.
+
+**For yannick-replanning:** the programmer wants searching in the text (Cmd+F) as a wish. It is not in the roadmap.
+
+**Not tested:** a real Windows or Linux computer, and holding a key on a Mac to choose an accent.
+
+### Feature 3: Typst part in Rust
+
+Merged on 2026-12-29 as `e7bbf4c`, after 3 rounds of independent review and two short checks. The programmer approved the code after the reading guide.
+
+**Tests on the spec branch, on the Mac:** `cargo test` 65 passed, `flutter analyze` no issues, `flutter test` 4 passed, integration test 1 passed. GitHub: `194a0a3` green on Windows and Linux (draft pull request #5, never merged).
+
+**R-010, identical pages:** the same pixels as the official program at 96 and 220 pixels per inch, on all three systems. On Windows this needs optimised packages in the tests, because an unoptimised build rounds differently when it resizes photos. The app is always optimised.
+
+**TDD:** 49 test commits, of which 37 failed first and 12 passed at once. The table has every test that passed at once, and two that failed first only on Windows.
+
+| Requirement | Test | Why it passed at once | How it was checked | Commit |
+|---|---|---|---|---|
+| R-013 | `a_missing_main_file_gives_a_message` | The main file is read through the existing guard | Planted: main file read without the guard | `0b0e04b` |
+| R-013 | `a_main_file_that_is_a_link_to_outside_is_refused` | Same | Same planted mistake | `0b0e04b` |
+| R-013 | `a_main_file_outside_the_folder_is_refused` | Same | Same planted mistake | `0b0e04b` |
+| R-013 | `no_function_reads_a_path_to_outside` | Typst itself refuses `..` | Planted: the folder above the paper used as its folder | `ffd639d` |
+| R-013 | `no_function_follows_a_link_to_a_folder_outside` | The guard already existed | Planted: no guard | `ffd639d` |
+| R-013 | `a_link_that_leaves_the_folder_in_another_way_is_refused` | The guard already existed | Planted: no guard | `ffd639d` |
+| R-013 | `an_svg_cannot_load_an_image_from_outside` | The guard already existed | Planted: no guard | `ffd639d` |
+| R-013 | `unusual_names_and_links_in_the_own_folder_work` | The guard already allowed them | Planted: every link refused | `ffd639d` |
+| R-013 | `windows_paths_are_refused` | Typst refuses these paths or finds no file | Planted, on the Mac only: a missing file read as an empty one | `ffd639d` |
+| R-013 | `a_link_to_a_server_is_refused` (Windows only) | The guard already existed | **No mistake planted.** Green in its first run on Windows | `ffd639d` |
+| R-010 | `a_missing_font_gives_the_same_fallback` | The same code already drew the other test papers | Planted: without the fonts of Typst | `f81da87` |
+| R-010 | `a_transparent_page_has_the_same_colour` | Same | Planted: colours as in a PNG, not multiplied by their transparency | `f81da87` |
+| R-010 | `pages_of_different_sizes_are_the_same` | Same | Planted: every page drawn as page 1 | `f81da87` |
+| R-010 | `a_page_of_exactly_the_maximum_size_is_drawn` | The limit was already right | Planted: 8,192 pixels refused. After it was extended: rounded up, and rounded down | `f81da87`, extended in `74d2de5` |
+| R-013 | `an_svg_does_not_show_a_file_from_outside` | The guard and the official crates already refuse it | Planted: no guard | `046068f` |
+| R-013 | `an_xml_entity_does_not_read_a_file` | The official crates do not read it | Planted: a reader that fills in the entity | `046068f` |
+| R-006, R-009 | `a_photo_added_later_appears_after_the_next_edit` | Follows from compiling again after every edit | Planted: files remembered from the first time; errors not reported | `9a83169` |
+| R-006, R-009 | `an_error_at_the_start_gives_a_message` | Follows from keeping the last correct version | Planted: errors not reported | `9a83169` |
+| R-006, R-009 | `an_empty_paper_is_one_blank_page` | Follows from compiling again after every edit | Planted: no result for an empty text | `9a83169` |
+| R-006, R-009 | `drawing_does_not_wait_for_compiling` | Drawing already used its own reference to the last version | Planted: drawing waits for compiling | `9a83169` |
+| R-006 | `the_internal_file_number_stays_the_same` | The number is made once, when the paper is opened | Planted: a new number per edit (105 instead of 5) | `1f08c50` |
+| R-009 | `the_next_edit_works_after_a_crash_in_typst` | The crash is caught before the lock is released | Planted: the crash inside the lock, so every later edit fails | `114f276` |
+| R-010 | `the_fonts_of_the_computer_come_before_those_of_typst` | The order was already right | Planted: order swapped. Comparing pages did not notice this on the Mac | `660a652` |
+| R-010 | `the_date_in_another_time_zone_is_the_same` | The time zone was already passed on | Planted: time zone ignored | `74d2de5` |
+| R-013 | `an_absolute_link_in_a_subfolder_works` | Already worked | Planted: the link starts at its own folder | `74d2de5` |
+| R-013 | `a_link_to_a_link_to_a_link_works` | Guards the maximum of 40 links that already existed | Planted: a maximum of 10 | `74d2de5` |
+| R-009 | `every_mistake_gives_a_message` | All errors were already reported | Planted: only the first error | `74d2de5` |
+| R-013 | `a_link_with_slashes_to_outside_is_refused_on_windows` (Windows only) | The guard already split a target at `/` | **No mistake planted.** Its first run on Windows was red only through an error in the test: the folder `sub` did not exist | `262e25e`, corrected in `bc66b24` |
+| R-009 | `endless_papers_do_not_block_another_paper` | Every call already had its own pool of threads | Planted: one shared pool, the test fails after 30 seconds | `cf1141c` |
+| R-009 | `compiling_the_same_paper_twice_at_once_finishes` | Same | Planted: one shared pool, the test fails after 30 seconds | `cf1141c` |
+| R-009 | `a_crash_in_the_parallel_work_of_typst_is_shown_too` | The crash was already caught | Planted: the crash not caught | `cf1141c` |
+| R-009 | `an_old_deeply_nested_version_is_cleared_on_the_large_stack` | The fix existed since `46cd1f7`. This is a version of an earlier test without waiting | Planted: the document cleared on the small stack | `6ff28f5`, renamed in `194a0a3` |
+| R-013 | `a_link_with_a_drive_after_a_folder_is_refused` (Windows only) | **Did not pass at once:** failed first, only visible on Windows | Red in GitHub run 52418540258, green in 52418556107. No mistake planted | `8ae9c8b` |
+| R-013 | `an_absolute_link_with_the_real_name_of_the_folder_works` | Passed at once on the Mac. **Failed first on Windows**, where the real folder has another notation | Red in GitHub run 52424171766, green in 52424181767. Also planted on the Mac: the real name not accepted | `2082a10` |
+
+- Closing a paper when the system cannot make another thread (`8cfc234`) has no test in the suite, because that needs thousands of threads. It was seen failing before the fix and working after it, in a separate copy.
+
+**Review findings:**
+
+- Round 1: 6 blocking. A link without read permission led outside the folder, links in a circle hung the app, a folder with a relative name could give the wrong file, deep nesting ended the app, three behaviours had no test, and 5 pixels differed on Windows.
+- While solving the last one, the builder found another way out of the folder, only on Windows (a link such as `sub\D:x`). Proven on GitHub and closed.
+- Round 2: 2 blocking. Closing a paper with very deep text ended the app, and a missing test.
+- Round 3: none. The short checks after it found one test that had become weaker. The old test was put back.
+
+**Deviations:** 387 lines of app code, 158 of test helpers and 1,080 of tests, instead of about 170 + 50 + 250. `rayon` 1.12.0 was added, with approval: Typst already uses this version, and the app needs it to give deep nesting enough memory.
+
+**Decisions of the programmer:**
+
+- Accepted: more than 65,535 file names in one paper (B9), hard links, a file that is swapped at the moment of reading, and text far deeper than the official program can handle.
+- Warnings of Typst come in phase 3. A new font needs a restart of the app. A paper that never finishes keeps running until the app closes. "File not found" shows the full path. On Windows, a link written with `/` works in the app and not in the official program.
+- No test that compares the versions in `Cargo.lock` with those of Typst: the tests for identical pages show a difference.
+
+**Known:**
+
+- `quick-xml` 0.38.3 has two reported problems that can make it slow or use much memory. The official program has the same version.
+- `draw_can_be_the_last_one_that_uses_a_deeply_nested_version` waits 20 ms and could fail on a very slow computer without a fault in the app. If that happens: let the test check the width of the image and try again.
+
+**For yannick-replanning:** a run on Windows takes about 26 minutes, mostly for building Typst. Proposal: let GitHub keep the built packages between runs.
+
+**Not tested:** memory while scrolling through many photos, and very wide pages. Both belong to feature 4.
