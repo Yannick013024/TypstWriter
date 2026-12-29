@@ -168,6 +168,21 @@ fn a_paper_opened_through_a_link_reads_its_own_files() {
     assert_eq!(messages(&result), [] as [&str; 0]);
 }
 
+/// A5: an absolute link may also use the real name of the folder.
+#[test]
+fn an_absolute_link_with_the_real_name_of_the_folder_works() {
+    let folder = TestFolder::new();
+    folder.write("real/main.typ", "");
+    folder.write("real/ok.txt", "fine");
+    link_dir("real", folder.path("paper"));
+    let real = fs::canonicalize(folder.path("real/ok.txt")).unwrap();
+    link_file(real, folder.path("real/link.txt"));
+
+    let result = folder.compile(r#"#assert.eq(read("link.txt"), "fine")"#);
+
+    assert_eq!(messages(&result), [] as [&str; 0]);
+}
+
 /// The official program gives the same message.
 #[test]
 fn a_folder_in_the_place_of_a_file_gives_a_message() {
