@@ -765,6 +765,11 @@ void main() {
     await e.keyboard.type('xy');
   }, gives: 'een <foxyut> woord');
 
+  edit('typing the last letter of the word again', (e) async {
+    await e.place('een fout');
+    await e.keyboard.type('t');
+  }, gives: 'een <fout>t woord');
+
   edit('typing behind the word', (e) async {
     await e.place('een fout');
     await e.keyboard.type('en');
@@ -943,11 +948,12 @@ void main() {
       expect(e.text, 'a');
     });
 
-    testEditor('typing right after pasting', '', (e) async {
+    testEditor('typing, pasting, typing', '', (e) async {
+      await e.keyboard.type('a');
       await e.paste('een');
       await e.keyboard.type('x');
       await e.undo();
-      expect(e.text, 'een');
+      expect(e.text, 'aeen');
     });
 
     testEditor('undo, click, undo', '', (e) async {
