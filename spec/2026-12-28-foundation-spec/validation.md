@@ -129,20 +129,20 @@ Other input:
 
 ## Security
 
-- [ ] Permissions: a paper reads only its own folder, and this is enforced in the Rust part, not in the window
-- [ ] Input from outside is checked: a folder that does not exist and a file that is not text give a message
-- [ ] No secrets in code, logs or git
-- [ ] The test run has read-only rights, and every action from others is pinned to an exact version
-- [ ] Personal data: the app stores and sends nothing, and shows no text from the paper in a log
+- [x] Permissions: a paper reads only its own folder, and this is enforced in the Rust part, not in the window
+- [x] Input from outside is checked: a folder that does not exist and a file that is not text give a message
+- [x] No secrets in code, logs or git
+- [x] The test run has read-only rights, and every action from others is pinned to an exact version
+- [x] Personal data: the app stores and sends nothing, and shows no text from the paper in a log
 
 ## Ready to merge when
 
-- [ ] Every MUST and MUST NOT has a passing test
-- [ ] Every SHOULD and SHOULD NOT is met, or the deviation is explained
-- [ ] The full test suite passes
+- [x] Every MUST and MUST NOT has a passing test
+- [x] Every SHOULD and SHOULD NOT is met, or the deviation is explained
+- [x] The full test suite passes
 - [ ] The automated test run on the pull request is green
-- [ ] The review has no blocking findings
-- [ ] The programmer reviewed each feature before it was merged into the spec branch
+- [x] The review has no blocking findings
+- [x] The programmer reviewed each feature before it was merged into the spec branch
 - [ ] The programmer did the manual checks
 
 ## Results
@@ -332,3 +332,74 @@ Merged on 2026-12-29 as `e7bbf4c`, after 3 rounds of independent review and two 
 **For yannick-replanning:** a run on Windows takes about 26 minutes, mostly for building Typst. Proposal: let GitHub keep the built packages between runs.
 
 **Not tested:** memory while scrolling through many photos, and very wide pages. Both belong to feature 4.
+
+### Feature 4: Live page in the app
+
+Merged on 2026-12-29 as `2db95d1`, after 3 rounds with two independent reviewers. The programmer tried the app and approved the code after the reading guide.
+
+**Tests on the spec branch, on the Mac:** `cargo test` 65 passed, `flutter analyze` no issues, `flutter test` 535 passed, integration tests 10 passed. The speed limits held again in that run: 17.6, 175 and 175 ms. GitHub: `5fea0de` green on Windows and Linux (draft pull request #7, never merged).
+
+**R-003, R-007 and R-008, speed (task 4.5):** measured on `5fea0de` in the 200-page paper with photos (205 pages), in a debug build with an unlocked screen. The Mac was used briefly at two moments.
+
+| Requirement | Limit | 95% within | Median | Slowest | Afternoon run on `e6ec707`, nobody at the Mac |
+|---|---|---|---|---|---|
+| R-003, a letter in the editor | 50 ms | 18.0 ms | 11.0 | 39.9 | 17.6 ms |
+| R-007, a single edit in the page | 300 ms | 179 ms | 153 | 183 | 181 ms |
+| R-008, 1 minute of typing | 500 ms | 208 ms | 146 | 252 | 213 ms |
+
+- Release builds are not measured: Flutter leaves out the names of keys there, so the simulated keyboard does not work.
+- GitHub, only for information, 95% within: Windows 418 to 863 ms for R-007 and 938 to 1,301 ms for R-008, Linux 586 to 734 ms and 854 to 1,099 ms.
+- Memory of the release app in this paper: about 0.5 GB after opening, at most 1.4 GB during typing and 1.5 GB while scrolling.
+
+**Stop task 4.6:** the programmer typed in the 200-page paper: it works very well. They found one fault: Shift+6 gave a look-alike of `^` that Typst does not know. That led to D17 and D18, and to most of the review findings below.
+
+**R-004 on a real keyboard,** U.S. International – PC, by the programmer on `5fea0de`: `x^"max"`, undo and redo after a pause, pasting right after Shift+6, and typing on after dragging the line are right. A temporary program with real key events gave 18 of 18 right for keys that give text, with the number pad and up to three accents in a row. Its Cmd and Ctrl keys did not arrive, so undo is checked by hand and in the simulation.
+
+**TDD:** 49 test commits, of which 39 have a test that failed first. The exceptions:
+
+| Requirement | Test | Why it passed at once | How it was checked | Commit |
+|---|---|---|---|---|
+| R-006, B6 | From page 3 of 3 to one page | Flutter's list corrects its place itself | Planted: the view never gets fewer pages | `32f56af` |
+| R-006, R-009 | A page goes out of sight during its drawing | The code was already right | Planted: image not cleaned up | `37673ac` |
+| R-006, R-009, B6 | Random series of events | Written after the code | 4 planted mistakes, all caught | `7bd3ee1` |
+| R-006 | No signal if the text stays the same | There was no signal yet | A signal every time: fails | in `6f4ac5f` |
+| R-009 | Results are forgotten after much work on wrong edits | The old code always forgot | Never forget: fails | in `9e2c0c4` |
+| R-006, R-009 | Closing just after an error; several `.typ` files | The code was right, a planted mistake showed the missing test | Timer not cancelled, names not sorted: both fail | `a77c513` |
+| R-007, R-008 | The two speed measurements | They measure existing code | 250 ms of extra waiting: R-007 fails. A page that is not drawn again: stops the test | `4a3e2b8` |
+| R-004, R-005, D17, D18 | Selection, undo, underlines, random series | The general rule covers them | 10 planted mistakes, all caught | `0de06e6` |
+| R-004, D17 | A quote after Shift+6, end to end | Solved by the commit before it | The unit test failed first in `7ca70b2` | `380b946` |
+| R-006 | Folder from the terminal, unreadable main file | Missing tests, found in the review | Both planted mistakes fail | `352f842` |
+| C7 | Message in sight if a page in front becomes shorter | The code was already right | Not redrawn: fails | `544dc36` |
+| R-009, R-010 | Second error; pixel density | Missing tests, found in the review | Both planted mistakes fail | in `e98dfbd` |
+| R-004, D17 | Stricter simulated keyboard | Closes a gap in the tests | 9 planted mistakes, all caught | `5fea0de` |
+
+- The red run of the first end-to-end tests (`f776174`) proves little: the tests had two mistakes of their own, solved in `703bffe`.
+- On GitHub, one end-to-end test failed because it counted pixels and depended on the screen. It now draws at a fixed size, with higher limits (`3a652a2`).
+
+**Review findings:**
+
+- Round 1: 5 blocking. Dragging the line took the keyboard away from the editor, the message about a page that is too large could be out of sight, a double row of pixels at 1 in 12,000 widths, and two missing tests. The programmer found a sixth on their keyboard: the second of two waiting accents was lost.
+- Round 2: 2 blocking, both caused by the solution for that sixth one. A digit of the number pad was lost after `^`, and undo after a pause gave the look-alike back.
+- Round 3: none.
+- In all rounds the pages were the same as those of the official program, pixel for pixel, in hundreds of comparisons after random edits.
+
+**Accepted or left as it is:**
+
+- After about 20 to 40 wrong edits in a row in the 200-page paper, the first correct page takes about 1 second. Remembering more took over 4 GB.
+- Text that comes without a key right after a waiting `^`, such as a symbol from the list of macOS or dictation, can leave the look-alike. Very unlikely, and not important to the programmer.
+- A page with a negative size gives layout errors in a debug build.
+
+**Deviations:** 829 lines of app code added and 114 removed, 160 of test tools and 2,495 of tests, instead of about 240 + 80 + 200. The reasons are cleaning up images, sharp letters on every screen, keeping the place in the paper, and D17 and D18, which were not in the plan. `lib/editor/`, `rust/src/api.rs` and `macos/Runner/` changed too, with approval.
+
+**Decisions of the programmer:** the rows of 2026-12-29 under Decisions in `requirements.md`, D17 and D18. Kept: each side takes at least 20% of the window, a page becomes sharp 0.2 seconds after resizing, and later errors in a series appear at once.
+
+**For yannick-replanning:**
+
+- Phase 2: recognise files that end in `.TYP`, and decide what saving does with Windows line endings and a byte order mark.
+- Phase 3: closing `$`, `(` and `"` automatically (W-024), and copying the text of an error message.
+- Phase 11: a window of 0 x 0, which Windows may give when minimised, fails an assertion of `re_editor` in a debug build. About 8 lines solve it. Check AltGr too: `re_editor` has shortcuts on Ctrl+Alt+C and Ctrl+Alt+R.
+- Speed on an ordinary Windows laptop: GitHub's computers are above the limits of the mission (500 ms and 1 second) in most runs, in a debug build. Measure a release build on a real laptop early.
+- A requirement and a list for keyboard layouts, see `spec/notes/help-with-typst-code.md`.
+- As a wish: the page scrolls along with the cursor in the editor. Zoom buttons are not needed yet.
+
+**Not tested:** a real Windows or Linux computer by hand, a real small screen, and dictation.
