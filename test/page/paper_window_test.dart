@@ -1,3 +1,5 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/editor/editor.dart';
@@ -75,6 +77,71 @@ void main() {
     expect(width(), lessThan(1900));
   });
 
+  group('the keyboard stays with the editor after', () {
+    Future<void> click(WindowTester window, Finder place) async {
+      await window.tester.tapAt(window.tester.getCenter(place));
+      await window.tester.pump(const Duration(seconds: 1));
+    }
+
+    <String, Future<void> Function(WindowTester)>{
+      'dragging the line': (window) async {
+        final editor = window.tester.getRect(find.byType(EditorView));
+        final line = editor.centerRight + const Offset(3, 0);
+        await window.tester.dragFrom(line, const Offset(-100, 0));
+        await window.tester.pump();
+        final after = window.tester.getRect(find.byType(EditorView));
+        expect(after.width, closeTo(editor.width - 100, 1));
+      },
+      'a click on the page': (window) => click(window, find.byType(RawImage)),
+      'a click next to the page': (window) async {
+        final view = window.tester.getTopRight(find.byType(PaperView));
+        await window.tester.tapAt(view + const Offset(-2, 2));
+      },
+      'a click on the notice': (window) => click(window, find.text(notice)),
+      'a click on the error': (window) => click(window, find.text('an error')),
+      'scrolling in the page': (window) async {
+        final page = window.tester.getCenter(find.byType(PaperView));
+        await window.tester.dragFrom(page, const Offset(0, -100));
+        final wheel = TestPointer(1, PointerDeviceKind.mouse)..hover(page);
+        await window.tester.sendEventToBinding(
+          wheel.scroll(const Offset(0, 100)),
+        );
+        await window.tester.pump();
+      },
+    }.forEach((name, use) {
+      testWindow(name, (window) async {
+        await window.answer(pages: 3);
+        await window.type('a b');
+        await window.answer(errors: ['an error']);
+        await window.wait(milliseconds: 1000);
+
+        await use(window);
+        await window.type('c');
+        expect(window.text, 'a bcstart');
+
+        // The accent waits on, and the next letter still belongs to it.
+        await window.keyboard.typeOnMac("'");
+        await use(window);
+        await window.keyboard.typeOnMac('e');
+        expect(window.text, 'a bcéstart');
+        await window.keyboard.typeOnMac('^"');
+        await use(window);
+        await window.keyboard.typeOnMac('m');
+        expect(window.text, 'a bcé^"mstart');
+
+        await use(window);
+        await window.press(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
+        expect(window.text, isNot(contains('m')));
+
+        // What is selected stays selected.
+        await window.press(LogicalKeyboardKey.keyA, LogicalKeyboardKey.meta);
+        await use(window);
+        await window.type('x');
+        expect(window.text, 'x');
+      });
+    });
+  });
+
   testWindow('R-009: an error appears after 1 second, below the page', (
     window,
   ) async {
@@ -108,6 +175,14 @@ void main() {
     await window.answer(pages: 1);
     expect(find.text('last'), findsNothing);
     expect(window.tester.getRect(find.byType(PaperView)).bottom, 600);
+
+    // The next error has a second of its own.
+    await window.type('a');
+    await window.answer(errors: ['next']);
+    await window.wait(milliseconds: 900);
+    expect(find.text('next'), findsNothing);
+    await window.wait(milliseconds: 100);
+    expect(find.text('next'), findsOneWidget);
   });
 
   testWindow('R-009: an error that is solved within 1 second stays away', (
@@ -236,6 +311,16 @@ class WindowTester {
       _clicked = true;
     }
     await keyboard.type(letters);
+  }
+
+  String get text =>
+      tester.widget<EditorView>(find.byType(EditorView)).controller.text;
+
+  Future<void> press(LogicalKeyboardKey key, LogicalKeyboardKey held) async {
+    await tester.sendKeyDownEvent(held, platform: 'macos');
+    await tester.sendKeyEvent(key, platform: 'macos');
+    await tester.sendKeyUpEvent(held, platform: 'macos');
+    await tester.pump();
   }
 
   /// Typst answers with pages, or with errors.

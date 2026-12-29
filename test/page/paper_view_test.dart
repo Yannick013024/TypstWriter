@@ -340,6 +340,19 @@ void main() {
     expect(view.pageRect(1), second, reason: 'the pages do not move');
   });
 
+  testView('R-010: a page is drawn again on a sharper screen', (view) async {
+    view.tester.view.devicePixelRatio = 1;
+    await view.resize(const Size(800, 600));
+    await view.compile(1);
+    await view.answer(0, width: 1);
+
+    view.tester.view.devicePixelRatio = 2;
+    await view.resize(const Size(800, 600));
+    expect(view.typst.drawn, [0, 0]);
+    final [before, after] = view.typst.drawing;
+    expect(after.pixelsPerPoint, 2 * before.pixelsPerPoint);
+  });
+
   testView('R-006: a page goes out of sight while its image is made', (
     view,
   ) async {
@@ -525,7 +538,7 @@ class ViewTester {
 
   Future<void> resize(Size size) async {
     tester.view.physicalSize = size * tester.view.devicePixelRatio;
-    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.reset);
     await tester.pump();
   }
 
