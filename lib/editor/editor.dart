@@ -6,13 +6,27 @@ import 'editing.dart';
 import 'keys.dart';
 
 /// The text of one editor. Every place in it counts in UTF-16 units, as in any
-/// Dart string, and a line break counts as one.
+/// Dart string, and a line break counts as one. Tells its listeners when the text
+/// changed, and not when only the cursor moved.
 class EditorController extends ChangeNotifier {
   EditorController({String text = ''}) {
-    _editor = Editing(text, _drawLine);
+    _editor = Editing(text, _drawLine)..addListener(_tell);
+    _told = _editor.codeLines;
   }
 
   late final Editing _editor;
+
+  /// The lines at the last signal.
+  late re.CodeLines _told;
+
+  /// Runs for every key, so it does not put the whole [text] together.
+  void _tell() {
+    final lines = _editor.codeLines;
+    if (identical(lines, _told)) return; // Only the cursor moved.
+    final sameText = lines.equals(_told);
+    _told = lines;
+    if (!sameText) notifyListeners();
+  }
 
   String get text => _editor.text;
 

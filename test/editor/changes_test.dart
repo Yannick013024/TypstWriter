@@ -10,10 +10,9 @@ void main() {
   const up = LogicalKeyboardKey.arrowUp, down = LogicalKeyboardKey.arrowDown;
   const tab = LogicalKeyboardKey.tab;
 
-  // The cursor is behind `twee` when each of these starts.
+  // The cursor is behind `acht` when each of these starts.
   <String, EditorKeys>{
     'a letter': (e) => e.keyboard.type('x'),
-    'a waiting accent': (e) => e.keyboard.press(null, [mark("'")]),
     'Enter': (e) => e.keyboard.press(LogicalKeyboardKey.enter),
     'Backspace': (e) => e.keyboard.press(LogicalKeyboardKey.backspace),
     'pasting lines': (e) => e.paste('a\nb'),
@@ -25,10 +24,10 @@ void main() {
     'swapping two letters': (e) =>
         e.shortcut(LogicalKeyboardKey.keyT, LogicalKeyboardKey.control),
   }.forEach((name, keys) {
-    testEditor('one signal for $name, undo and redo', '  een\n  twee\ndrie', (
+    testEditor('one signal for $name, undo and redo', '  een\n  acht\ndrie', (
       e,
     ) async {
-      await e.place('  een\n  twee');
+      await e.place('  een\n  acht');
       final heard = <String>[];
       e.controller.addListener(() => heard.add(e.text));
       final before = e.text;
@@ -44,18 +43,37 @@ void main() {
     });
   });
 
-  testEditor('no signal if the text stays the same', 'een\ntwee', (e) async {
+  testEditor('one signal for a waiting accent, one for its letter', 'caf', (
+    e,
+  ) async {
+    await e.place('caf');
+    final heard = <String>[];
+    e.controller.addListener(() => heard.add(e.text));
+    await e.keyboard.press(null, [mark("'")]);
+    await e.keyboard.press(null, [insert('é')]);
+    expect(heard, ["caf'", 'café']);
+  });
+
+  testEditor('a signal for the very first letter', 'een', (e) async {
+    var signals = 0;
+    e.controller.addListener(() => signals++);
+    await e.click(0, 0);
+    await e.keyboard.type('x');
+    expect(signals, 1);
+  });
+
+  testEditor('no signal if the text stays the same', 'een\nacht', (e) async {
     var signals = 0;
     e.controller.addListener(() => signals++);
 
     await e.place('een');
     await e.click(1, 2);
     await e.shortcut(LogicalKeyboardKey.keyA, meta);
-    await e.paste('een\ntwee');
+    await e.paste('een\nacht');
     e.underlineWord('een');
     await e.undo();
 
-    expect(e.text, 'een\ntwee');
+    expect(e.text, 'een\nacht');
     expect(signals, 0);
   });
 }
