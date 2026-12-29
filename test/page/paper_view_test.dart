@@ -161,6 +161,78 @@ void main() {
     expect(view.shown, [2]);
   });
 
+  // For example `#set page(height: auto)` in a long paper.
+  for (final (name, error, text) in const [
+    ('too large', Problem(message: 'Too large', hints: []), 'Too large'),
+    ('not drawn', 'no memory', 'This page cannot be shown.'),
+  ]) {
+    testView('C7: the message of a page that is $name is always in sight', (
+      view,
+    ) async {
+      PageSize long(double height) => PageSize(width: 595.28, height: height);
+      void isInSight(String when) {
+        final message = view.tester.getRect(find.text(text));
+        final screen = view.tester.getRect(find.byType(PaperView));
+        final page = view.tester.getRect(find.byType(ColoredBox).last);
+        expect(message.top, greaterThanOrEqualTo(screen.top), reason: when);
+        expect(message.bottom, lessThan(screen.bottom), reason: when);
+        expect(message.top, greaterThanOrEqualTo(page.top), reason: when);
+        expect(message.bottom, lessThanOrEqualTo(page.bottom), reason: when);
+      }
+
+      // The page grows past the limit while the user looks at its end.
+      await view.compileSizes([a4, long(5000)]);
+      view.scroll.jumpTo(view.scroll.maxScrollExtent);
+      await view.tester.pump();
+      await view.answer(view.typst.drawing.length - 1, width: 1);
+      Future<void> fail() async {
+        view.typst.drawing.last.answer.completeError(error);
+        await view.tester.pump();
+        await view.tester.pump();
+      }
+
+      await view.compileSizes([a4, long(6000)]);
+      await fail();
+      isInSight('after growing');
+
+      for (final part in [0.9, 0.5, 0.2, 1.0]) {
+        view.scroll.jumpTo(view.scroll.maxScrollExtent * part);
+        await view.tester.pump();
+        isInSight('at $part of the paper');
+      }
+
+      await view.resize(const Size(400, 600));
+      isInSight('in a narrow window');
+      await view.resize(const Size(800, 300));
+      isInSight('in a low window');
+      await view.tester.pump(const Duration(milliseconds: 200));
+      await fail();
+      isInSight('after drawing again');
+
+      // Shorter, but still too large. The view moves back to its end.
+      await view.compileSizes([a4, long(4000)]);
+      await view.tester.pump(const Duration(seconds: 1));
+      isInSight('in a shorter page');
+    });
+  }
+
+  testView('C7: the message stays on its own page', (view) async {
+    await view.compileSizes([const PageSize(width: 595.28, height: 3000), a4]);
+    view.typst.drawing[0].answer.completeError('no memory');
+    await view.tester.pump();
+    await view.tester.pump();
+    final message = find.text('This page cannot be shown.');
+    final page = find.ancestor(of: message, matching: find.byType(ColoredBox));
+    double top() =>
+        view.tester.getTopLeft(message).dy - view.tester.getTopLeft(page).dy;
+    expect(top(), 0);
+    // Only the last 5 of the page are in sight, so the message ends there.
+    final height = view.tester.getSize(page).height;
+    view.scroll.jumpTo(view.tester.getTopLeft(page).dy + height - 5);
+    await view.tester.pump();
+    expect(top(), height - view.tester.getSize(message).height);
+  });
+
   // At 800 wide, an A4 page with its margins fills the view.
   testView('C5: every page fits, and small pages stay small', (view) async {
     const a4Landscape = PageSize(width: 841.89, height: 595.28);
