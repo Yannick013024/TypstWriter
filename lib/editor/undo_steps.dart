@@ -57,6 +57,7 @@ class UndoSteps {
   UndoStep redo(Places now) {
     final step = _steps[_done++];
     // An underline that moved since undo is no longer where the step left it.
+    // This makes a map, like {k: v for k, v in now.items() if ...} in Python.
     final same = {
       for (final MapEntry(key: underline, value: parts) in now.entries)
         if (listEquals(parts, step.placesBefore[underline]))
