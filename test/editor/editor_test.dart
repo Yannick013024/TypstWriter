@@ -867,15 +867,28 @@ void main() {
   }, gives: 'eex<ut> woord');
 
   group('D8: undo per pause,', () {
-    testEditor('also after moving the cursor', '', (e) async {
+    testEditor('then redo', '', (e) async {
       await e.keyboard.type('een');
       await e.pause();
       await e.keyboard.type(' twee');
+      await e.pause();
+      await e.keyboard.type(' drie');
+      await e.undo();
+      expect(e.text, 'een twee');
       await e.undo();
       expect(e.text, 'een');
-      await e.keyboard.press(LogicalKeyboardKey.arrowLeft);
       await e.redo();
       expect(e.text, 'een twee');
+    });
+
+    testEditor('moving the cursor after undo loses redo', '', (e) async {
+      await e.keyboard.type('een');
+      await e.pause();
+      await e.keyboard.type('x');
+      await e.undo();
+      await e.keyboard.press(LogicalKeyboardKey.arrowLeft);
+      await e.redo();
+      expect(e.text, 'een');
     });
 
     testEditor('a short pause does not count', '', (e) async {
@@ -888,13 +901,15 @@ void main() {
       expect(e.text, '');
     });
 
-    testEditor('typing elsewhere is a step of its own', 'a b', (e) async {
+    testEditor('typing in another line is a step of its own', 'a\nb', (
+      e,
+    ) async {
       await e.place('a');
       await e.keyboard.type('x');
-      await e.keyboard.press(LogicalKeyboardKey.arrowRight);
+      await e.keyboard.press(LogicalKeyboardKey.arrowDown);
       await e.keyboard.type('y');
       await e.undo();
-      expect(e.text, 'ax b');
+      expect(e.text, 'ax\nb');
     });
 
     testEditor('a pause between an accent and its letter', '', (e) async {
@@ -916,16 +931,16 @@ void main() {
       expect(e.text, '"a');
     });
 
-    testEditor('holding Backspace is one step', 'een twee', (e) async {
+    testEditor('every Backspace is a step of its own', 'een twee', (e) async {
       await e.place('een twee');
       for (var i = 0; i < 4; i++) {
         await e.keyboard.press(LogicalKeyboardKey.backspace);
       }
       await e.keyboard.type('x');
-      await e.undo();
-      expect(e.text, 'een ');
-      await e.undo();
-      expect(e.text, 'een twee');
+      for (final text in ['een ', 'een t', 'een tw', 'een twe', 'een twee']) {
+        await e.undo();
+        expect(e.text, text);
+      }
     });
 
     testEditor('every other edit is one step', 'een twee', (e) async {
@@ -976,7 +991,6 @@ void main() {
       await e.place('een');
       await e.keyboard.type('x');
       await e.undo();
-      await e.place('');
       await e.redo();
       await e.keyboard.type('y');
       expect(e.text, 'eenxy');
@@ -1124,7 +1138,6 @@ void main() {
     await e.undo();
     await e.undo();
     expect(e.text, 'a\n\n\nb');
-    await e.keyboard.press(LogicalKeyboardKey.arrowLeft);
     await e.redo();
     await e.redo();
     expect(e.text, typed);
