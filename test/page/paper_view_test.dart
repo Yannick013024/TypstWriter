@@ -213,6 +213,12 @@ void main() {
       await view.compileSizes([a4, long(4000)]);
       await view.tester.pump(const Duration(seconds: 1));
       isInSight('in a shorter page');
+
+      // The page in front of it becomes shorter, so this one moves up.
+      view.scroll.jumpTo(view.scroll.maxScrollExtent / 2);
+      await view.tester.pump();
+      await view.compileSizes([long(100), long(4000)]);
+      isInSight('after a shorter page');
     });
   }
 
