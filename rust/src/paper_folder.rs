@@ -29,6 +29,9 @@ pub struct PaperFolder {
     opened: PathBuf,
     /// Where that folder really is, without links in its path.
     real: PathBuf,
+    /// The same place as links name it. Windows gives `real` as `\\?\D:\x`, and
+    /// the target of a link as `D:\x`.
+    real_in_links: PathBuf,
 }
 
 impl PaperFolder {
@@ -42,7 +45,16 @@ impl PaperFolder {
         // With the relative name `.`, every relative link would seem to start
         // with this folder.
         let opened = path::absolute(&folder).map_err(|error| error.to_string())?;
-        Ok(Self { opened, real })
+        let text = real.to_string_lossy();
+        let real_in_links = text
+            .replacen(r"\\?\UNC\", r"\\", 1) // a folder on a server
+            .replacen(r"\\?\", "", 1)
+            .into();
+        Ok(Self {
+            opened,
+            real,
+            real_in_links,
+        })
     }
 
     /// Reads one file. `path` starts at the folder of the paper.
@@ -93,10 +105,9 @@ impl PaperFolder {
                 let target = fs::read_link(&place).map_err(error)?;
                 place.pop();
                 // An absolute link starts again at the folder of the paper.
-                let inside = target
-                    .strip_prefix(&self.real)
-                    .or_else(|_| target.strip_prefix(&self.opened));
-                if inside.is_ok() {
+                let names = [&self.opened, &self.real, &self.real_in_links];
+                let inside = names.iter().find_map(|name| target.strip_prefix(name).ok());
+                if inside.is_some() {
                     place = self.real.clone();
                 }
                 todo.extend(pieces(inside.unwrap_or(&target))?);
