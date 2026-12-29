@@ -256,10 +256,7 @@ void main() {
     view.typst.drawing[0].answer.complete(image);
     await view.tester.pump();
     await view.scrollTo(100);
-    for (var i = 0; i < 20; i++) {
-      await view.tester.runAsync(() => Future.delayed(_millisecond));
-      await view.tester.pump();
-    }
+    await view.realTime(20);
     expect(view.images, 0);
   });
 
@@ -273,6 +270,83 @@ void main() {
     await view.tester.pump();
     expect(view.typst.drawn.where((page) => page == 0), hasLength(1));
   });
+
+  testView('B6: no image for a page keeps the old one', (view) async {
+    await view.compile(1);
+    await view.answer(0, width: 1);
+    await view.compile(1);
+    view.typst.drawing[1].answer.complete(null);
+    await view.tester.pump();
+    await view.tester.pump();
+    expect(view.shown, [1]);
+  });
+
+  // Everything mixed. In the end the newest version must be on the screen.
+  for (var seed = 0; seed < 20; seed++) {
+    testView('R-006, R-009: a random series of events $seed', (view) async {
+      final random = Random(seed);
+      final typst = view.typst;
+      var version = 0;
+      final versions = <int>[]; // The version that each request must show.
+      void ask() {
+        while (versions.length < typst.drawing.length) {
+          versions.add(version);
+        }
+      }
+
+      void answer(int request) => typst.drawing[request].answer.complete(
+        PageImage(
+          width: versions[request],
+          height: 1 + typst.drawing[request].page,
+          rgba: Uint8List(
+            versions[request] * (1 + typst.drawing[request].page) * 4,
+          ),
+        ),
+      );
+      List<int> open() => [
+        for (final (i, call) in typst.drawing.indexed)
+          if (!call.answer.isCompleted) i,
+      ];
+
+      await view.compile(5);
+      version++;
+      for (var i = 0; i < 60; i++) {
+        ask();
+        final waiting = open();
+        switch (random.nextInt(7)) {
+          case 0:
+            version++;
+            await view.compile(1 + random.nextInt(8));
+          case 1:
+            await view.compile(view.paper.pages.length, error: 'error');
+          case 2:
+            await view.scrollTo(random.nextInt(view.paper.pages.length));
+          case 3:
+            final width = [0.0, 300.0, 800.0][random.nextInt(3)];
+            await view.resize(Size(width, 600));
+          case 4 || 5 when waiting.isNotEmpty:
+            answer(waiting[random.nextInt(waiting.length)]);
+          case 6 when waiting.isNotEmpty:
+            typst.drawing[waiting.first].answer.completeError('error');
+        }
+        await view.realTime();
+        expect(view.tester.takeException(), null, reason: 'event $i');
+      }
+      // An edit and answers to everything end the series.
+      version++;
+      await view.resize(const Size(800, 600));
+      await view.compile(3);
+      while (open().isNotEmpty) {
+        ask();
+        open().reversed.forEach(answer); // The oldest arrives last.
+        await view.realTime(10);
+      }
+
+      expect(view.shown, isNotEmpty);
+      expect(view.shown, everyElement(version));
+      expect(find.text('This page cannot be shown.'), findsNothing);
+    });
+  }
 }
 
 /// Tests the pages in a window, which can get another size later.
@@ -328,11 +402,9 @@ class ViewTester {
 
   Future<void> answerWith(int request, PageImage image) async {
     typst.drawing[request].answer.complete(image);
-    // Making an image takes real time, outside the clock of the test.
     final before = images;
     for (var i = 0; i < 500 && images == before; i++) {
-      await tester.runAsync(() => Future.delayed(_millisecond));
-      await tester.pump();
+      await realTime();
     }
     await tester.pump();
   }
@@ -385,6 +457,14 @@ class ViewTester {
   double get place => scroll.pixels / _height * paper.pages.length;
 
   double get _height => scroll.maxScrollExtent + scroll.viewportDimension;
+
+  /// Making an image takes real time, outside the clock of the test.
+  Future<void> realTime([int milliseconds = 1]) async {
+    for (var i = 0; i < milliseconds; i++) {
+      await tester.runAsync(() => Future.delayed(_millisecond));
+      await tester.pump();
+    }
+  }
 
   /// How many images are in memory. Must be 0 when the view is gone.
   int images = 0;
