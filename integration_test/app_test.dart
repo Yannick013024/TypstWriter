@@ -33,14 +33,23 @@ void main() {
   testWidgets('without a folder, the app shows the sample paper', (
     tester,
   ) async {
-    _fixSize(tester);
-    await app.main([]);
+    await _start(tester, []);
     final page = await _pageUntil(tester, (page) => page.count(_isDark) > 5000);
 
     // The blue sea of the drawing next to the text.
     expect(page.count((r, g, b) => r < 90 && b > 140), greaterThan(10000));
     expect(find.textContaining('Nothing is saved'), findsOneWidget);
     expect(_pages(tester), 1);
+    await _close(tester);
+  });
+
+  testWidgets('a main file that is no text gives only a message', (
+    tester,
+  ) async {
+    await _open(tester, [0xFF, 0xFE, 0x00]);
+    final message = find.text('main.typ is not readable text (UTF-8)');
+    await _until(tester, () => message.evaluate().isNotEmpty);
+    expect(find.byType(EditorView), findsNothing);
     await _close(tester);
   });
 
@@ -96,20 +105,30 @@ void main() {
 
 /// The app with an empty page, and the cursor in the editor.
 Future<MacKeyboard> _openEmptyPaper(WidgetTester tester) async {
-  _fixSize(tester);
-  if (!RustLib.instance.initialized) await RustLib.init();
-  final folder = Directory.systemTemp.createTempSync('typstwriter_app_');
-  addTearDown(() => folder.deleteSync(recursive: true));
-  File('${folder.path}/main.typ').writeAsStringSync('\n');
   keepKeyboard();
   // Before the editor is there, because it asks for the keyboard at once.
   tester.testTextInput.register();
-  await tester.pumpWidget(await app.openPaper(folder.path));
+  await _open(tester, '\n'.codeUnits);
   await _pageUntil(tester, (page) => page.count(_isDark) == 0);
 
   await tester.tap(find.byType(EditorView));
   await _until(tester, () => tester.testTextInput.hasAnyClients);
   return MacKeyboard(tester);
+}
+
+/// Starts the app as from the terminal, with a folder with this main file.
+Future<void> _open(WidgetTester tester, List<int> mainFile) async {
+  final folder = Directory.systemTemp.createTempSync('typstwriter_app_');
+  addTearDown(() => folder.deleteSync(recursive: true));
+  File('${folder.path}/main.typ').writeAsBytesSync(mainFile);
+  await _start(tester, [folder.path]);
+}
+
+/// Every test starts the whole app, with Rust, and stops it.
+Future<void> _start(WidgetTester tester, List<String> args) async {
+  _fixSize(tester);
+  addTearDown(RustLib.dispose);
+  await app.main(args);
 }
 
 /// The tests count pixels, so the app draws at the same size on every computer,
@@ -179,11 +198,12 @@ Future<void> _until(
   while (!await ready()) {
     if (DateTime.now().isAfter(end)) {
       final texts = tester.widgetList<Text>(find.byType(Text));
+      final editors = tester.widgetList<EditorView>(find.byType(EditorView));
       final page = await _page(tester);
       throw TestFailure(
         'Not within 30 seconds. On the screen: '
         '${[for (final text in texts) text.data]}, '
-        'editor ${tester.widget<EditorView>(find.byType(EditorView)).controller.text}, '
+        'editor ${[for (final editor in editors) editor.controller.text]}, '
         'page with ${page?.count(_isDark)} dark pixels',
       );
     }
