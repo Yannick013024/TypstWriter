@@ -26,10 +26,10 @@ class UndoSteps {
     re.CodeLineEditingValue after,
     Keys? keys,
   ) {
+    // Not at another place, and not if the user selected something first.
     final goesOn =
         keys != null &&
         keys == _busy &&
-        before.selection.isCollapsed &&
         before.selection == _steps.last.after.selection;
     if (goesOn) before = _steps[--_done].before;
     _steps.length = _done;
