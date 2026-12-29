@@ -200,3 +200,35 @@ fn with_commas(number: u32) -> String {
     }
     text
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Drawing keeps the version it started with. If the user types on in the
+    /// meantime, the drawing thread is the last one that has it, and clears it.
+    /// This test keeps that version in the same way as `draw`. If it is cleared
+    /// on this thread, the test program stops with "stack overflow".
+    #[test]
+    fn drawing_an_old_deeply_nested_version_does_not_end_the_app() {
+        let folder = std::env::temp_dir().join(format!("typst-writer-api-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("main.typ"), "").unwrap();
+        let paper = Paper::open(folder.display().to_string(), "main.typ".into()).unwrap();
+        // The document keeps the value of `metadata`.
+        let text = "#let deep = ()
+            #for level in range(100000) { deep = (deep,) }
+            #metadata(deep)";
+        assert_eq!(paper.compile(text.into()).problems, []);
+        let drawing = paper.document.lock().unwrap().clone().unwrap();
+
+        // More than 3 edits, so that Typst has forgotten the old version too.
+        for number in 0..6 {
+            paper.compile(format!("Edit {number}"));
+        }
+
+        assert_eq!(Arc::strong_count(&drawing), 1, "this is the last owner");
+        drop(drawing);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+}
