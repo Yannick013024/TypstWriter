@@ -111,6 +111,11 @@ fn pieces(path: &Path) -> FileResult<Vec<OsString>> {
     let mut pieces = Vec::new();
     for component in path.components().rev() {
         match component {
+            // On Windows, adding a name such as `D:x` to a path replaces the
+            // whole path. On its own it is not a name, but starts with a drive.
+            Component::Normal(name) if Path::new(name).components().next() != Some(component) => {
+                return Err(outside());
+            }
             Component::Normal(_) | Component::ParentDir => {
                 pieces.push(component.as_os_str().into())
             }
