@@ -9,6 +9,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/main.dart' as app;
 import 'package:typst_writer/page/paper_view.dart';
+import 'package:typst_writer/src/rust/frb_generated.dart';
 
 import '../test/editor/mac_keyboard.dart';
 
@@ -33,22 +34,28 @@ void main() {
   testWidgets('R-006, R-009: typing, an open bracket, and closing it', (
     tester,
   ) async {
+    if (!RustLib.instance.initialized) await RustLib.init();
     final folder = Directory.systemTemp.createTempSync('typstwriter_app_');
     addTearDown(() => folder.deleteSync(recursive: true));
     File('${folder.path}/main.typ').writeAsStringSync('\n');
+    keepKeyboard();
+    // Before the editor is there, because it asks for the keyboard at once.
+    tester.testTextInput.register();
     await tester.pumpWidget(await app.openPaper(folder.path));
     await _pageUntil(tester, (page) => page.count(_isDark) == 0);
 
-    tester.testTextInput.register();
     await tester.tap(find.byType(EditorView));
-    await tester.pump();
+    await _until(tester, () => tester.testTextInput.hasAnyClients);
     final keyboard = MacKeyboard(tester);
     await keyboard.type('Hello from Typst.');
     final typed = await _pageUntil(tester, (page) => page.count(_isDark) > 50);
     expect(typed.count(_isRed), 0);
 
     await keyboard.type(' #text(red)[abc');
-    await _until(tester, () => find.text('unclosed delimiter').hasFound);
+    await _until(
+      tester,
+      () => find.text('unclosed delimiter').evaluate().isNotEmpty,
+    );
     expect((await _page(tester))!.count(_isDark), greaterThan(50));
     expect((await _page(tester))!.count(_isRed), 0);
 
@@ -71,7 +78,7 @@ Future<_Page?> _page(WidgetTester tester) async {
     of: find.byType(PaperView),
     matching: find.byType(RawImage),
   );
-  if (!images.hasFound) return null;
+  if (images.evaluate().isEmpty) return null;
   final image = tester.widget<RawImage>(images.first).image?.clone();
   final pixels = await image?.toByteData(format: ui.ImageByteFormat.rawRgba);
   image?.dispose();
@@ -117,7 +124,16 @@ Future<void> _until(
 ) async {
   final end = DateTime.now().add(const Duration(seconds: 30));
   while (!await ready()) {
-    if (DateTime.now().isAfter(end)) throw TestFailure('Not within 30 seconds');
+    if (DateTime.now().isAfter(end)) {
+      final texts = tester.widgetList<Text>(find.byType(Text));
+      final page = await _page(tester);
+      throw TestFailure(
+        'Not within 30 seconds. On the screen: '
+        '${[for (final text in texts) text.data]}, '
+        'editor ${tester.widget<EditorView>(find.byType(EditorView)).controller.text}, '
+        'page with ${page?.count(_isDark)} dark pixels',
+      );
+    }
     await tester.pump(const Duration(milliseconds: 50));
   }
 }

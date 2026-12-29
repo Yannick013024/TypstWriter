@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,6 +113,13 @@ class MacKeyboard {
         SystemChannels.textInput.codec.encodeMethodCall(message),
         (_) {},
       );
+}
+
+/// Someone may click another window during a test in the real app. After this the
+/// editor keeps the keyboard.
+void keepKeyboard() {
+  PlatformDispatcher.instance.onViewFocusChange = (_) {};
+  SystemChannels.lifecycle.setMessageHandler((_) async => null);
 }
 
 /// A call that macOS makes to a text field. It gives the message for the app.

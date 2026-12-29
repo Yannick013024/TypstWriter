@@ -10,12 +10,6 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These functions are ignored because they are not marked as `pub`: `compile_here`, `page_sizes`, `with_commas`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
-/// The number of pages that Typst makes from this source text.
-///
-/// Stops with a panic, which is an exception in Dart, if the text has an error.
-Future<int> pageCount({required String source}) =>
-    RustLib.instance.api.crateApiPageCount(source: source);
-
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Paper>>
 abstract class Paper implements RustOpaqueInterface {
   /// Compiles this text as the main file. Can take long, or never finish.

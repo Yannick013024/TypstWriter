@@ -9,17 +9,6 @@ use typst_render::RenderOptions;
 
 use crate::large_stack::{Deep, with_large_stack};
 use crate::paper_world::PaperWorld;
-use crate::world::TextWorld;
-
-/// The number of pages that Typst makes from this source text.
-///
-/// Stops with a panic, which is an exception in Dart, if the text has an error.
-pub fn page_count(source: String) -> u32 {
-    let document: PagedDocument = typst::compile(&TextWorld::new(source))
-        .output
-        .expect("the text has a Typst error");
-    document.pages().len() as u32
-}
 
 /// Graphics cards cannot show an image that is wider or higher than this.
 const MAX_PIXELS: u32 = 8192;
