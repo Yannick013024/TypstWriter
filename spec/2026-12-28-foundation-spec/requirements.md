@@ -64,6 +64,13 @@ Facts the builder needs:
 | A page larger than 8,192 pixels in width or height gives a message | Graphics cards have a maximum image size | Showing an empty page |
 | Fonts in the same order as the official program: first those of the computer, then those of Typst | R-010 | Only the fonts of Typst |
 | A photo that was added or replaced appears after the next edit | Enough for this phase | Watching the folder |
+| Editor left and page right, each half, with a line in between that can be dragged. Light grey behind the pages. An A4 page fills the width of its side, with a small margin (2026-12-29) | A wider side makes the page larger, so zoom is not needed yet | Zoom buttons |
+| The notice at the top always stays: "Nothing is saved. Copy your text before you close TypstWriter." (2026-12-29) | Nobody loses text by mistake | A notice that disappears |
+| Errors appear in a bar below the page: the first one with its hints, and "and 2 more" (2026-12-29) | The page stays visible | All errors at once |
+| An error appears only if there is no correct version for 1 second, and disappears at once when the text is correct (2026-12-29) | Otherwise the bar flashes at every half-typed word | Showing it immediately |
+| Without `main.typ`, the only `.typ` file is opened. With none or several, a message names them. The path of a `.typ` file works too (2026-12-29) | Existing papers often have another name | Only `main.typ` |
+| A wrong folder shows only the message, without an editor (2026-12-29) | Opening the sample paper instead would be confusing | The sample paper |
+| The first correct version after an error may use old results of Typst longer, if the memory has a limit (2026-12-29) | In the 200-page paper it takes about 0.6 instead of 1 second | Leaving it |
 | The underline grows only when typing inside the word | That is what users know from error underlining | Growing at the edges |
 | The macOS sandbox is off | Otherwise the app may not read the photos next to a paper. It is only mandatory in the App Store | Sandbox on |
 | The macOS tests run on the programmer's Mac, with a script that reports the `macOS` check on the pull request | GitHub's Macs often have long waiting times. The check only appears when someone runs the script | GitHub's Macs: too slow. Own Mac as a GitHub runner: unsafe for a public repo, because a stranger's pull request could run code on it |
