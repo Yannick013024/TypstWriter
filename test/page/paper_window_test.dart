@@ -9,6 +9,9 @@ import '../editor/mac_keyboard.dart';
 import 'fake_paper.dart';
 
 const notice = 'Nothing is saved. Copy your text before you close TypstWriter.';
+const busyFromTheStart =
+    'Typst has been busy for more than 10 seconds. If this does not stop, copy '
+    'your text and restart TypstWriter.';
 const busy =
     'Typst has been busy for more than 10 seconds. The page shows an older '
     'version. If this does not stop, copy your text and restart TypstWriter.';
@@ -142,6 +145,17 @@ void main() {
     await window.answer(pages: 1);
     expect(find.text(busy), findsNothing);
     expect(window.typst.texts.last, 'aabcstart');
+  });
+
+  testWindow('B3: a message after 10 seconds without any page', (window) async {
+    await window.wait(milliseconds: 10000);
+    expect(find.text(busyFromTheStart), findsOneWidget);
+
+    // An error at the start gives no page either.
+    await window.answer(pages: 0, errors: ['an error']);
+    await window.type('a');
+    await window.wait(milliseconds: 10000);
+    expect(find.text(busyFromTheStart), findsOneWidget);
   });
 
   testWindow('R-009: typing goes on after an exception', (window) async {
