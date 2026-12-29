@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import 'text_change.dart';
@@ -7,30 +9,37 @@ import 'text_change.dart';
 /// is gone.
 typedef Places = Map<Object, List<TextRange>>;
 
-/// The underlined parts of the text. They move along with every edit.
-class Underlines {
-  /// Every edit makes a new map, so undo can keep an old one.
-  Places places = {};
+/// Where the underlines are after [changes]. Undo and redo also give the [known]
+/// places of that text, because a deleted word can come back. An underline that
+/// is not in there moves along with the changes.
+Places movePlaces(
+  Places places,
+  List<TextChange> changes, {
+  Places known = const {},
+}) => {
+  for (final MapEntry(key: underline, value: parts) in places.entries)
+    underline: known[underline] ?? _move(parts, changes),
+};
 
-  void add(TextRange range) => places = {
-    ...places,
-    Object(): [range],
-  };
-
-  /// Moves the underlines along with [changes]. Undo and redo also give the
-  /// [known] places of that text, because a deleted word can come back. An
-  /// underline that is not in there was added later, and moves along.
-  void follow(List<TextChange> changes, {Places known = const {}}) {
-    places = {
-      for (final MapEntry(key: underline, value: parts) in places.entries)
-        underline: known[underline] ?? _move(parts, changes),
-    };
+List<TextRange> _move(List<TextRange> parts, List<TextChange> changes) {
+  for (final change in changes) {
+    parts = _join([for (final part in parts) ...change.move(part)]);
   }
+  return parts;
+}
 
-  List<TextRange> _move(List<TextRange> parts, List<TextChange> changes) {
-    for (final change in changes) {
-      parts = [for (final part in parts) ...change.move(part)];
+/// Parts of one underline that touch become one part, so that a letter typed in
+/// between is underlined too.
+List<TextRange> _join(List<TextRange> parts) {
+  parts.sort((a, b) => a.start.compareTo(b.start));
+  final joined = <TextRange>[];
+  for (final part in parts) {
+    if (joined.isNotEmpty && joined.last.end >= part.start) {
+      final last = joined.removeLast();
+      joined.add(TextRange(start: last.start, end: max(last.end, part.end)));
+    } else {
+      joined.add(part);
     }
-    return parts;
   }
+  return joined;
 }

@@ -30,7 +30,9 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     addListener(_remember);
   }
 
-  final underlines = Underlines();
+  /// Where the underlines are at this moment. Every change makes a new map, so
+  /// undo can keep an old one.
+  Places underlines = {};
   final _undoSteps = UndoSteps();
 
   /// Where the lines of the text are at this moment.
@@ -76,11 +78,12 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     } else {
       changes = sameText ? [] : [_replaced(old, before)];
     }
-    if (!sameText) {
-      final places = underlines.places;
-      _undoSteps.add(before, value, changes, keys: _keys, places: places);
+    if (sameText) {
+      _undoSteps.addToLast(changes);
+    } else {
+      _undoSteps.add(before, value, changes, keys: _keys, places: underlines);
     }
-    underlines.follow(changes);
+    underlines = movePlaces(underlines, changes);
   }
 
   /// What a command changed that replaces one piece of text: the selection, a
@@ -90,12 +93,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
       old.offsetOf(before.selection.start),
       lines.offsetOf(selection.start),
     );
-    var end = old.offsetOf(before.selection.end);
-    if (before.composing.isValid) {
-      final line = old.starts[before.selection.baseIndex];
-      start = min(start, line + before.composing.start);
-      end = max(end, line + before.composing.end);
-    }
+    final end = old.offsetOf(before.selection.end);
     start = min(start, _firstDifference(before));
     final newEnd = max(start, lines.length - (old.length - end));
     return Replaced(start, old.length - (lines.length - newEnd), newEnd);
@@ -143,31 +141,24 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   @override
   void undo() {
     if (!canUndo) return;
-    final step = _undoSteps.undo(underlines.places);
-    final back = [for (final change in step.changes.reversed) change.inverse];
-    _show(step.before, back, step.placesBefore);
+    final step = _undoSteps.undo(underlines);
+    _show(step.before, step.placesBefore);
   }
 
   @override
   void redo() {
     if (!canRedo) return;
-    final step = _undoSteps.redo(underlines.places);
-    _show(step.after, step.changes, step.placesAfter);
+    final step = _undoSteps.redo(underlines);
+    _show(step.after, step.placesAfter);
   }
 
-  void _show(
-    re.CodeLineEditingValue next,
-    List<TextChange> changes,
-    Places places,
-  ) {
+  void _show(re.CodeLineEditingValue next, Places places) {
+    final sameText = codeLines.equals(next.codeLines);
     // An accent in the old text no longer waits for its letter.
     _last = next.copyWith(composing: TextRange.empty);
     lines = Lines(_last.codeLines);
-    underlines.follow(changes, known: places);
-    final sameText = codeLines.equals(_last.codeLines);
+    underlines = places;
     value = _last;
-    // re_editor keeps its own value if the new one is equal.
-    _last = value;
     if (sameText) forceRepaint(); // Only an underline can have changed.
     makeCursorCenterIfInvisible();
   }

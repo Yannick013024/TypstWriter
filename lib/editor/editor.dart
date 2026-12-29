@@ -19,7 +19,10 @@ class EditorController {
   /// Underlines a part of [text]. The line moves along with edits. It grows
   /// only when typing inside it, and disappears together with its text.
   void underline(TextRange range) {
-    _editor.underlines.add(range);
+    _editor.underlines = {
+      ..._editor.underlines,
+      Object(): [range],
+    };
     _editor.forceRepaint();
   }
 
@@ -35,9 +38,8 @@ class EditorController {
   }) {
     final text = codeLine.text;
     final lineStart = _editor.lines.starts[index];
-    final ranges = [
-      for (final parts in _editor.underlines.places.values) ...parts,
-    ]..sort((a, b) => a.start.compareTo(b.start));
+    final ranges = [for (final parts in _editor.underlines.values) ...parts]
+      ..sort((a, b) => a.start.compareTo(b.start));
     final pieces = <TextSpan>[];
     var done = 0;
     for (final range in ranges) {

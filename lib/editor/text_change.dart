@@ -8,7 +8,8 @@ import 'package:flutter/widgets.dart';
 sealed class TextChange {
   const TextChange();
 
-  /// Where [range] is after this change. It can be gone, or be in two parts.
+  /// Where [range] is after this change. It can be gone, or be in more parts,
+  /// also in parts that touch.
   List<TextRange> move(TextRange range);
 
   /// The change that takes this one back.
@@ -64,19 +65,17 @@ class Swapped extends TextChange {
 
     /// Moves what [range] has between [from] and [to] to the new place [at].
     void part(int from, int to, int at) {
-      final a = max(range.start, from) + at - from;
-      final b = min(range.end, to) + at - from;
-      if (a >= b) return;
-      // Parts that touch are one, so that text typed in between belongs to it.
-      final joins = parts.isNotEmpty && parts.last.end == a;
-      parts.add(TextRange(start: joins ? parts.removeLast().start : a, end: b));
+      final start = max(range.start, from) + at - from;
+      final end = min(range.end, to) + at - from;
+      if (start < end) parts.add(TextRange(start: start, end: end));
     }
 
-    // In the new order.
+    final newMiddle = start + end - secondStart;
+    final newSecond = start + end - firstEnd;
     part(0, start, 0);
+    part(start, firstEnd, newSecond);
+    part(firstEnd, secondStart, newMiddle);
     part(secondStart, end, start);
-    part(firstEnd, secondStart, inverse.firstEnd);
-    part(start, firstEnd, inverse.secondStart);
     part(end, max(end, range.end), end);
     return parts;
   }
