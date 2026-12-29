@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:typst_writer/src/rust/api.dart';
 
-const a4 = PageSize(width: 595, height: 842);
+const a4 = PageSize(width: 595.28, height: 841.89);
 
 /// Stands in for the Rust part, which a plain `flutter test` cannot find. The
 /// test decides when each answer comes. A `Completer` is a promise together

@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
@@ -11,24 +12,51 @@ class PaperView extends StatelessWidget {
 
   final LivePaper paper;
 
+  /// In points, like all sizes in Typst: 72 points are 1 inch.
+  static const _a4Width = 595.28, _margin = 16.0;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, space) => ListenableBuilder(
       listenable: paper,
       builder: (context, _) {
-        double scale(PageSize page) => space.maxWidth / page.width;
+        final pixelsPerUnit = MediaQuery.devicePixelRatioOf(context);
+        // Whole pixels, because half a pixel makes the letters less sharp.
+        double whole(double size) =>
+            (size * pixelsPerUnit).round() / pixelsPerUnit;
+        // An A4 page with its margins fills the width. Smaller pages have the
+        // same scale, and wider pages are made to fit.
+        final a4Scale = space.maxWidth / (_a4Width + 2 * _margin);
+        final margin = whole(_margin * a4Scale);
+        double scale(PageSize page) => a4Scale * min(1, _a4Width / page.width);
         final pages = paper.pages;
         // Makes only the pages that are visible, or almost.
         return ListView.builder(
+          padding: EdgeInsets.only(bottom: margin),
           itemCount: pages.length,
-          itemExtentBuilder: (i, _) =>
-              i < pages.length ? pages[i].height * scale(pages[i]) : null,
-          itemBuilder: (_, i) => _PageView(
-            paper: paper,
-            version: paper.version,
-            page: i,
-            pixelsPerPoint:
-                scale(pages[i]) * MediaQuery.devicePixelRatioOf(context),
+          itemExtentBuilder: (i, _) => i < pages.length
+              ? margin + whole(pages[i].height * scale(pages[i]))
+              : null,
+          itemBuilder: (_, i) => Padding(
+            padding: EdgeInsets.only(
+              top: margin,
+              left: whole(
+                (space.maxWidth - pages[i].width * scale(pages[i])) / 2,
+              ),
+            ),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: whole(pages[i].width * scale(pages[i])),
+                height: double.infinity,
+                child: _PageView(
+                  paper: paper,
+                  version: paper.version,
+                  page: i,
+                  pixelsPerPoint: scale(pages[i]) * pixelsPerUnit,
+                ),
+              ),
+            ),
           ),
         );
       },

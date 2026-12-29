@@ -161,7 +161,7 @@ void main() {
 
   // At 800 wide, an A4 page with its margins fills the view.
   testView('C5: every page fits, and small pages stay small', (view) async {
-    const a4Landscape = PageSize(width: 842, height: 595);
+    const a4Landscape = PageSize(width: 841.89, height: 595.28);
     const a5 = PageSize(width: 420, height: 595);
     const banner = PageSize(width: 20000, height: 100);
     await view.resize(const Size(800, 3000));
@@ -171,7 +171,7 @@ void main() {
     expect(a4Width, inExclusiveRange(740, 780));
     expect(view.pageRect(0).width, closeTo(a4Width, 0.5));
     expect(view.pageRect(1).width, closeTo(a4Width, 0.5));
-    expect(view.pageRect(2).width, closeTo(a4Width * 420 / 595, 0.5));
+    expect(view.pageRect(2).width, closeTo(a4Width * 420 / 595.28, 0.5));
     for (final (i, page) in view.paper.pages.indexed) {
       final rect = view.pageRect(i);
       expect(rect.center.dx, closeTo(400, 0.5));
