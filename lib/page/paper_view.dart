@@ -25,6 +25,7 @@ class PaperView extends StatelessWidget {
               i < pages.length ? pages[i].height * scale(pages[i]) : null,
           itemBuilder: (_, i) => _PageView(
             paper: paper,
+            version: paper.version,
             page: i,
             pixelsPerPoint:
                 scale(pages[i]) * MediaQuery.devicePixelRatioOf(context),
@@ -39,11 +40,13 @@ class PaperView extends StatelessWidget {
 class _PageView extends StatefulWidget {
   const _PageView({
     required this.paper,
+    required this.version,
     required this.page,
     required this.pixelsPerPoint,
   });
 
   final LivePaper paper;
+  final int version;
   final int page;
   final double pixelsPerPoint;
 
@@ -54,7 +57,13 @@ class _PageView extends StatefulWidget {
 class _PageViewState extends State<_PageView> {
   ui.Image? _image;
   bool _drawing = false;
-  bool _outdated = false;
+
+  /// What the image should show: a version and a size. A record, like a tuple
+  /// in Python: two of them are equal if their values are.
+  (int, double) get _wanted => (widget.version, widget.pixelsPerPoint);
+
+  /// What the last drawing showed.
+  (int, double)? _drawn;
 
   @override
   void initState() {
@@ -71,11 +80,10 @@ class _PageViewState extends State<_PageView> {
 
   /// Draws one image at a time, so an old one can never replace a newer one.
   Future<void> _draw() async {
-    _outdated = true;
     if (_drawing) return;
     _drawing = true;
-    while (_outdated) {
-      _outdated = false;
+    while (_drawn != _wanted) {
+      _drawn = _wanted;
       final page = await widget.paper.draw(widget.page, widget.pixelsPerPoint);
       if (page == null) continue;
       final image = await _toImage(page);

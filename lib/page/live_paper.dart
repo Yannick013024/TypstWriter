@@ -15,6 +15,10 @@ class LivePaper extends ChangeNotifier {
   List<PageSize> get pages => _pages;
   List<PageSize> _pages = const [];
 
+  /// The number of correct versions until now. An error does not count.
+  int get version => _version;
+  int _version = 0;
+
   /// Why the newest text has no pages. Empty if it is correct.
   List<Problem> get problems => _problems;
   List<Problem> _problems = const [];
@@ -46,6 +50,7 @@ class LivePaper extends ChangeNotifier {
         final result = await _paper.compile(text: newest);
         _pages = result.pages;
         _problems = result.problems;
+        if (_problems.isEmpty) _version++;
       } catch (_) {
         // For example if the computer has no room for another thread.
         _problems = const [
