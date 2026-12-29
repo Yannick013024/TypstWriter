@@ -144,6 +144,20 @@ void main() {
     expect(find.text('Page 1 is too large'), findsNothing);
     expect(view.shown, [2]);
   });
+
+  testView('R-009: an exception while drawing gives a message too', (
+    view,
+  ) async {
+    await view.compile(1);
+    view.typst.drawing[0].answer.completeError(StateError('no memory'));
+    await view.tester.pump();
+    await view.tester.pump();
+    expect(find.text('This page cannot be shown.'), findsOneWidget);
+
+    await view.compile(1);
+    await view.answer(1, width: 2);
+    expect(view.shown, [2]);
+  });
 }
 
 /// Tests the pages in a window of 800 by 600.
