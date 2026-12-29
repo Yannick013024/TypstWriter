@@ -1,7 +1,12 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/page/live_paper.dart';
 import 'package:typst_writer/page/paper_view.dart';
+
+import 'package:typst_writer/src/rust/api.dart';
 
 import 'fake_paper.dart';
 
@@ -12,12 +17,23 @@ void main() {
     expect(view.typst.drawn, contains(0));
     expect(view.typst.drawn.length, lessThan(5));
   });
+
+  testView('R-006: a drawn page appears', (view) async {
+    await view.compile(1);
+    expect(view.shown, isEmpty);
+
+    await view.answer(0, width: 7);
+
+    expect(view.shown, [7]);
+  });
 }
 
 /// The pages next to each other in a window of 800 by 600.
 void testView(String name, Future<void> Function(ViewTester view) test) {
   testWidgets(name, (tester) async {
     final view = ViewTester(tester);
+    ui.Image.onCreate = (_) => view.images++;
+    ui.Image.onDispose = (_) => view.images--;
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
@@ -29,6 +45,8 @@ void testView(String name, Future<void> Function(ViewTester view) test) {
     view.paper.dispose();
   });
 }
+
+const _millisecond = Duration(milliseconds: 1);
 
 class ViewTester {
   ViewTester(this.tester);
@@ -44,4 +62,28 @@ class ViewTester {
     await tester.pump();
     await tester.pump();
   }
+
+  /// Answers one request in [FakePaper.drawing]. The width is not the real one,
+  /// but tells the images apart.
+  Future<void> answer(int request, {required int width}) async {
+    typst.drawing[request].answer.complete(
+      PageImage(width: width, height: 1, rgba: Uint8List(width * 4)),
+    );
+    // Making an image takes real time, outside the clock of the test.
+    final before = images;
+    for (var i = 0; i < 500 && images == before; i++) {
+      await tester.runAsync(() => Future.delayed(_millisecond));
+      await tester.pump();
+    }
+    await tester.pump();
+  }
+
+  /// How many images are in memory. Must be 0 when the view is gone.
+  int images = 0;
+
+  /// The widths of the images on the screen, from top to bottom.
+  List<int> get shown => [
+    for (final image in tester.widgetList<RawImage>(find.byType(RawImage)))
+      ?image.image?.width,
+  ];
 }
