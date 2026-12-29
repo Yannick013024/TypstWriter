@@ -25,6 +25,7 @@
 | W-021 | Not knowing which parts count towards the word limit (chosen from a list) | Students, passed on by Yannick | high |
 | W-022 | Unsaved text is back after a crash | Suggested by Claude, accepted by Yannick | high |
 | W-023 | "a shared undo": one undo history for the page and the editor | Suggested by Claude, accepted by Yannick | high |
+| W-024 | Closing `$`, `(` and `"` automatically, with the cursor in the middle: "$ only prints $ and not $$ with the cursor in the middle, same goes for ( and "" | Yannick | to be decided |
 
 ## What students do today
 
