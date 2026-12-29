@@ -107,4 +107,43 @@ void main() {
   ctrlT('xy\n<a>|', 'xy<a>\n');
   ctrlT('xy\n|<a>b', 'xy<a>\nb');
   ctrlT('x<y>\n|', 'x\n<y>');
+  group('same text:', () {
+    const down = LogicalKeyboardKey.arrowDown, alt = LogicalKeyboardKey.alt;
+
+    testEditor('moving a line past an equal one', 'fout\nfout\nx', (e) async {
+      e.underlineWord('fout');
+      await e.place('');
+      await e.shortcut(down, alt);
+      expect(e.drawn, 'fout\n<fout>\nx');
+      await e.shortcut(down, alt);
+      expect(e.drawn, 'fout\nx\n<fout>');
+      await e.undo();
+      expect(e.drawn, 'fout\n<fout>\nx');
+      await e.redo();
+      expect(e.drawn, 'fout\nx\n<fout>');
+    });
+
+    testEditor('pasting a word over itself, then undo and redo', '', (e) async {
+      await e.keyboard.type('fout');
+      await e.pause();
+      await e.place('');
+      await e.select('fout');
+      await e.paste('fout');
+      e.underlineWord('fout');
+      await e.undo();
+      expect(e.drawn, '');
+      await e.redo();
+      expect(e.drawn, '<fout>');
+    });
+
+    testEditor('typing a word over itself, then undo', 'een fout x', (e) async {
+      e.underlineWord('fout');
+      await e.doubleClick(0, 5);
+      await e.keyboard.type('fout');
+      expect(e.drawn, 'een fout x');
+      await e.doubleClick(0, 5);
+      await e.undo();
+      expect(e.drawn, 'een <fout> x');
+    });
+  });
 }
