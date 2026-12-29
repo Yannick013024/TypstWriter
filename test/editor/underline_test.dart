@@ -314,4 +314,27 @@ void main() {
     await e.undo();
     expect(e.drawn, 'een\n<fout>');
   });
+  for (final more in [1, 2, 4]) {
+    testEditor('an underline added while deleting, $more more', 'een foutt x', (
+      e,
+    ) async {
+      Future<void> delete(int times) async {
+        for (var i = 0; i < times; i++) {
+          await e.keyboard.press(LogicalKeyboardKey.backspace);
+        }
+      }
+
+      await e.place('een foutt');
+      await delete(1);
+      e.underlineWord('fout');
+      await delete(more);
+      final deleted = e.drawn;
+      await e.undo();
+      expect(e.drawn, 'een <fout>t x');
+      await e.redo();
+      expect(e.drawn, deleted);
+      await e.undo();
+      expect(e.drawn, 'een <fout>t x');
+    });
+  }
 }
