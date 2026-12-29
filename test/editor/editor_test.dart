@@ -269,6 +269,12 @@ void main() {
     });
   });
 
+  // The programmer saw on a real keyboard that the m removed the quote.
+  testEditor('R-004, D17: a quote that waits right after ^', '', (e) async {
+    await e.keyboard.typeOnMac('x^"m');
+    expect(e.text, 'x^"m');
+  });
+
   // Recorded on macOS 27.2: such a key first inserts the waiting accent, and
   // then gives its own command.
   group('R-004, D9: a key right after a waiting accent,', () {

@@ -21,6 +21,9 @@ class MacKeyboard {
   TextRange _marked = TextRange.empty;
   int _answersRead = 0, _textField = 0;
 
+  /// The accent that waits in macOS itself. [_marked] is what the engine thinks.
+  String? _waiting;
+
   /// Presses keys that each give one ordinary letter.
   Future<void> type(String letters) async {
     for (final letter in letters.characters) {
@@ -54,12 +57,44 @@ class MacKeyboard {
     return _text;
   }
 
+  /// Types with the U.S. International layout. macOS decides what each key gives,
+  /// so an accent that macOS forgot does not come back. [oneMessage]: a waiting
+  /// accent and the next letter come together.
+  Future<void> typeOnMac(String keys, {bool oneMessage = false}) async {
+    for (final key in keys.characters) {
+      const anyKey = LogicalKeyboardKey.keyE;
+      await _pressDown(anyKey, () => _callsFor(key, oneMessage));
+      await tester.sendKeyUpEvent(anyKey, platform: 'macos');
+      await tester.pump();
+    }
+  }
+
+  List<MacCall> _callsFor(String key, bool oneMessage) {
+    // From the layout file of macOS. The accents of ^ and ~ only look like them.
+    const accents = {'^': 'ˆ', '~': '˜', "'": "'", '"': '"', '`': '`'};
+    const letters = {"'e": 'é', '"e': 'ë', '`a': 'à', 'ˆe': 'ê', '˜n': 'ñ'};
+    const withSpace = {'ˆ': '^', '˜': '~'};
+    final waiting = _waiting, accent = accents[key];
+    if (waiting == null) return [accent == null ? insert(key) : mark(accent)];
+    if (letters['$waiting$key'] case final letter?) return [insert(letter)];
+    if (key == ' ') return [insert(withSpace[waiting] ?? waiting)];
+    if (accent != null) return [insert(waiting), mark(accent)];
+    if (oneMessage) return [insert('$waiting$key')];
+    return [insert(waiting), insert(key)];
+  }
+
   /// Only the first half of [press].
-  Future<void> pressDown(LogicalKeyboardKey key, List<MacCall> calls) async {
+  Future<void> pressDown(LogicalKeyboardKey key, List<MacCall> calls) =>
+      _pressDown(key, () => calls);
+
+  Future<void> _pressDown(
+    LogicalKeyboardKey key,
+    List<MacCall> Function() calls,
+  ) async {
     final taken = await tester.sendKeyDownEvent(key, platform: 'macos');
     if (!taken && _readAnswers()) {
       // Both messages of one key are on their way before the app answers.
-      final messages = [for (final call in calls) call(this)];
+      final messages = [for (final call in calls()) call(this)];
       for (final message in messages) {
         await _send(message);
       }
@@ -81,7 +116,11 @@ class MacKeyboard {
       _text = state.text;
       _start = state.selection.start;
       _end = state.selection.end;
+      // `setEditingState` in the engine: macOS then forgets its accent, also if
+      // the next answer says that something waits.
+      final wasWaiting = _marked.isValid && !_marked.isCollapsed;
       _marked = state.composing;
+      if (wasWaiting && !_marked.isValid) _waiting = null;
     }
     _answersRead = log.length;
     return tester.testTextInput.hasAnyClients;
@@ -92,6 +131,7 @@ class MacKeyboard {
     _text = old.textBefore(before) + text + old.textAfter(before);
     _start = _end = old.start + text.length;
     _marked = mark ? TextRange(start: old.start, end: _end) : TextRange.empty;
+    _waiting = mark ? text : null;
     return _message('updateEditingStateWithDeltas', {
       'deltas': [
         {
