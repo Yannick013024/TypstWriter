@@ -125,6 +125,25 @@ void main() {
     expect(view.images, 0);
     expect(view.typst.drawn.where((page) => page == 0), hasLength(1));
   });
+
+  testView('C7: a page that is too large gives a message in its place', (
+    view,
+  ) async {
+    await view.compile(1);
+    await view.answer(0, width: 1);
+    await view.compile(1);
+    const problem = Problem(message: 'Page 1 is too large', hints: []);
+    view.typst.drawing[1].answer.completeError(problem);
+    await view.tester.pump();
+    await view.tester.pump();
+    expect(find.text('Page 1 is too large'), findsOneWidget);
+    expect(view.shown, isEmpty);
+
+    await view.compile(1);
+    await view.answer(2, width: 2);
+    expect(find.text('Page 1 is too large'), findsNothing);
+    expect(view.shown, [2]);
+  });
 }
 
 /// Tests the pages in a window of 800 by 600.
