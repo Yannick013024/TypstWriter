@@ -1,12 +1,12 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
-use std::thread;
 
 use typst::diag::SourceDiagnostic;
 use typst::layout::Abs;
 use typst_layout::PagedDocument;
 use typst_render::RenderOptions;
 
+use crate::large_stack::{Deep, with_large_stack};
 use crate::paper_world::PaperWorld;
 use crate::world::TextWorld;
 
@@ -23,18 +23,13 @@ pub fn page_count(source: String) -> u32 {
 /// Graphics cards cannot show an image that is wider or higher than this.
 const MAX_PIXELS: u32 = 8192;
 
-/// Typst calls itself for every level of nesting in the text. A thread has 2 MB
-/// for its calls (the stack), which 200 nested fractions fill. That would end
-/// the whole app, and cannot be caught. Memory that is not used costs nothing.
-const STACK_FOR_TYPST: usize = 256 * 1024 * 1024;
-
 const TYPST_CRASHED: &str = "Typst stopped unexpectedly on this text.";
 
 /// One open paper: a folder and the main file in it.
 pub struct Paper {
     /// `Mutex` lets one thread at a time use the world, like `synchronized` in
     /// Java.
-    world: Mutex<PaperWorld>,
+    world: Mutex<Deep<PaperWorld>>,
     /// The last correct version. `Arc` is a shared reference: drawing keeps the
     /// version it started with, and does not wait until compiling is ready.
     document: Mutex<Option<Arc<PagedDocument>>>,
@@ -79,7 +74,7 @@ impl Paper {
     pub fn open(folder: String, main_file: String) -> Result<Paper, Problem> {
         let world = PaperWorld::open(folder.into(), &main_file)?;
         Ok(Paper {
-            world: Mutex::new(world),
+            world: Mutex::new(Deep::new(world)),
             document: Mutex::new(None),
         })
     }
@@ -92,19 +87,14 @@ impl Paper {
     /// Compiles this text as the main file. Can take long, or never finish.
     /// `draw` works in the meantime, `text` and another `compile` wait.
     pub fn compile(&self, text: String) -> Compiled {
-        // A `scope` waits for its threads, so they can use `self`.
-        thread::scope(|scope| {
-            let thread = thread::Builder::new().stack_size(STACK_FOR_TYPST);
-            let compiling = thread.spawn_scoped(scope, || self.compile_here(text));
-            compiling.unwrap().join().unwrap()
-        })
+        with_large_stack(|| self.compile_here(text))
     }
 
     fn compile_here(&self, text: String) -> Compiled {
         let mut world = self.world.lock().unwrap();
         world.update(text);
         // `catch_unwind` is like `catch` for a crash in Typst itself.
-        let compile = AssertUnwindSafe(|| typst::compile::<PagedDocument>(&*world).output);
+        let compile = AssertUnwindSafe(|| typst::compile::<PagedDocument>(&**world).output);
         let problems = match catch_unwind(compile) {
             Ok(Ok(document)) => {
                 *self.document.lock().unwrap() = Some(Arc::new(document));
