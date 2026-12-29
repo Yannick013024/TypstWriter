@@ -7,23 +7,47 @@ import '../src/rust/api.dart';
 import 'live_paper.dart';
 
 /// Shows the pages of a paper below each other.
-class PaperView extends StatelessWidget {
+class PaperView extends StatefulWidget {
   const PaperView({super.key, required this.paper});
 
   final LivePaper paper;
 
   @override
+  State<PaperView> createState() => _PaperViewState();
+}
+
+class _PaperViewState extends State<PaperView> {
+  final _scroll = ScrollController();
+  double _width = 0;
+
+  /// All heights grow with the width, so the place in the paper does too.
+  void _useWidth(double width) {
+    // Windows gives a minimised window no size. It keeps the last one.
+    if (width == 0 || width == _width) return;
+    if (_scroll.hasClients) {
+      _scroll.position.correctPixels(_scroll.offset * width / _width);
+    }
+    _width = width;
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, space) => ListenableBuilder(
-      listenable: paper,
+      listenable: widget.paper,
       builder: (context, _) {
+        _useWidth(space.maxWidth);
+        final paper = widget.paper;
         final pages = paper.pages;
-        final sizes = _Sizes(
-          space.maxWidth,
-          MediaQuery.devicePixelRatioOf(context),
-        );
+        final sizes = _Sizes(_width, MediaQuery.devicePixelRatioOf(context));
         // Makes only the pages that are visible, or almost.
         return ListView.builder(
+          controller: _scroll,
           padding: EdgeInsets.only(bottom: sizes.margin),
           itemCount: pages.length,
           itemExtentBuilder: (i, _) => i < pages.length
