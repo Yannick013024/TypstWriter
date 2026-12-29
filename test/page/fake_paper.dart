@@ -20,11 +20,19 @@ class FakePaper implements Paper {
     return answer.future;
   }
 
+  /// Every request to draw a page, in this order.
+  final drawing =
+      <({int page, double pixelsPerPoint, Completer<PageImage?> answer})>[];
+
+  /// The numbers of the pages in [drawing]. The first page is 0.
+  List<int> get drawn => [for (final call in drawing) call.page];
+
   @override
-  Future<PageImage?> draw({
-    required int page,
-    required double pixelsPerPoint,
-  }) => throw UnimplementedError();
+  Future<PageImage?> draw({required int page, required double pixelsPerPoint}) {
+    final answer = Completer<PageImage?>();
+    drawing.add((page: page, pixelsPerPoint: pixelsPerPoint, answer: answer));
+    return answer.future;
+  }
 
   @override
   Future<String> text() async => '';
