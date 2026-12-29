@@ -872,6 +872,18 @@ void main() {
       expect(e.text, '');
     });
 
+    testEditor('a short pause around an accent does not count', '', (e) async {
+      const short = Duration(milliseconds: 900);
+      await e.keyboard.type('caf');
+      await e.tester.pump(short);
+      await e.keyboard.press(null, [mark("'")]);
+      await e.tester.pump(short);
+      await e.keyboard.press(null, [insert('é')]);
+      expect(e.text, 'café');
+      await e.undo();
+      expect(e.text, '');
+    });
+
     testEditor('typing elsewhere is a step of its own', 'a b', (e) async {
       await e.place('a');
       await e.keyboard.type('x');
