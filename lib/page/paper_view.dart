@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 
@@ -20,6 +21,11 @@ class _PaperViewState extends State<PaperView> {
   final _scroll = ScrollController();
   double _width = 0;
 
+  /// The width to draw for. Follows when the width is steady, because Typst
+  /// remembers photos at every size, and that takes much memory.
+  double _steadyWidth = 0;
+  Timer? _steady;
+
   /// All heights grow with the width, so the place in the paper does too.
   void _useWidth(double width) {
     // Windows gives a minimised window no size. It keeps the last one.
@@ -28,10 +34,17 @@ class _PaperViewState extends State<PaperView> {
       _scroll.position.correctPixels(_scroll.offset * width / _width);
     }
     _width = width;
+    if (_steadyWidth == 0) _steadyWidth = width;
+    _steady?.cancel();
+    _steady = Timer(
+      const Duration(milliseconds: 200),
+      () => setState(() => _steadyWidth = width),
+    );
   }
 
   @override
   void dispose() {
+    _steady?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -45,7 +58,9 @@ class _PaperViewState extends State<PaperView> {
         if (_width == 0) return const SizedBox();
         final paper = widget.paper;
         final pages = paper.pages;
-        final sizes = _Sizes(_width, MediaQuery.devicePixelRatioOf(context));
+        final pixels = MediaQuery.devicePixelRatioOf(context);
+        final sizes = _Sizes(_width, pixels);
+        final steady = _Sizes(_steadyWidth, pixels);
         // Makes only the pages that are visible, or almost.
         return ListView.builder(
           controller: _scroll,
@@ -67,7 +82,7 @@ class _PaperViewState extends State<PaperView> {
                   paper: paper,
                   version: paper.version,
                   page: i,
-                  pixelsPerPoint: sizes.scale(pages[i]) * sizes.pixels,
+                  pixelsPerPoint: steady.scale(pages[i]) * pixels,
                 ),
               ),
             ),
