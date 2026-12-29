@@ -511,15 +511,22 @@ void main() {
       expect(e.text, 'een"\n');
     });
 
-    testEditor('" then Backspace, in front of a quote', 'x"y', (e) async {
-      await e.place('x');
-      await e.keyboard.press(null, [mark('"')]);
-      await e.keyboard.press(LogicalKeyboardKey.backspace, [
-        insert('"'),
-        command('deleteBackward:'),
-      ]);
-      expect(e.text, 'x"y');
-    });
+    // Only the accent goes, and not both quotes as in D12.
+    for (final quote in ['"', "'", '`']) {
+      testEditor('$quote then Backspace, in front of a $quote', 'x${quote}y', (
+        e,
+      ) async {
+        await e.place('x');
+        await e.keyboard.press(null, [mark(quote)]);
+        await e.keyboard.press(LogicalKeyboardKey.backspace, [
+          insert(quote),
+          command('deleteBackward:'),
+        ]);
+        expect(e.text, 'x${quote}y');
+        await e.keyboard.type('z');
+        expect(e.text, 'xz${quote}y');
+      });
+    }
 
     // The first five are from U.S. International, the last two from Dutch.
     for (final accent in ["'", '"', '`', 'ˆ', '˜', '´', '¨']) {
@@ -671,9 +678,10 @@ void main() {
   testEditor('D12: Delete in front of two spaces', 'x  y', (e) async {
     await e.place('x');
     await e.keyboard.press(LogicalKeyboardKey.delete);
-    expect(e.text, 'x y');
+    expect(e.text, 'xy');
   });
 
+  // The rules of re_editor: it removes an empty pair, or an indent of 2 spaces.
   group('D12: Backspace,', () {
     // The | is the cursor.
     const cases = {
@@ -682,12 +690,12 @@ void main() {
       'x(| )y': 'x )y',
       'x(|a)y': 'xa)y',
       'x"| "y': 'x "y',
-      'x[|]y': 'x]y',
-      'x{|}y': 'x}y',
-      "x'|'y": "x'y",
-      'x`|`y': 'x`y',
+      'x[|]y': 'xy',
+      'x{|}y': 'xy',
+      "x'|'y": 'xy',
+      'x`|`y': 'xy',
       'x(|\n)y': 'x\n)y',
-      '    |y': '   y',
+      '    |y': '  y',
     };
     cases.forEach((before, after) {
       final name = before.replaceAll('\n', '⏎');
@@ -1265,12 +1273,10 @@ void main() {
   });
   group('D13: Backspace between two quotes,', () {
     const cases = {
-      '"a"|"b"': '"a"b"',
-      '"a" ""|"b"': '"a" ""b"',
+      '"a"|"b"': '"ab"',
+      '"a" ""|"b"': '"a" "b"',
       '"a" "|"': '"a" ',
-      '""|""': '"""',
-      // The rule counts per line, so it does not see that the first " closes.
-      // The programmer accepted this limit until phase 3.
+      '""|""': '""',
       '"a\n"|"': '"a\n',
     };
     cases.forEach((before, after) {
