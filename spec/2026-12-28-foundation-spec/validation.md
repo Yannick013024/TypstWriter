@@ -79,6 +79,8 @@ Other input:
 | B5 Error or nothing at the start | A paper with only `#`, and an empty paper | A message without a crash, and one blank page | Checked |
 | B6 Fewer pages | 3 pages, look at page 3, replace everything by `x` | One page, no crash | R-006 |
 | B7 Hours of typing | 100 updates of one paper | The internal file number stays the same, because Typst has at most 65,535 | `typst-syntax` 0.15.1, `path.rs` |
+| B8 Deep nesting | 900 fractions inside each other, in a paper with one page setting and in one with a separate title page. Then close the paper | The page or a message, no crash. Needs `rayon` 1.12.0, which Typst already uses | Decision, 2026-12-29 |
+| B9 Too many file names | One paper with more than 65,535 different file names | Accepted: Typst works again only after a restart. The typed text stays | Decision, 2026-12-29 |
 
 ### C. Same pixels as the official program
 
@@ -108,7 +110,7 @@ Other input:
 | D10 Whole words with accents | The cursor behind `één`, also with a loose accent: Option+Backspace, or Option+arrow. On Windows and Linux Ctrl instead of Option | The whole word is removed or jumped over | Decision, 2026-12-28 |
 | D11 Font of the editor | `iiii` and `WWWW` | The same width. Menlo on macOS, Consolas on Windows, DejaVu Sans Mono on Linux | Decision, 2026-12-28 |
 | D12 Backspace and Delete | Backspace directly after the opening symbol of `()`, `""`, `( )`, `(a)`, `[]`, `{}` and `''`, Backspace in an indent of 4 spaces, and Delete in front of 2 spaces | Both symbols disappear only with `()` and `""`, and only if nothing is between them, not even a space. In every other case one character | Decision, 2026-12-28 |
-| D13 Quotes of two texts | `"a""b"` with the cursor between the two middle quotes, Backspace | Only the quote in front of the cursor disappears, because the two do not belong together | Decision, 2026-12-29 |
+| D13 Quotes of two texts | `"a""b"` with the cursor between the two middle quotes, Backspace | Only the quote in front of the cursor disappears, because the two do not belong together. Accepted until phase 3: the quotes are counted per line, so a loose `"` earlier in the line, or a text that began on an earlier line, can give one quote too few or too many | Decision, 2026-12-29 |
 | D14 Apostrophe in a word | Option+Backspace or Option+arrow behind `foto's`. On Windows and Linux Ctrl | `foto's` is one word | Decision, 2026-12-29 |
 | D15 Undo out of sight | Edit line 1 of a long text, scroll down, undo | The text scrolls to the change. The same with redo | Decision, 2026-12-29 |
 | D16 Click while an accent waits | U.S. International – PC: `"`, then click in another line and type `x` | The quote stays where it was typed, and `x` appears where the user clicked | Decision, 2026-12-29 |
