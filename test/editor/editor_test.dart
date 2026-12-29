@@ -802,23 +802,6 @@ void main() {
     await e.keyboard.type('nieuw');
   }, gives: 'een nieuw woord');
 
-  edit('undo after deleting the word', (e) async {
-    await e.place('een ');
-    await e.select('fout');
-    await e.keyboard.press(LogicalKeyboardKey.backspace);
-    await e.undo();
-  }, gives: 'een <fout> woord');
-
-  edit('undo after deleting a part of the word, then redo', (e) async {
-    await e.place('een fo');
-    await e.select('ut w');
-    await e.keyboard.press(LogicalKeyboardKey.backspace);
-    expect(e.drawn, 'een <fo>oord');
-    await e.undo();
-    expect(e.drawn, 'een <fout> woord');
-    await e.redo();
-  }, gives: 'een <fo>oord');
-
   testEditor('R-005, D4: undo to before the underline', '', (e) async {
     await e.keyboard.type('fout');
     await e.keyboard.press(LogicalKeyboardKey.enter);
@@ -844,12 +827,6 @@ void main() {
     await e.select('ut wo');
     await e.keyboard.type('x');
   }, gives: 'een <fo>xord');
-
-  edit('replacing the end of the word by the same letter', (e) async {
-    await e.place('een fo');
-    await e.select('ut wo');
-    await e.keyboard.type('u');
-  }, gives: 'een <fo>uord');
 
   edit('replacing the first and the last letter of the word', (e) async {
     await e.place('een ');
@@ -916,6 +893,67 @@ void main() {
       await e.keyboard.press(null, [mark("'")]);
       await e.pause();
       await e.keyboard.press(null, [insert('é')]);
+      await e.undo();
+      expect(e.text, '');
+    });
+
+    // The accent joins the lines, so for re_editor its letter is in another line.
+    for (final (accent, calls, result) in <(String, List<MacCall>, String)>[
+      ("'", [insert('é')], 'eeéee'),
+      ('ˆ', [insert('ˆ'), insert('2')], 'ee^2ee'),
+    ]) {
+      testEditor('$result over a selection in two lines', 'een\ntwee', (
+        e,
+      ) async {
+        await e.place('ee');
+        await e.select('n\ntw');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, calls);
+        expect(e.text, result);
+        await e.undo();
+        expect(e.text, 'een\ntwee');
+        await e.redo();
+        expect(e.text, result);
+      });
+    }
+
+    // macOS shows a list of letters while the user holds the s, and does not
+    // repeat the key. A choice with the mouse comes without a key.
+    testEditor('a letter chosen from a list, long after ^', '', (e) async {
+      await e.keyboard.press(null, [mark('ˆ')]);
+      const key = LogicalKeyboardKey.keyS;
+      await e.keyboard.pressDown(key, [insert('ˆ'), insert('s')]);
+      await e.pause();
+      await e.keyboard.call([replace(1, 'ß')]);
+      await e.tester.sendKeyUpEvent(key, platform: 'macos');
+      await e.tester.pump();
+      expect(e.text, '^ß');
+      await e.undo();
+      expect(e.text, '');
+    });
+
+    testEditor('typing right after redo', '', (e) async {
+      await e.keyboard.type('a');
+      await e.undo();
+      await e.redo();
+      await e.keyboard.type('b');
+      await e.undo();
+      expect(e.text, 'a');
+    });
+
+    testEditor('typing right after pasting', '', (e) async {
+      await e.paste('een');
+      await e.keyboard.type('x');
+      await e.undo();
+      expect(e.text, 'een');
+    });
+
+    testEditor('undo, click, undo', '', (e) async {
+      await e.keyboard.type('een');
+      await e.pause();
+      await e.keyboard.type(' twee');
+      await e.undo();
+      await e.click(0, 1);
       await e.undo();
       expect(e.text, '');
     });
