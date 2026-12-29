@@ -40,4 +40,19 @@ void main() {
     expect(typst.texts, ['one', 'three']);
     expect(paper.pages, hasLength(3));
   });
+
+  test('B5: an error at the start gives a message', () async {
+    paper.update('#');
+    typst.compiling.last.answer.complete(compiled(0, error: 'expected x'));
+    await pumpEventQueue();
+
+    expect(paper.pages, isEmpty);
+    expect(paper.problems.single.message, 'expected x');
+
+    paper.update('');
+    typst.compiling.last.answer.complete(compiled(1));
+    await pumpEventQueue();
+    expect(paper.pages, hasLength(1));
+    expect(paper.problems, isEmpty);
+  });
 }

@@ -13,6 +13,9 @@ class LivePaper extends ChangeNotifier {
   List<PageSize> get pages => _pages;
   List<PageSize> _pages = const [];
 
+  /// Why the newest text has no pages. Empty if it is correct.
+  List<Problem> get problems => const [];
+
   /// The newest text, if Typst does not have it yet.
   String? _next;
   bool _compiling = false;
