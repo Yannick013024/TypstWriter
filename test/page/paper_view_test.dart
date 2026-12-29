@@ -248,6 +248,26 @@ void main() {
     }
   });
 
+  // Seen with the real Typst. Rust calculates with 32 bits and Dart with 64, so
+  // they can round to another number of pixels. Then one row is drawn twice.
+  testView('R-010: a page is as large as its image, also when rounding', (
+    view,
+  ) async {
+    view.tester.view.devicePixelRatio = 1;
+    await view.resize(const Size(1884.5, 1400));
+    const landscape = PageSize(width: 841.8897637, height: 595.2755906);
+    await view.compileSizes([landscape, landscape]);
+    final image = PageImage(
+      width: 1788,
+      height: 1264,
+      rgba: Uint8List(1788 * 1264 * 4),
+    );
+    final second = view.pageRect(1);
+    await view.answerWith(0, image);
+    expect(view.pageRect(0).size, const Size(1788, 1264));
+    expect(view.pageRect(1), second, reason: 'the pages do not move');
+  });
+
   testView('R-006: a page goes out of sight while its image is made', (
     view,
   ) async {
