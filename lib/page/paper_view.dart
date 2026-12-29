@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 
 import '../src/rust/api.dart';
@@ -50,13 +52,41 @@ class _PageView extends StatefulWidget {
 }
 
 class _PageViewState extends State<_PageView> {
+  ui.Image? _image;
+
   @override
   void initState() {
     super.initState();
-    widget.paper.draw(widget.page, widget.pixelsPerPoint);
+    _draw();
+  }
+
+  Future<void> _draw() async {
+    final page = await widget.paper.draw(widget.page, widget.pixelsPerPoint);
+    if (page == null) return;
+    final image = await _toImage(page);
+    setState(() => _image = image);
   }
 
   @override
-  Widget build(BuildContext context) =>
-      const ColoredBox(color: Color(0xFFFFFFFF));
+  Widget build(BuildContext context) => ColoredBox(
+    color: const Color(0xFFFFFFFF),
+    child: RawImage(image: _image, fit: BoxFit.fill),
+  );
+}
+
+/// Hands the pixels to the graphics card.
+Future<ui.Image> _toImage(PageImage page) async {
+  final pixels = await ui.ImmutableBuffer.fromUint8List(page.rgba);
+  final description = ui.ImageDescriptor.raw(
+    pixels,
+    width: page.width,
+    height: page.height,
+    pixelFormat: ui.PixelFormat.rgba8888,
+  );
+  final codec = await description.instantiateCodec();
+  final frame = await codec.getNextFrame();
+  codec.dispose();
+  description.dispose();
+  pixels.dispose();
+  return frame.image;
 }
