@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
@@ -84,7 +85,13 @@ class _PaperWindowState extends State<PaperWindow> {
                   Expanded(
                     child: ColoredBox(
                       color: const Color(0xFFE0E0E0),
-                      child: PaperView(paper: _paper),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: PaperView(paper: _paper)),
+                          _Messages(paper: _paper),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -95,6 +102,86 @@ class _PaperWindowState extends State<PaperWindow> {
       ],
     ),
   );
+}
+
+/// The bar below the page: what is wrong with the text, or nothing.
+class _Messages extends StatefulWidget {
+  const _Messages({required this.paper});
+
+  final LivePaper paper;
+
+  @override
+  State<_Messages> createState() => _MessagesState();
+}
+
+class _MessagesState extends State<_Messages> {
+  /// Runs from the first error after a correct version. Null without an error.
+  Timer? _timer;
+
+  /// Otherwise the bar flashes at every half-typed word.
+  bool _longEnough = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.paper.addListener(_follow);
+  }
+
+  void _follow() => setState(() {
+    if (widget.paper.problems.isEmpty) {
+      _timer?.cancel();
+      _timer = null;
+      _longEnough = false;
+    } else {
+      _timer ??= Timer(
+        const Duration(seconds: 1),
+        () => setState(() => _longEnough = true),
+      );
+    }
+  });
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    widget.paper.removeListener(_follow);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final problems = widget.paper.problems;
+    final List<String> lines;
+    if (widget.paper.takesLong) {
+      lines = const [
+        'Typst has been busy for more than 10 seconds. The page shows an older '
+            'version. If this does not stop, copy your text and restart '
+            'TypstWriter.',
+      ];
+    } else if (_longEnough) {
+      lines = [
+        problems.first.message,
+        for (final hint in problems.first.hints) 'Hint: $hint',
+        if (problems.length > 1) 'and ${problems.length - 1} more',
+      ];
+    } else {
+      return const SizedBox();
+    }
+    return _Bar(
+      color: const Color(0xFFFFDAD6),
+      child: ConstrainedBox(
+        // A longer message can be scrolled, so the page stays visible.
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height / 4,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [for (final line in lines) Text(line)],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A coloured bar over the whole width, with a message.
