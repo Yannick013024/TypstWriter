@@ -29,8 +29,7 @@ pub struct PaperFolder {
     opened: PathBuf,
     /// Where that folder really is, without links in its path.
     real: PathBuf,
-    /// The same place as links name it. Windows gives `real` as `\\?\D:\x`, and
-    /// the target of a link as `D:\x`.
+    /// The same place, as the target of a link names it.
     real_in_links: PathBuf,
 }
 
@@ -45,11 +44,7 @@ impl PaperFolder {
         // With the relative name `.`, every relative link would seem to start
         // with this folder.
         let opened = path::absolute(&folder).map_err(|error| error.to_string())?;
-        let text = real.to_string_lossy();
-        let real_in_links = text
-            .replacen(r"\\?\UNC\", r"\\", 1) // a folder on a server
-            .replacen(r"\\?\", "", 1)
-            .into();
+        let real_in_links = name_in_links(&real);
         Ok(Self {
             opened,
             real,
@@ -115,6 +110,15 @@ impl PaperFolder {
         }
         Ok(place)
     }
+}
+
+/// Windows gives a real place as `\\?\D:\x` or `\\?\UNC\server\x`, and the target
+/// of a link as `D:\x` or `\\server\x`.
+fn name_in_links(real: &Path) -> PathBuf {
+    let text = real.to_string_lossy();
+    text.replacen(r"\\?\UNC\", r"\\", 1)
+        .replacen(r"\\?\", "", 1)
+        .into()
 }
 
 /// Splits a relative path into names and `..`, in reverse order.
