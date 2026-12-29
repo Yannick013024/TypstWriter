@@ -84,6 +84,8 @@ void main() {
       Future<void> repeat(Future<void> Function() key) async {
         for (var i = 0; i < 80; i++) {
           await key();
+          // Undo and redo stop at texts that no check saw before.
+          expect(e.text, isNot(matches('[ˆ˜]')), reason: 'seed $seed: $log');
         }
       }
 
@@ -123,20 +125,36 @@ final actions = <String, Action>{
   'sign': (e, random) async {
     final accent = random.nextBool() ? 'ˆ' : '˜';
     await e.keyboard.press(null, [mark(accent)]);
+    if (random.nextBool()) await e.pause();
     await switch (random.nextInt(3)) {
       0 => e.click(random.nextInt(6), random.nextInt(12)),
       1 => e.keyboard.press(LogicalKeyboardKey.enter, [insert(accent)]),
       _ => e.keyboard.press(LogicalKeyboardKey.arrowUp, [insert(accent)]),
     };
   },
-  // The x ends the last accent, so afterwards nothing waits.
+  // The x ends the last accent, so afterwards nothing waits. Sometimes the user
+  // thinks for a while before the next key.
   'accents': (e, random) async {
-    final keys = [for (var i = 0; i < 5; i++) "^~'x"[random.nextInt(4)], 'x'];
-    await e.keyboard.typeOnMac(
-      keys.join(),
-      oneMessage: random.nextBool(),
-      fast: random.nextBool(),
-    );
+    final keys = [for (var i = 0; i < 5; i++) "^~'x-"[random.nextInt(5)], 'x'];
+    final oneMessage = random.nextBool(), numberPad = random.nextBool();
+    if (random.nextBool()) {
+      final fast = random.nextBool();
+      await e.keyboard.typeOnMac(
+        keys.join(),
+        oneMessage: oneMessage,
+        numberPad: numberPad,
+        fast: fast,
+      );
+    } else {
+      for (final key in keys) {
+        await e.keyboard.typeOnMac(
+          key,
+          oneMessage: oneMessage,
+          numberPad: numberPad,
+        );
+        if (random.nextBool()) await e.pause();
+      }
+    }
     expect(e.text, contains(keys.join()));
   },
   'paste': (e, _) => e.paste('x\nx'),

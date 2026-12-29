@@ -84,7 +84,14 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     } else if (sameText) {
       _undoSteps.addToLast(changes);
     } else {
-      _undoSteps.add(before, value, changes, keys: _keys, places: underlines);
+      _undoSteps.add(
+        before,
+        value,
+        changes,
+        keys: _keys,
+        places: underlines,
+        goesOn: hasLooseSigns,
+      );
     }
     underlines = movePlaces(underlines, changes);
   }
