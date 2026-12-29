@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../src/rust/api.dart';
@@ -18,7 +20,8 @@ class LivePaper extends ChangeNotifier {
   List<Problem> _problems = const [];
 
   /// Typst is busy for 10 seconds or more, and may never finish.
-  bool get takesLong => false;
+  bool get takesLong => _takesLong;
+  bool _takesLong = false;
 
   /// The newest text, if Typst does not have it yet.
   String? _next;
@@ -33,6 +36,10 @@ class LivePaper extends ChangeNotifier {
     while (_next != null) {
       final newest = _next!;
       _next = null;
+      final timer = Timer(const Duration(seconds: 10), () {
+        _takesLong = true;
+        notifyListeners();
+      });
       try {
         final result = await _paper.compile(text: newest);
         _pages = result.pages;
@@ -46,6 +53,8 @@ class LivePaper extends ChangeNotifier {
           ),
         ];
       }
+      timer.cancel();
+      _takesLong = false;
       notifyListeners();
     }
     _compiling = false;
