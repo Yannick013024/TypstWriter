@@ -201,12 +201,27 @@ void main() {
     await view.resize(const Size(800, 600));
     expect(view.place, closeTo(150, 0.1));
   });
+
+  testView('R-006: nothing is drawn before the window has a size', (
+    view,
+  ) async {
+    await view.compile(200);
+    expect(view.typst.drawn, isEmpty);
+
+    await view.resize(const Size(800, 600));
+    expect(view.typst.drawn, contains(0));
+  }, size: Size.zero);
 }
 
-/// Tests the pages in a window of 800 by 600.
-void testView(String name, Future<void> Function(ViewTester view) test) {
+/// Tests the pages in a window, which can get another size later.
+void testView(
+  String name,
+  Future<void> Function(ViewTester view) test, {
+  Size size = const Size(800, 600),
+}) {
   testWidgets(name, (tester) async {
     final view = ViewTester(tester);
+    await view.resize(size);
     ui.Image.onCreate = (_) => view.images++;
     ui.Image.onDispose = (_) => view.images--;
     await tester.pumpWidget(
