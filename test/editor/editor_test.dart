@@ -140,6 +140,27 @@ void main() {
     });
   });
 
+  // The ~ of Typst is a space where the line never breaks.
+  group('R-004, D18: Shift+` becomes the ~ of Typst,', () {
+    testEditor('then x, in one message', '', (e) async {
+      await e.keyboard.press(null, [mark('˜')]);
+      await e.keyboard.press(null, [insert('˜x')]);
+      expect(e.text, '~x');
+    });
+
+    testEditor('then x, in two messages', '', (e) async {
+      await e.keyboard.press(null, [mark('˜')]);
+      await e.keyboard.press(null, [insert('˜'), insert('x')]);
+      expect(e.text, '~x');
+    });
+
+    testEditor('then a click', 'een', (e) async {
+      await e.keyboard.press(null, [mark('˜')]);
+      await e.click(0, 3);
+      expect(e.text, '~een');
+    });
+  });
+
   // Recorded on macOS 27.2: such a key first inserts the waiting accent, and
   // then gives its own command.
   group('R-004, D9: a key right after a waiting accent,', () {
@@ -178,7 +199,7 @@ void main() {
           insert(accent),
           command('insertNewline:'),
         ]);
-        final sign = accent == 'ˆ' ? '^' : accent; // D17
+        final sign = {'ˆ': '^', '˜': '~'}[accent] ?? accent; // D17, D18
         expect(e.text, 'een$sign\n twee');
       });
     }
