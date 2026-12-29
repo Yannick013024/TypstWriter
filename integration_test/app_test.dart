@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -17,6 +18,17 @@ import '../test/editor/mac_keyboard.dart';
 /// the keyboard is simulated.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  // Windows and Linux set the size of the window in their own runner.
+  testWidgets('the window on a Mac is 1280 x 720, or fits a small screen', (
+    tester,
+  ) async {
+    final screen = tester.view.display.size / tester.view.devicePixelRatio;
+    final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(window.width, min(1280, screen.width));
+    // The menu bar and the title bar also need a place.
+    expect(window.height, screen.height > 900 ? 720 : lessThan(screen.height));
+  }, skip: !Platform.isMacOS);
 
   testWidgets('without a folder, the app shows the sample paper', (
     tester,
