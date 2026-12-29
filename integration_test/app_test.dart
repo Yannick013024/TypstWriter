@@ -21,11 +21,12 @@ void main() {
   testWidgets('without a folder, the app shows the sample paper', (
     tester,
   ) async {
+    _fixSize(tester);
     await app.main([]);
-    final page = await _pageUntil(tester, (page) => page.count(_isDark) > 500);
+    final page = await _pageUntil(tester, (page) => page.count(_isDark) > 5000);
 
     // The blue sea of the drawing next to the text.
-    expect(page.count((r, g, b) => r < 90 && b > 140), greaterThan(500));
+    expect(page.count((r, g, b) => r < 90 && b > 140), greaterThan(10000));
     expect(find.textContaining('Nothing is saved'), findsOneWidget);
     expect(_pages(tester), 1);
     await _close(tester);
@@ -34,6 +35,7 @@ void main() {
   testWidgets('R-006, R-009: typing, an open bracket, and closing it', (
     tester,
   ) async {
+    _fixSize(tester);
     if (!RustLib.instance.initialized) await RustLib.init();
     final folder = Directory.systemTemp.createTempSync('typstwriter_app_');
     addTearDown(() => folder.deleteSync(recursive: true));
@@ -48,7 +50,7 @@ void main() {
     await _until(tester, () => tester.testTextInput.hasAnyClients);
     final keyboard = MacKeyboard(tester);
     await keyboard.type('Hello from Typst.');
-    final typed = await _pageUntil(tester, (page) => page.count(_isDark) > 50);
+    final typed = await _pageUntil(tester, (page) => page.count(_isDark) > 200);
     expect(typed.count(_isRed), 0);
 
     await keyboard.type(' #text(red)[abc');
@@ -56,17 +58,30 @@ void main() {
       tester,
       () => find.text('unclosed delimiter').evaluate().isNotEmpty,
     );
-    expect((await _page(tester))!.count(_isDark), greaterThan(50));
-    expect((await _page(tester))!.count(_isRed), 0);
+    // The last correct version stays: with at least the first sentence.
+    final during = await _page(tester);
+    expect(during, isNotNull, reason: 'the page is gone');
+    expect(during!.count(_isDark), greaterThanOrEqualTo(typed.count(_isDark)));
+    expect(during.count(_isRed), 0);
 
     await keyboard.type(']');
-    await _pageUntil(tester, (page) => page.count(_isRed) > 20);
+    await _pageUntil(tester, (page) => page.count(_isRed) > 40);
     expect(find.text('unclosed delimiter'), findsNothing);
 
     await keyboard.type(' #pagebreak() two');
     await _until(tester, () => _pages(tester) == 2);
     await _close(tester);
   });
+}
+
+/// The tests count pixels, so the app draws at the same size on every computer,
+/// whatever its window and screen are. The limits are about half of what the
+/// official compiler gives at this size.
+void _fixSize(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(2560, 1440)
+    ..devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
 }
 
 int _pages(WidgetTester tester) =>
