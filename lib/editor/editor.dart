@@ -19,7 +19,7 @@ class EditorController extends ChangeNotifier {
   /// The lines at the last signal.
   late re.CodeLines _told;
 
-  /// Runs for every key, so it does not put the whole [text] together.
+  /// Runs after every change, also if only the cursor moved.
   void _tell() {
     if (_editor.hasLooseSigns) return; // The right sign follows.
     final lines = _editor.codeLines;
