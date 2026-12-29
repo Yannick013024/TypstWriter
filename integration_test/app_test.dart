@@ -35,20 +35,7 @@ void main() {
   testWidgets('R-006, R-009: typing, an open bracket, and closing it', (
     tester,
   ) async {
-    _fixSize(tester);
-    if (!RustLib.instance.initialized) await RustLib.init();
-    final folder = Directory.systemTemp.createTempSync('typstwriter_app_');
-    addTearDown(() => folder.deleteSync(recursive: true));
-    File('${folder.path}/main.typ').writeAsStringSync('\n');
-    keepKeyboard();
-    // Before the editor is there, because it asks for the keyboard at once.
-    tester.testTextInput.register();
-    await tester.pumpWidget(await app.openPaper(folder.path));
-    await _pageUntil(tester, (page) => page.count(_isDark) == 0);
-
-    await tester.tap(find.byType(EditorView));
-    await _until(tester, () => tester.testTextInput.hasAnyClients);
-    final keyboard = MacKeyboard(tester);
+    final keyboard = await _openEmptyPaper(tester);
     await keyboard.type('Hello from Typst.');
     final typed = await _pageUntil(tester, (page) => page.count(_isDark) > 200);
     expect(typed.count(_isRed), 0);
@@ -72,6 +59,36 @@ void main() {
     await _until(tester, () => _pages(tester) == 2);
     await _close(tester);
   });
+
+  // An accent key on a Mac with the U.S. International layout. Every text before
+  // the last $ is an error, so a page with letters is the page of the formula.
+  testWidgets('R-004, D17: Shift+6 in a formula', (tester) async {
+    final keyboard = await _openEmptyPaper(tester);
+    await keyboard.type(r'$x');
+    await keyboard.press(null, [mark('ˆ')]);
+    await keyboard.press(null, [insert('ˆ2')]);
+    await keyboard.type(r'$');
+    await _pageUntil(tester, (page) => page.count(_isDark) > 10);
+    await _close(tester);
+  });
+}
+
+/// The app with an empty page, and the cursor in the editor.
+Future<MacKeyboard> _openEmptyPaper(WidgetTester tester) async {
+  _fixSize(tester);
+  if (!RustLib.instance.initialized) await RustLib.init();
+  final folder = Directory.systemTemp.createTempSync('typstwriter_app_');
+  addTearDown(() => folder.deleteSync(recursive: true));
+  File('${folder.path}/main.typ').writeAsStringSync('\n');
+  keepKeyboard();
+  // Before the editor is there, because it asks for the keyboard at once.
+  tester.testTextInput.register();
+  await tester.pumpWidget(await app.openPaper(folder.path));
+  await _pageUntil(tester, (page) => page.count(_isDark) == 0);
+
+  await tester.tap(find.byType(EditorView));
+  await _until(tester, () => tester.testTextInput.hasAnyClients);
+  return MacKeyboard(tester);
 }
 
 /// The tests count pixels, so the app draws at the same size on every computer,

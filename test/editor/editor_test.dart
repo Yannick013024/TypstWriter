@@ -74,6 +74,29 @@ void main() {
     });
   });
 
+  // What macOS inserts comes from its layout file. With U.S. International and
+  // with U.S. it is `ˆ`, another character than the `^` of Typst.
+  group('R-004, D17: Shift+6 becomes the ^ of Typst,', () {
+    for (final next in ['2', '(', 'x']) {
+      testEditor('then $next, in one message', r'$x$', (e) async {
+        await e.place(r'$x');
+        await e.keyboard.press(null, [mark('ˆ')]);
+        await e.keyboard.press(null, [insert('ˆ$next')]);
+        expect(e.text, '\$x^$next\$');
+        expect(e.keyboard.line, e.text);
+      });
+
+      // The second message leaves before the first answer of the app arrives.
+      testEditor('then $next, in two messages', r'$x$', (e) async {
+        await e.place(r'$x');
+        await e.keyboard.press(null, [mark('ˆ')]);
+        await e.keyboard.press(null, [insert('ˆ'), insert(next)]);
+        expect(e.text, '\$x^$next\$');
+        expect(e.keyboard.line, e.text);
+      });
+    }
+  });
+
   // Recorded on macOS 27.2: such a key first inserts the waiting accent, and
   // then gives its own command.
   group('R-004, D9: a key right after a waiting accent,', () {
