@@ -322,6 +322,16 @@ void main() {
       }
     }
 
+    testEditor('the app draws between two messages of a key', '', (e) async {
+      await e.keyboard.typeOnMac('^');
+      const key = LogicalKeyboardKey.quote;
+      await e.tester.sendKeyDownEvent(key, platform: 'macos');
+      await e.keyboard.call([insert('ˆ'), mark('"')], frames: true);
+      await e.tester.sendKeyUpEvent(key, platform: 'macos');
+      await e.keyboard.typeOnMac('m');
+      expect(e.text, '^"m');
+    });
+
     testEditor('holding a key after ^', '', (e) async {
       await e.keyboard.typeOnMac('^');
       const two = LogicalKeyboardKey.numpad2;

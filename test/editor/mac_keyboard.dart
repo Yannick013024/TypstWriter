@@ -46,11 +46,16 @@ class MacKeyboard {
   }
 
   /// For example a choice from the list of symbols of macOS.
-  Future<void> insertWithoutKey(String text) => callWithoutKey(insert(text));
+  Future<void> insertWithoutKey(String text) => call([insert(text)]);
 
-  Future<void> callWithoutKey(MacCall call) async {
+  /// All messages are on their way before the app answers the first one.
+  /// [frames]: the app draws after every message.
+  Future<void> call(List<MacCall> calls, {bool frames = false}) async {
     _readAnswers();
-    await _send(call(this));
+    for (final message in [for (final call in calls) call(this)]) {
+      await _send(message);
+      if (frames) await tester.pump();
+    }
   }
 
   /// The line of text with the cursor, as the engine knows it.
@@ -135,13 +140,7 @@ class MacKeyboard {
     List<MacCall> Function() calls,
   ) async {
     final taken = await tester.sendKeyDownEvent(key, platform: 'macos');
-    if (!taken && _readAnswers()) {
-      // Both messages of one key are on their way before the app answers.
-      final messages = [for (final call in calls()) call(this)];
-      for (final message in messages) {
-        await _send(message);
-      }
-    }
+    if (!taken && _readAnswers()) await call(calls());
   }
 
   /// Takes over what the app answered since the last key, like the engine. An

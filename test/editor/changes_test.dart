@@ -1,5 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_tester.dart';
@@ -79,31 +78,18 @@ void main() {
     ('a symbol after ^, two messages', [insert('ˆ'), insert('é')], '^é'),
     ('another layout after ^', [insert('ˆ')], '^'),
   ]) {
-    for (final together in [false, true]) {
-      testEditor('D17: $name, without a key, together: $together', '', (
-        e,
-      ) async {
-        final heard = <String>[];
-        await e.keyboard.typeOnMac('^');
-        e.controller.addListener(() => heard.add(e.text));
-        for (final call in calls) {
-          await e.keyboard.callWithoutKey(call);
-          if (!together) await e.tester.pump();
-        }
-        await e.tester.pump();
-        expect(e.text, result);
-        expect(heard.last, result);
-        expect(heard.join(), isNot(contains('ˆ')));
-        expect(e.keyboard.line, e.text);
-      });
-    }
+    testEditor('D17: $name, without a key', '', (e) async {
+      final heard = <String>[];
+      await e.keyboard.typeOnMac('^');
+      e.controller.addListener(() => heard.add(e.text));
+      await e.keyboard.call(calls);
+      await e.tester.pump();
+      expect(e.text, result);
+      expect(heard.last, result);
+      expect(heard.join(), isNot(contains('ˆ')));
+      expect(e.keyboard.line, e.text);
+    });
   }
-
-  testEditor('D17: closing the editor before the next frame', '', (e) async {
-    await e.keyboard.typeOnMac('^');
-    await e.keyboard.insertWithoutKey('ˆ');
-    await e.tester.pumpWidget(const SizedBox());
-  });
 
   testEditor('D17: a symbol after ^", without a key', '', (e) async {
     final heard = <String>[];

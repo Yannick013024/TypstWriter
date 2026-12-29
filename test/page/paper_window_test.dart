@@ -267,6 +267,13 @@ void main() {
     expect(window.typst.texts, ['start']);
   });
 
+  testWindow('D17: closing the window before a ^ is ready', (window) async {
+    await window.type('a');
+    await window.keyboard.typeOnMac('^');
+    await window.keyboard.insertWithoutKey('ˆ');
+    await window.close(); // Fails if the next frame still changes the text.
+  });
+
   testWindow('closing the window just after an error', (window) async {
     await window.answer(errors: ['an error']);
     await window.close(); // Fails if the message still wants to appear.
