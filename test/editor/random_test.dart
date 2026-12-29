@@ -43,6 +43,7 @@ void main() {
           if (at < 0) continue;
           final itsLetters = red.sublist(at, at + word.length);
           expect(itsLetters, everyElement(true), reason: '$word, $why\n$drawn');
+          expect(drawn, contains(word), reason: 'in two parts, $why');
         }
         for (final part in RegExp('<([^>]*)>').allMatches(drawn)) {
           expect(
@@ -56,8 +57,19 @@ void main() {
       for (var i = 0; i < 40; i++) {
         final word = words[random.nextInt(words.length)];
         if (i % 5 == 0 && e.text.contains(word) && underlined.add(word)) {
+          final whileDeleting = random.nextBool();
+          log.add('underline $word, while deleting: $whileDeleting');
+          if (whileDeleting) {
+            final end = e.text.indexOf(word) + word.length;
+            await e.place(e.text.substring(0, end));
+            await e.keyboard.type('x');
+            await e.pause();
+            await e.keyboard.press(LogicalKeyboardKey.backspace);
+          }
           e.underlineWord(word);
-          log.add('underline $word');
+          if (whileDeleting) {
+            await e.keyboard.press(LogicalKeyboardKey.backspace);
+          }
         }
         final name = actions.keys.elementAt(random.nextInt(actions.length));
         log.add(name);
@@ -110,6 +122,12 @@ final actions = <String, Action>{
   'redo': (e, _) => e.redo(),
   'Ctrl+T': (e, _) =>
       e.shortcut(LogicalKeyboardKey.keyT, LogicalKeyboardKey.control),
+  'Ctrl+T twice': (e, _) async {
+    const control = LogicalKeyboardKey.control;
+    await e.shortcut(LogicalKeyboardKey.keyT, control);
+    await e.keyboard.press(LogicalKeyboardKey.arrowLeft);
+    await e.shortcut(LogicalKeyboardKey.keyT, control);
+  },
   'cut': (e, _) => e.shortcut(LogicalKeyboardKey.keyX, meta),
   'delete line': (e, _) => e.shortcut(LogicalKeyboardKey.keyD, meta),
   'Tab': (e, _) => e.keyboard.press(tab),

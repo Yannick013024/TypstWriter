@@ -794,6 +794,7 @@ void main() {
       '"a" "|"': '"a" ',
       '""|""': '"""',
       // The rule counts per line, so it does not see that the first " closes.
+      // The programmer accepted this limit until phase 3.
       '"a\n"|"': '"a\n',
     };
     cases.forEach((before, after) {

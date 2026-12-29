@@ -216,7 +216,8 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     final behind = extentLine.substring(cursor);
     // The first, third, fifth " of a line opens a text, the others close one.
     // This is wrong if the text began on an earlier line, or if a loose " stands
-    // in front. Then Backspace takes one " too few or too many.
+    // in front. Then Backspace takes one " too few or too many. The programmer
+    // accepted this limit until phase 3.
     final opensText = '"'.allMatches(before).length.isOdd && !_repeating;
     final emptyPair =
         before.endsWith('(') && behind.startsWith(')') ||
