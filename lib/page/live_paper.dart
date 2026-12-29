@@ -13,9 +13,23 @@ class LivePaper extends ChangeNotifier {
   List<PageSize> get pages => _pages;
   List<PageSize> _pages = const [];
 
+  /// The newest text, if Typst does not have it yet.
+  String? _next;
+  bool _compiling = false;
+
+  /// Shows the pages of this text, unless a newer text comes first. Typst gets
+  /// one text at a time, so an old result can never replace a newer one.
   Future<void> update(String text) async {
-    final result = await _paper.compile(text: text);
-    _pages = result.pages;
-    notifyListeners();
+    _next = text;
+    if (_compiling) return;
+    _compiling = true;
+    while (_next != null) {
+      final newest = _next!;
+      _next = null;
+      final result = await _paper.compile(text: newest);
+      _pages = result.pages;
+      notifyListeners();
+    }
+    _compiling = false;
   }
 }
