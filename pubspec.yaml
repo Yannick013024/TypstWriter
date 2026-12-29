@@ -21,3 +21,8 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    # The paper that the app starts with.
+    - assets/sample/
