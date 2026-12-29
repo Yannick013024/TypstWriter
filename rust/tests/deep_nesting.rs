@@ -33,3 +33,19 @@ fn a_deeply_nested_text_does_not_end_the_app() {
         assert!(paper.draw(0, 1.0).unwrap().is_some(), "{name}");
     }
 }
+
+/// Rust clears a closed paper level by level, on the thread that closes it.
+#[test]
+fn closing_a_deeply_nested_paper_does_not_end_the_app() {
+    let folder = TestFolder::new();
+    for (name, text) in [
+        ("calls", format!("#\"a\"{}", ".trim()".repeat(40_000))),
+        ("sum", format!("#({}1)", "1+".repeat(80_000))),
+    ] {
+        println!("{name}");
+        let paper = folder.open_paper();
+        assert_eq!(paper.compile(text).problems, [], "{name}");
+
+        drop(paper);
+    }
+}
