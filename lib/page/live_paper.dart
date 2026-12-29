@@ -26,6 +26,8 @@ class LivePaper extends ChangeNotifier {
   /// The newest text, if Typst does not have it yet.
   String? _next;
   bool _compiling = false;
+  Timer? _timer;
+  bool _closed = false;
 
   /// Shows the pages of this text, unless a newer text comes first. Typst gets
   /// one text at a time, so an old result can never replace a newer one.
@@ -36,7 +38,7 @@ class LivePaper extends ChangeNotifier {
     while (_next != null) {
       final newest = _next!;
       _next = null;
-      final timer = Timer(const Duration(seconds: 10), () {
+      _timer = Timer(const Duration(seconds: 10), () {
         _takesLong = true;
         notifyListeners();
       });
@@ -53,10 +55,18 @@ class LivePaper extends ChangeNotifier {
           ),
         ];
       }
-      timer.cancel();
+      if (_closed) return;
+      _timer?.cancel();
       _takesLong = false;
       notifyListeners();
     }
     _compiling = false;
+  }
+
+  @override
+  void dispose() {
+    _closed = true;
+    _timer?.cancel();
+    super.dispose();
   }
 }
