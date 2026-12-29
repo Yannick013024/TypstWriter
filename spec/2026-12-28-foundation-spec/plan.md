@@ -1,5 +1,5 @@
 # Plan: Foundation
-Status: approved on 2026-12-28
+Status: approved on 2026-12-28. Feature 5 approved on 2026-12-29
 
 Goal: you type Typst code on the left and see the real page on the right.
 
@@ -73,6 +73,24 @@ Size: about 320 lines, of which 80 test tools + 200 lines of tests
 4.7 Refactor and review.
 
 If a time limit fails: stop and decide together. No limit is loosened without your approval.
+
+## Feature 5: Simpler editor
+Requirements: R-004, R-005
+Depends on: 4
+Mode: sequential, because it changes files of features 2 and 4
+Files: `lib/editor/`, `test/editor/`, `integration_test/`
+Run alone: `flutter test integration_test` and `tool/test_macos.sh` one at a time, because they open a window. The speed measurement of 5.6 with nothing else running and nobody at the Mac.
+Size: about 200 to 300 lines of app code less, and fewer tests
+
+Asked by the programmer in the review of phase 1: use what `re_editor` already does, and override only what is needed. Tests of behaviour that the changed cases D4, D8, D12 and D13 no longer ask for are changed or removed. All other tests stay.
+
+5.1 Failing tests, then implement: the undo of `re_editor` instead of our own, with a new step after a pause of 1 second (D8), and scrolling to the change (D15). An accent and its letter stay one step, and undo never gives the `ˆ` or `˜` of macOS back (D17, D18). Remove `undo_steps.dart`.
+5.2 Failing tests, then implement: Backspace and Delete of `re_editor` (D12, D13). Backspace on a waiting accent still removes only that accent (D9).
+5.3 Remove the overrides that only report what changed: `cut`, `deleteSelectionLines`, `moveSelectionLinesUp`, `moveSelectionLinesDown`, `transposeCharacters`, `applyIndent` and `applyOutdent`, with `Swapped` and the history of underlines. One simple comparison of the old and the new text moves the underlines (D4).
+5.4 Failing test, then implement: `ˆ` and `˜` only become `^` and `~` on macOS (D17, D18).
+5.5 Refactor: remove what nothing uses any more.
+5.6 Measure R-003, R-007 and R-008 again.
+5.7 Review. **Stop:** you try the editor and read the code.
 
 ## Biggest risks
 - Building on Windows and Linux is unproven, so it comes first.

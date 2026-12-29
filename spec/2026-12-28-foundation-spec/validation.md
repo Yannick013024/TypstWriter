@@ -101,21 +101,21 @@ Other input:
 | D1 Accent with a quote key | U.S. International – PC: `'`+`e`, `"`+`e`, `'`+`c`, `` ` ``+`a` | `é`, `ë`, `ç`, `à`, without an extra quote | R-004 |
 | D2 Ordinary apostrophe | `foto's`, `'s avonds`, `don't` | Exactly that | Own judgement |
 | D3 Quote key without an accent | U.S. International – PC: `'`+`s`, `"`+space | `'s` and `"`. Nothing lost or doubled | Own judgement |
-| D4 Edits around the underlined word | `een fout woord` with `fout` underlined. Type in front of it, press Enter in front of it, type inside it, type behind it, delete it, undo | The line stays on the word, grows only when typing inside it, disappears with it, and returns with undo | R-005 and decision |
+| D4 Edits around the underlined word | `een fout woord` with `fout` underlined. Type in front of it, press Enter in front of it, type inside it, type behind it, delete it, undo | The line stays on the word, grows only when typing inside it, and disappears with it. After undo, moving a line, Ctrl+T, Tab or an edit between equal letters it may be missing or slightly off, because from phase 3 on Typst gives the places again after every edit. It never causes a crash or changes the text | R-005 and decision, changed on 2026-12-29 |
 | D5 Emoji in front of it | `x 👩‍🎓 café #fout y` with `fout` underlined | Only `fout` is underlined | Own judgement |
 | D6 Accent made of two characters | Paste `cafe` + U+0301, press Backspace once | `caf`: the whole letter is removed | Own judgement |
 | D7 Unusual line breaks | `een` U+000B `twee` U+2028 `drie` CR LF `vier` LF `#fout`, with `fout` underlined | Only `fout` is underlined | Own judgement |
-| D8 Undo per pause | Type `een`, wait more than 1 second, type ` twee`, undo. Then move the cursor and redo | `een` after undo, `een twee` after redo. Moving the cursor alone does not lose redo | Decision, 2026-12-28 |
+| D8 Undo per pause | Type `een`, wait more than 1 second, type ` twee`, undo, redo | `een` after undo, `een twee` after redo. This is the undo of `re_editor` with a new step after a pause. So typing in another line is also a new step, every Backspace is a step of its own, and moving the cursor after undo loses redo | Decision, changed on 2026-12-29 |
 | D9 Key right after a waiting accent | U.S. International – PC: `"`+Enter, and `"`+Backspace | The quote and a new line. With Backspace the waiting quote disappears and nothing else | Decision, 2026-12-28 |
 | D10 Whole words with accents | The cursor behind `één`, also with a loose accent: Option+Backspace, or Option+arrow. On Windows and Linux Ctrl instead of Option | The whole word is removed or jumped over | Decision, 2026-12-28 |
 | D11 Font of the editor | `iiii` and `WWWW` | The same width. Menlo on macOS, Consolas on Windows, DejaVu Sans Mono on Linux | Decision, 2026-12-28 |
-| D12 Backspace and Delete | Backspace directly after the opening symbol of `()`, `""`, `( )`, `(a)`, `[]`, `{}` and `''`, Backspace in an indent of 4 spaces, and Delete in front of 2 spaces | Both symbols disappear only with `()` and `""`, and only if nothing is between them, not even a space. In every other case one character | Decision, 2026-12-28 |
-| D13 Quotes of two texts | `"a""b"` with the cursor between the two middle quotes, Backspace | Only the quote in front of the cursor disappears, because the two do not belong together. Accepted until phase 3: the quotes are counted per line, so a loose `"` earlier in the line, or a text that began on an earlier line, can give one quote too few or too many | Decision, 2026-12-29 |
+| D12 Backspace and Delete | Backspace directly after the opening symbol of `()`, `""`, `( )`, `(a)`, `[]`, `{}` and `''`, Backspace in an indent of 4 spaces, and Delete in front of 2 spaces | The rules of `re_editor`: both symbols disappear with `()`, `""`, `[]`, `{}`, `''` and ` `` `, if nothing is between them, not even a space. Backspace in the indent removes 2 spaces, and Delete in front of 2 spaces removes both. In every other case one character | Decision, changed on 2026-12-29 |
+| D13 Quotes of two texts | `"a""b"` with the cursor between the two middle quotes, Backspace | Both quotes disappear, as `re_editor` does. Accepted until phase 3 | Decision, changed on 2026-12-29 |
 | D14 Apostrophe in a word | Option+Backspace or Option+arrow behind `foto's`. On Windows and Linux Ctrl | `foto's` is one word | Decision, 2026-12-29 |
 | D15 Undo out of sight | Edit line 1 of a long text, scroll down, undo | The text scrolls to the change. The same with redo | Decision, 2026-12-29 |
 | D16 Click while an accent waits | U.S. International – PC: `"`, then click in another line and type `x` | The quote stays where it was typed, and `x` appears where the user clicked | Decision, 2026-12-29 |
-| D17 A waiting `^` that gets no letter | U.S. International – PC: Shift+6 and then `2`, `(`, Enter or a click | `^2`, `^(` and so on, with the ordinary sign that Typst knows, not the look-alike `ˆ` that macOS sends. `ê` stays a letter. Pasted or opened text does not change | Found by the programmer in task 4.6. Decision, 2026-12-29 |
-| D18 A waiting `~` that gets no letter | U.S. International – PC: Shift+\` and then `x` | `~x`, by the same rule as D17. `ñ` and `ã` stay letters | Decision, 2026-12-29 |
+| D17 A waiting `^` that gets no letter | U.S. International – PC: Shift+6 and then `2`, `(`, Enter or a click | `^2`, `^(` and so on, with the ordinary sign that Typst knows, not the look-alike `ˆ` that macOS sends. `ê` stays a letter. Pasted or opened text does not change. Only on macOS: other systems have not shown this look-alike | Found by the programmer in task 4.6. Decision, 2026-12-29 |
+| D18 A waiting `~` that gets no letter | U.S. International – PC: Shift+\` and then `x` | `~x`, by the same rule as D17, and also only on macOS. `ñ` and `ã` stay letters | Decision, 2026-12-29 |
 
 ## Check it yourself
 
@@ -125,7 +125,8 @@ Other input:
 4. Switch to the U.S. International – PC layout and type `'` `e` and `"` `e`. You see `é` and `ë`.
 5. Type a sentence. It appears in the page without pressing a button.
 6. Type `#text(red)[abc` without closing it. The page stays and an error message appears. Type `]`. The page is updated.
-7. Start the app with the 200-page paper. Type for a while in the middle and scroll through the pages. Typing feels immediate and the page keeps up.
+7. Start the app with the 200-page paper. Type for a while in the middle and scroll through the pages. Typing feels immediate and the page keeps up. Switch to another program and back a few times, and type again right away.
+8. Type a few words, wait 2 seconds, and type a few more. Undo removes only the last ones, and redo brings them back.
 
 ## Security
 
@@ -137,12 +138,12 @@ Other input:
 
 ## Ready to merge when
 
-- [x] Every MUST and MUST NOT has a passing test
+- [ ] Every MUST and MUST NOT has a passing test
 - [x] Every SHOULD and SHOULD NOT is met, or the deviation is explained
-- [x] The full test suite passes
+- [ ] The full test suite passes
 - [ ] The automated test run on the pull request is green
-- [x] The review has no blocking findings
-- [x] The programmer reviewed each feature before it was merged into the spec branch
+- [ ] The review has no blocking findings
+- [ ] The programmer reviewed each feature before it was merged into the spec branch
 - [ ] The programmer did the manual checks
 
 ## Results
