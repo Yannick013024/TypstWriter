@@ -41,6 +41,21 @@ void main() {
       expect(view.shown, [2]);
     },
   );
+
+  testView('B1: an old drawing never replaces a newer one', (view) async {
+    await view.compile(1);
+    await view.compile(1);
+    await view.compile(1);
+    expect(view.typst.drawn, [0], reason: 'one drawing at a time');
+
+    await view.answer(0, width: 1);
+    expect(view.shown, [1], reason: 'the page follows during typing');
+    expect(view.typst.drawn, [0, 0], reason: 'then only the newest');
+
+    await view.answer(1, width: 3);
+    expect(view.shown, [3]);
+    expect(view.typst.drawn, [0, 0]);
+  });
 }
 
 /// Tests the pages in a window of 800 by 600.
