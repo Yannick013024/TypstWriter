@@ -167,8 +167,30 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   @override
   void edit(TextEditingValue newValue) {
-    _run(() => super.edit(newValue), keys: Keys.typing);
-    if (!isComposing && baseLine.text == _lineWithAccent) _repeatKey();
+    final typed = _forTypst(newValue);
+    _run(() => super.edit(typed), keys: Keys.typing);
+    if (!isComposing && newValue.text == _lineWithAccent) _repeatKey();
+  }
+
+  /// Some keyboard layouts of macOS have their own character for an accent that
+  /// gets no letter. This is what Typst has in its place.
+  static const _signs = {'ˆ': '^'};
+
+  /// Where this key press left such a sign in the line, or null.
+  int? _signAt;
+
+  /// Gives [next] with the sign of Typst, if the waiting accent got no letter.
+  /// macOS can send the accent and the next letter in two messages. The second
+  /// one was made before macOS knew the new sign, so it still has the old one.
+  TextEditingValue _forTypst(TextEditingValue next) {
+    final waits =
+        isComposing && _signs.containsKey(composing.textInside(baseLine.text));
+    final at = waits ? composing.start : _signAt;
+    if (at == null || at >= next.text.length) return next;
+    final sign = _signs[next.text[at]];
+    if (sign == null || next.composing.start == at) return next;
+    _signAt = at;
+    return next.copyWith(text: next.text.replaceRange(at, at + 1, sign));
   }
 
   /// re_editor drops every key that is pressed while an accent waits for its
@@ -177,6 +199,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   late final focusNode = FocusNode(
     onKeyEvent: (_, key) {
       if (key is KeyUpEvent) return KeyEventResult.ignored;
+      _signAt = null;
       final line = baseLine.text;
       final waits = isComposing && _accent.hasMatch(composing.textInside(line));
       _droppedKey = waits ? key : null;

@@ -135,7 +135,8 @@ void main() {
           insert(accent),
           command('insertNewline:'),
         ]);
-        expect(e.text, 'een$accent\n twee');
+        final sign = accent == 'ˆ' ? '^' : accent; // D17
+        expect(e.text, 'een$sign\n twee');
       });
     }
 

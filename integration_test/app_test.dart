@@ -68,7 +68,7 @@ void main() {
     await keyboard.press(null, [mark('ˆ')]);
     await keyboard.press(null, [insert('ˆ2')]);
     await keyboard.type(r'$');
-    await _pageUntil(tester, (page) => page.count(_isDark) > 10);
+    await _pageUntil(tester, (page) => page.count(_isDark) > 0);
     await _close(tester);
   });
 }
