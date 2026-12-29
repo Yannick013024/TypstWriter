@@ -80,6 +80,101 @@ void main() {
       expect(e.text, last, reason: 'redo of seed $seed: $log');
       check('redo of seed $seed: $log');
     });
+
+    // D8: a simple model of undo. [mustCome] has the texts that undo has to
+    // give again, in the right order. Undo may stop at more texts.
+    testEditor('random undo $seed', text, (e) async {
+      final random = Random(seed);
+      final existed = {text}, mustCome = <String>[], log = <String>[];
+      final edits = [
+        for (final name in actions.keys)
+          if (name != 'undo' && name != 'redo') name,
+      ];
+      var undoing = false, signals = 0;
+      e.controller.addListener(() {
+        signals++;
+        if (!undoing) existed.add(e.text);
+      });
+
+      /// Presses the key until nothing changes, and gives the texts in between.
+      Future<List<String>> all(Future<void> Function() key) async {
+        final texts = [e.text];
+        while (true) {
+          signals = 0;
+          await key();
+          final reason = 'seed $seed: $log\n$texts\n${e.text}';
+          expect(signals, e.text == texts.last ? 0 : 1, reason: reason);
+          if (e.text == texts.last) return texts;
+          expect(existed, contains(e.text), reason: reason);
+          expect(texts.length, lessThan(500), reason: reason);
+          texts.add(e.text);
+        }
+      }
+
+      for (var round = 0; round < 4; round++) {
+        for (var i = 0; i < 10; i++) {
+          final name = edits[random.nextInt(edits.length)];
+          log.add(name);
+          if (name == 'type over') await select(e, random);
+          final before = e.text;
+          await actions[name]!(e, random);
+          // At the edge of the text nothing was selected, so the x only comes
+          // behind the letters before it.
+          final onlyTyped =
+              name == 'type over' && e.text.length > before.length;
+          if (e.text != before && ownStep.contains(name) && !onlyTyped) {
+            mustCome.add(before);
+          }
+        }
+
+        undoing = true;
+        final last = e.text;
+        final back = await all(e.undo);
+        final reason = 'seed $seed: $log\n$back';
+        expect(back.last, text, reason: reason);
+        final texts = back.reversed.toList();
+        var at = 0;
+        for (final must in mustCome) {
+          at = texts.indexOf(must, at);
+          expect(at, isNot(-1), reason: '"$must" is lost, $reason');
+        }
+        expect(await all(e.redo), texts, reason: reason);
+        expect(e.text, last, reason: reason);
+
+        // Go on from a text in the middle. Now every step in front is known.
+        final steps = random.nextInt(texts.length);
+        for (var i = 0; i < steps; i++) {
+          await e.undo();
+        }
+        log.add('undo $steps times');
+        undoing = false;
+        mustCome
+          ..clear()
+          ..addAll(texts.take(texts.length - steps));
+      }
+    });
+  }
+}
+
+/// Edits that always are a step of their own.
+const ownStep = {
+  'type over',
+  'paste',
+  'cut',
+  'delete line',
+  'Tab',
+  'Shift+Tab',
+  'Ctrl+T',
+  'Enter',
+};
+
+/// Selects at most six letters, to the left or to the right.
+Future<void> select(EditorTester e, Random random) async {
+  final arrow = random.nextBool()
+      ? LogicalKeyboardKey.arrowLeft
+      : LogicalKeyboardKey.arrowRight;
+  for (var i = random.nextInt(6); i >= 0; i--) {
+    await e.shortcut(arrow, shift);
   }
 }
 
@@ -90,6 +185,8 @@ typedef Action = Future<void> Function(EditorTester e, Random random);
 
 final actions = <String, Action>{
   'type': (e, _) => e.keyboard.type('x-'),
+  // The random undo test selects something first.
+  'type over': (e, _) => e.keyboard.type('x'),
   'pause': (e, _) => e.pause(),
   'click': (e, random) => e.click(random.nextInt(6), random.nextInt(12)),
   'accent, click': (e, random) async {

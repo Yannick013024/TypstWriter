@@ -1177,6 +1177,25 @@ void main() {
         });
       }
 
+      // The line below moves up, and the cursor lands in the middle of a letter.
+      for (final key in [LogicalKeyboardKey.keyX, LogicalKeyboardKey.keyD]) {
+        testEditor(
+          'undo, Cmd+${key.keyLabel}, undo, $name',
+          'koffie\ncaf$letter x',
+          (e) async {
+            await e.place('koff');
+            await e.keyboard.type('x');
+            await e.undo();
+            await e.shortcut(key, LogicalKeyboardKey.meta);
+            expect(e.text, 'caf$letter x');
+            await e.undo();
+            expect(e.text, 'koffie\ncaf$letter x');
+            await e.redo();
+            expect(e.text, 'caf$letter x');
+          },
+        );
+      }
+
       const up = LogicalKeyboardKey.arrowUp;
       const down = LogicalKeyboardKey.arrowDown;
       const alt = LogicalKeyboardKey.alt, tab = LogicalKeyboardKey.tab;
