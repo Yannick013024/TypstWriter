@@ -61,7 +61,7 @@ void main() {
 
       for (var i = 0; i < 60; i++) {
         final line = random.nextInt(lines.length);
-        final chosen = random.nextInt(6);
+        final chosen = random.nextInt(7);
         log.add('$chosen on $line');
         if (chosen <= 1) {
           final other = chosen == 0 ? line - 1 : line + 1;
@@ -84,6 +84,12 @@ void main() {
           await e.pause();
           steps.length = done;
           steps.add([_Type(last)..run(lines)]);
+          done++;
+        } else if (chosen == 5 && lines[line] != last) {
+          await goTo(line);
+          await e.shortcut(LogicalKeyboardKey.keyD, LogicalKeyboardKey.meta);
+          steps.length = done;
+          steps.add([_Delete(line)..run(lines)]);
           done++;
         } else if (chosen == 3 && done > 0) {
           await e.undo();
@@ -146,4 +152,16 @@ class _Type implements _Edit {
 
   @override
   void takeBack(List<_Line> lines) => line.text = line.text.substring(1);
+}
+
+class _Delete implements _Edit {
+  _Delete(this.index);
+  final int index;
+  late _Line line;
+
+  @override
+  void run(List<_Line> lines) => line = lines.removeAt(index);
+
+  @override
+  void takeBack(List<_Line> lines) => lines.insert(index, line);
 }
