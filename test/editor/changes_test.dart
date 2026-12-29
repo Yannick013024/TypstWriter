@@ -71,6 +71,14 @@ void main() {
     expect(heard, ['x^2^']);
   });
 
+  testEditor('D17: no signal with a loose ˆ', '', (e) async {
+    final heard = <String>[];
+    e.controller.addListener(() => heard.add(e.text));
+    await e.keyboard.typeOnMac('^2^"m');
+    // The accents that wait are still in the text, as before.
+    expect(heard, ['ˆ', '^2', '^2ˆ', '^2^"m']);
+  });
+
   testEditor('a signal for the very first letter', 'een', (e) async {
     var signals = 0;
     e.controller.addListener(() => signals++);

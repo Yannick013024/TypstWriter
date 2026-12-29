@@ -78,7 +78,9 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     } else {
       changes = sameText ? [] : [_replaced(old, before)];
     }
-    if (sameText) {
+    if (_isCorrection) {
+      _undoSteps.correctLast(value, changes);
+    } else if (sameText) {
       _undoSteps.addToLast(changes);
     } else {
       _undoSteps.add(before, value, changes, keys: _keys, places: underlines);
@@ -207,8 +209,12 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     _looseSigns.clear();
     final lines = re.CodeLines.from(codeLines);
     lines[selection.baseIndex] = baseLine.copyWith(text: text);
-    _run(() => value = value.copyWith(codeLines: lines), keys: Keys.typing);
+    _isCorrection = true;
+    value = value.copyWith(codeLines: lines);
+    _isCorrection = false;
   }
+
+  bool _isCorrection = false;
 
   static bool _isCommand(KeyEvent key) {
     final plane = key.logicalKey.keyId & LogicalKeyboardKey.planeMask;

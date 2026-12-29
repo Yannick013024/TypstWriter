@@ -74,6 +74,12 @@ class UndoSteps {
     if (canUndo) _steps[_done - 1].changes.addAll(changes);
   }
 
+  /// Remembers that the app corrected the text that was just typed.
+  void correctLast(re.CodeLineEditingValue after, List<TextChange> changes) {
+    _steps[_done - 1].after = after;
+    addToLast(changes);
+  }
+
   /// Remembers an edit, as a part of the last step or as a new one.
   void add(
     re.CodeLineEditingValue before,

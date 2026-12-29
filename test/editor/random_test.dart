@@ -123,13 +123,21 @@ final actions = <String, Action>{
   'sign': (e, random) async {
     final accent = random.nextBool() ? 'ˆ' : '˜';
     await e.keyboard.press(null, [mark(accent)]);
-    await switch (random.nextInt(5)) {
-      0 => e.keyboard.press(null, [insert('${accent}x')]),
-      1 => e.keyboard.press(null, [insert(accent), insert('x')]),
-      2 => e.click(random.nextInt(6), random.nextInt(12)),
-      3 => e.keyboard.press(LogicalKeyboardKey.enter, [insert(accent)]),
+    await switch (random.nextInt(3)) {
+      0 => e.click(random.nextInt(6), random.nextInt(12)),
+      1 => e.keyboard.press(LogicalKeyboardKey.enter, [insert(accent)]),
       _ => e.keyboard.press(LogicalKeyboardKey.arrowUp, [insert(accent)]),
     };
+  },
+  // The x ends the last accent, so afterwards nothing waits.
+  'accents': (e, random) async {
+    final keys = [for (var i = 0; i < 5; i++) "^~'x"[random.nextInt(4)], 'x'];
+    await e.keyboard.typeOnMac(
+      keys.join(),
+      oneMessage: random.nextBool(),
+      fast: random.nextBool(),
+    );
+    expect(e.text, contains(keys.join()));
   },
   'paste': (e, _) => e.paste('x\nx'),
   'undo': (e, _) => e.undo(),
