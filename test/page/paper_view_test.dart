@@ -56,6 +56,22 @@ void main() {
     expect(view.shown, [3]);
     expect(view.typst.drawn, [0, 0]);
   });
+
+  testView('R-009, B2: during an error, page 150 is still drawn', (view) async {
+    await view.compile(200);
+    final before = view.typst.drawn.length;
+    await view.compile(200, error: 'unclosed delimiter');
+    for (var i = 0; i < before; i++) {
+      await view.answer(i, width: 1);
+    }
+    expect(view.typst.drawn, hasLength(before), reason: 'nothing changed');
+
+    await view.scrollTo(149);
+
+    expect(view.typst.drawn, contains(149));
+    await view.answer(view.typst.drawn.indexOf(149), width: 150);
+    expect(view.shown, contains(150));
+  });
 }
 
 /// Tests the pages in a window of 800 by 600.
@@ -105,6 +121,19 @@ class ViewTester {
       await tester.runAsync(() => Future.delayed(_millisecond));
       await tester.pump();
     }
+    await tester.pump();
+  }
+
+  ScrollPosition get scroll =>
+      tester.state<ScrollableState>(find.byType(Scrollable)).position;
+
+  /// Scrolls to a page, if all pages have the same size. The first page is 0.
+  Future<void> scrollTo(int page) async {
+    scroll.jumpTo(
+      (scroll.maxScrollExtent + scroll.viewportDimension) *
+          page /
+          paper.pages.length,
+    );
     await tester.pump();
   }
 
