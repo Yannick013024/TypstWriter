@@ -26,9 +26,24 @@ void main() {
 
     expect(view.shown, [7]);
   });
+
+  testView(
+    'R-006: after an edit the old page stays until the new one is ready',
+    (view) async {
+      await view.compile(1);
+      await view.answer(0, width: 1);
+
+      await view.compile(1);
+      expect(view.typst.drawn, [0, 0]);
+      expect(view.shown, [1]);
+
+      await view.answer(1, width: 2);
+      expect(view.shown, [2]);
+    },
+  );
 }
 
-/// The pages next to each other in a window of 800 by 600.
+/// Tests the pages in a window of 800 by 600.
 void testView(String name, Future<void> Function(ViewTester view) test) {
   testWidgets(name, (tester) async {
     final view = ViewTester(tester);
