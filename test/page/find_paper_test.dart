@@ -44,11 +44,12 @@ void main() {
   });
 
   test('a folder with several .typ files', () {
-    write(['b.typ', 'a.typ']);
+    // The computer gives them in any order.
+    write(['c.typ', 'e.typ', 'b.typ', 'd.typ', 'a.typ']);
     expect(
       message(folder),
       'This folder has no main.typ, but several other .typ files: a.typ, '
-      'b.typ. Start TypstWriter with the path of one of them.\n$folder',
+      'b.typ, c.typ, d.typ, e.typ. Start TypstWriter with the path of one of them.\n$folder',
     );
   });
 

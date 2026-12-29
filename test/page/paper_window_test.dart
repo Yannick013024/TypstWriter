@@ -177,6 +177,11 @@ void main() {
     await window.wait(milliseconds: 20000);
     expect(window.typst.texts, ['start']);
   });
+
+  testWindow('closing the window just after an error', (window) async {
+    await window.answer(errors: ['an error']);
+    await window.close(); // Fails if the message still wants to appear.
+  });
 }
 
 /// The window on a simulated Mac, with a stand-in for Rust.
