@@ -308,6 +308,46 @@ void main() {
       });
     });
 
+    // Seen on macOS 27.2: also a key of the number pad sends two messages.
+    for (final keys in ['x^12', 'x~2', 'x^+1', 'x^-1', 'x^^2', 'x^"2']) {
+      for (final fast in [false, true]) {
+        testEditor('$keys on the number pad, fast: $fast', '', (e) async {
+          await e.keyboard.typeOnMac(keys, fast: fast, numberPad: true);
+          expect(e.text, keys);
+          await e.keyboard.press(LogicalKeyboardKey.arrowRight);
+          await e.keyboard.typeOnMac('y');
+          expect(e.text, '${keys}y');
+          expect(e.keyboard.line, e.text);
+        });
+      }
+    }
+
+    // Keys that never give text. macOS only ends the waiting accent.
+    <LogicalKeyboardKey, String>{
+      LogicalKeyboardKey.enter: 'x^\n|y',
+      LogicalKeyboardKey.numpadEnter: 'x^\n|y',
+      LogicalKeyboardKey.tab: 'x^  |y',
+      LogicalKeyboardKey.backspace: 'x|y',
+      LogicalKeyboardKey.delete: 'x^|',
+      LogicalKeyboardKey.home: '|x^y',
+      LogicalKeyboardKey.end: 'x^y|',
+      LogicalKeyboardKey.arrowRight: 'x^y|',
+      LogicalKeyboardKey.escape: 'x^|y',
+      LogicalKeyboardKey.f5: 'x^|y',
+      LogicalKeyboardKey.pageDown: 'x^|y',
+      LogicalKeyboardKey.audioVolumeUp: 'x^|y',
+      LogicalKeyboardKey.numLock: 'x^|y',
+    }.forEach((key, result) {
+      testEditor('then ${key.debugName}', 'xy', (e) async {
+        await e.place('x');
+        await e.keyboard.typeOnMac('^');
+        await e.keyboard.press(key, [insert('ˆ')]);
+        await e.keyboard.typeOnMac('|');
+        expect(e.text, result);
+        expect(e.text.split('\n'), contains(e.keyboard.line));
+      });
+    });
+
     const enter = LogicalKeyboardKey.enter, left = LogicalKeyboardKey.arrowLeft;
     const backspace = LogicalKeyboardKey.backspace;
     <String, (EditorKeys, String)>{
@@ -335,6 +375,14 @@ void main() {
       FocusManager.instance.primaryFocus!.unfocus();
       await e.tester.pump();
       expect(e.text, 'x^"');
+    });
+
+    testEditor('then Ctrl+T', 'abcd', (e) async {
+      await e.place('abc');
+      await e.keyboard.typeOnMac('^');
+      const control = LogicalKeyboardKey.control;
+      await e.shortcut(LogicalKeyboardKey.keyT, control, [insert('ˆ')]);
+      expect(e.text, 'abcd^');
     });
 
     testEditor('then undo and redo', 'een', (e) async {
