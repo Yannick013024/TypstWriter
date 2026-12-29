@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_tester.dart';
@@ -95,6 +96,48 @@ void main() {
         expect(e.keyboard.line, e.text);
       });
     }
+
+    testEditor('then a click', 'een\ntwee', (e) async {
+      await e.place('een');
+      await e.keyboard.press(null, [mark('ˆ')]);
+      await e.click(1, 2);
+      expect(e.text, 'een^\ntwee');
+      await e.keyboard.type('x');
+      expect(e.text, 'een^\ntwxee');
+      expect(e.keyboard.line, 'twxee');
+    });
+
+    // The ˆ was pasted, or was in the file. It is in the same column.
+    testEditor('but not another ˆ', 'eenˆ\neen\neenˆ', (e) async {
+      await e.place('eenˆ\neen');
+      await e.keyboard.press(null, [mark('ˆ')]);
+      await e.keyboard.press(LogicalKeyboardKey.arrowUp, [
+        insert('ˆ'),
+        command('moveUp:'),
+      ]);
+      await e.keyboard.insertWithoutKey('x');
+      expect(e.text, 'eenˆx\neen^\neenˆ');
+      await e.click(2, 4);
+      expect(e.text, 'eenˆx\neen^\neenˆ');
+    });
+
+    testEditor('then another window', '', (e) async {
+      await e.keyboard.press(null, [mark('ˆ')]);
+      FocusManager.instance.primaryFocus!.unfocus();
+      await e.tester.pump();
+      expect(e.text, '^');
+    });
+
+    testEditor('then a click, without scrolling back', 'een\n' * 200, (
+      e,
+    ) async {
+      await e.keyboard.press(null, [mark('ˆ')]);
+      e.scroll.jumpTo(1000);
+      await e.tester.pump();
+      await e.click(1, 2);
+      expect(e.text, startsWith('^een\n'));
+      expect(e.scroll.pixels, closeTo(1000, 20));
+    });
   });
 
   // Recorded on macOS 27.2: such a key first inserts the waiting accent, and

@@ -42,6 +42,12 @@ class MacKeyboard {
     await tester.pump();
   }
 
+  /// For example a choice from the list of symbols of macOS.
+  Future<void> insertWithoutKey(String text) async {
+    _readAnswers();
+    await _send(insert(text)(this));
+  }
+
   /// The line of text with the cursor, as the engine knows it.
   String get line {
     _readAnswers();
