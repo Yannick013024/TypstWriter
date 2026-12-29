@@ -59,14 +59,30 @@ class MacKeyboard {
 
   /// Types with the U.S. International layout. macOS decides what each key gives,
   /// so an accent that macOS forgot does not come back. [oneMessage]: a waiting
-  /// accent and the next letter come together.
-  Future<void> typeOnMac(String keys, {bool oneMessage = false}) async {
-    for (final key in keys.characters) {
-      const anyKey = LogicalKeyboardKey.keyE;
-      await _pressDown(anyKey, () => _callsFor(key, oneMessage));
-      await tester.sendKeyUpEvent(anyKey, platform: 'macos');
+  /// accent and the next letter come together. [fast]: a key goes down before the
+  /// one in front of it is up.
+  Future<void> typeOnMac(
+    String keys, {
+    bool oneMessage = false,
+    bool fast = false,
+  }) async {
+    const two = [LogicalKeyboardKey.keyE, LogicalKeyboardKey.keyF];
+    LogicalKeyboardKey? down;
+    Future<void> release() async {
+      if (down != null) await tester.sendKeyUpEvent(down!, platform: 'macos');
+      down = null;
+    }
+
+    for (final (i, key) in keys.characters.indexed) {
+      final last = down, next = two[i % 2];
+      await _pressDown(next, () => _callsFor(key, oneMessage));
+      if (last != null) await tester.sendKeyUpEvent(last, platform: 'macos');
+      down = next;
+      if (!fast) await release();
       await tester.pump();
     }
+    await release();
+    await tester.pump();
   }
 
   List<MacCall> _callsFor(String key, bool oneMessage) {
