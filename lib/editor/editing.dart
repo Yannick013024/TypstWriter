@@ -174,7 +174,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   /// Some keyboard layouts of macOS have their own character for an accent that
   /// gets no letter. This is what Typst has in its place.
-  static const _signs = {'ˆ': '^'};
+  static const _signs = {'ˆ': '^', '˜': '~'};
 
   /// Where this key press left such a sign in the line, or null.
   int? _signAt;
