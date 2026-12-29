@@ -1,3 +1,6 @@
+import 'dart:math';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../editor/editor.dart';
@@ -21,6 +24,9 @@ class PaperWindow extends StatefulWidget {
 class _PaperWindowState extends State<PaperWindow> {
   late final _editor = EditorController(text: widget.text);
   late final _paper = LivePaper(widget.paper, () => _editor.text);
+
+  /// The part of the width that the editor has.
+  double _part = 0.5;
 
   @override
   void initState() {
@@ -49,23 +55,41 @@ class _PaperWindowState extends State<PaperWindow> {
           ),
         ),
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: ColoredBox(
-                  color: const Color(0xFFFFFFFF),
-                  child: EditorView(controller: _editor),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: ColoredBox(
-                  color: const Color(0xFFE0E0E0),
-                  child: PaperView(paper: _paper),
-                ),
-              ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, space) {
+              const line = 6.0;
+              final both = max(0.0, space.maxWidth - line);
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: both * _part,
+                    child: ColoredBox(
+                      color: const Color(0xFFFFFFFF),
+                      child: EditorView(controller: _editor),
+                    ),
+                  ),
+                  MouseRegion(
+                    cursor: SystemMouseCursors.resizeColumn,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      dragStartBehavior: DragStartBehavior.down,
+                      onHorizontalDragUpdate: (drag) => setState(() {
+                        final part = _part + drag.delta.dx / both;
+                        _part = part.clamp(0.2, 0.8);
+                      }),
+                      child: const SizedBox(width: line),
+                    ),
+                  ),
+                  Expanded(
+                    child: ColoredBox(
+                      color: const Color(0xFFE0E0E0),
+                      child: PaperView(paper: _paper),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ],
