@@ -109,4 +109,15 @@ void main() {
     await tester.pump(const Duration(seconds: 20));
     expect(paper.takesLong, false);
   });
+
+  testWidgets('B3: closing a paper while Typst is busy', (tester) async {
+    paper.update('slow');
+    paper.update('next');
+    paper.dispose();
+
+    await tester.pump(const Duration(seconds: 10));
+    typst.compiling.last.answer.complete(compiled(1));
+    await tester.pump(const Duration(seconds: 10));
+    expect(typst.texts, ['slow']);
+  });
 }
