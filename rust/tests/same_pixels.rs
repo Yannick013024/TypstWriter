@@ -36,6 +36,16 @@ fn the_date_of_today_is_the_same() {
     assert_same_as_official(&folder, "#datetime.today().display()");
 }
 
+/// C6: the date in another time zone. These two zones are 26 hours apart, so at
+/// least one of them has another date than this computer.
+#[test]
+fn the_date_in_another_time_zone_is_the_same() {
+    let folder = TestFolder::new();
+    let text = "#datetime.today(offset: 14).display()
+        #datetime.today(offset: -12).display()";
+    assert_same_as_official(&folder, text);
+}
+
 /// C7: 100,000 points at 2 pixels per point is more than a graphics card takes.
 #[test]
 fn a_page_that_is_too_large_gives_a_message() {
@@ -61,7 +71,9 @@ fn a_page_of_exactly_the_maximum_size_is_drawn() {
     paper.compile("#set page(width: 4096pt, height: 4pt, margin: 0pt)".into());
 
     assert_eq!(paper.draw(0, 2.0).unwrap().unwrap().width, 8192);
-    assert!(paper.draw(0, 2.001).is_err());
+    // 8,192.4 pixels is rounded down and 8,192.6 is rounded up, as in Typst.
+    assert_eq!(paper.draw(0, 2.0001).unwrap().unwrap().width, 8192);
+    assert!(paper.draw(0, 2.00015).is_err());
 }
 
 /// C2: Typst itself chooses another font.

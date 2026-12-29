@@ -81,6 +81,21 @@ fn a_link_that_does_not_tell_where_it_points_is_refused() {
     assert_eq!(problem.message, "failed to load file (access denied)");
 }
 
+/// A chain of links that does end. macOS follows at most 32 links.
+#[test]
+fn a_link_to_a_link_to_a_link_works() {
+    let folder = TestFolder::new();
+    folder.write("paper/0", "fine");
+    for number in 1..=30 {
+        let before = (number - 1).to_string();
+        link_file(before, folder.path(&format!("paper/{number}")));
+    }
+
+    let result = folder.compile(r#"#assert.eq(read("30"), "fine")"#);
+
+    assert_eq!(messages(&result), [] as [&str; 0]);
+}
+
 /// Links that never end. The official program gives the same message, which
 /// comes from the system.
 #[test]
@@ -115,6 +130,22 @@ fn an_absolute_link_into_the_own_folder_works() {
     link_file(folder.path("paper/ok.txt"), folder.path("paper/link.txt"));
 
     let result = folder.compile(r#"#assert.eq(read("link.txt"), "fine")"#);
+
+    assert_eq!(messages(&result), [] as [&str; 0]);
+}
+
+/// A4: such a link starts at the folder of the paper, not at its own folder.
+#[test]
+fn an_absolute_link_in_a_subfolder_works() {
+    let folder = TestFolder::new();
+    folder.write("paper/ok.txt", "right");
+    folder.write("paper/sub/ok.txt", "wrong");
+    link_file(
+        folder.path("paper/ok.txt"),
+        folder.path("paper/sub/link.txt"),
+    );
+
+    let result = folder.compile(r#"#assert.eq(read("sub/link.txt"), "right")"#);
 
     assert_eq!(messages(&result), [] as [&str; 0]);
 }

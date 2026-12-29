@@ -43,6 +43,21 @@ fn an_error_keeps_the_last_correct_version() {
     assert!(paper.draw(149, 1.0).unwrap() == Some(page_150));
 }
 
+/// Typst can find more than one mistake at a time.
+#[test]
+fn every_mistake_gives_a_message() {
+    let folder = TestFolder::new();
+
+    let result = folder.compile("#let 1\n\n#let 2\n\n#text(red)[abc");
+
+    let messages = result.problems.iter().map(|problem| &problem.message);
+    let expected = "expected pattern, found integer";
+    assert_eq!(
+        messages.collect::<Vec<_>>(),
+        [expected, expected, "unclosed delimiter"]
+    );
+}
+
 /// B4: a photo that is added to the folder appears after the next letter.
 #[test]
 fn a_photo_added_later_appears_after_the_next_edit() {
