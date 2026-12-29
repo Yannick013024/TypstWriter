@@ -300,6 +300,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   void moveSelectionLinesUp() => _run(
     super.moveSelectionLinesUp,
     changes: (old, before) {
+      // As in JavaScript: const { startIndex, endIndex } = before.selection
       final re.CodeLineSelection(:startIndex, :endIndex) = before.selection;
       return [old.swap(startIndex - 1, startIndex, endIndex)];
     },

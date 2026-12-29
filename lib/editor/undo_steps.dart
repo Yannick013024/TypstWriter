@@ -39,6 +39,8 @@ class UndoSteps {
 
   /// The step to take back. [now] is where the underlines are at this moment, so
   /// that redo also knows the ones that were added after the step.
+  ///
+  /// `step..placesAfter = now` sets a field of the step, and gives the step.
   UndoStep undo(Places now) {
     _busy?.cancel();
     return _steps[--_done]..placesAfter = now;
