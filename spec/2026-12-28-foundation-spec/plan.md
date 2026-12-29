@@ -80,11 +80,11 @@ Depends on: 4
 Mode: sequential, because it changes files of features 2 and 4
 Files: `lib/editor/`, `test/editor/`, `integration_test/`
 Run alone: `flutter test integration_test` and `tool/test_macos.sh` one at a time, because they open a window. The speed measurement of 5.6 with nothing else running and nobody at the Mac.
-Size: about 200 to 300 lines of app code less, and fewer tests
+Size: about 300 lines of app code less, and fewer tests
 
-Asked by the programmer in the review of phase 1: use what `re_editor` already does, and override only what is needed. Tests of behaviour that the changed cases D4, D8, D12 and D13 no longer ask for are changed or removed. All other tests stay.
+Asked by the programmer in the review of phase 1: use what `re_editor` already does, and override only what is needed. Undo is the exception (5.1). Tests of behaviour that the changed cases D4, D8, D12 and D13 no longer ask for are changed or removed. All other tests stay.
 
-5.1 Failing tests, then implement: the undo of `re_editor` instead of our own, with a new step after a pause of 1 second (D8), and scrolling to the change (D15). An accent and its letter stay one step, and undo never gives the `ˆ` or `˜` of macOS back (D17, D18). Remove `undo_steps.dart`.
+5.1 Failing tests, then implement: a small undo of our own without underlines: a list of steps, each with the text and the cursor before and after it (D8), and scrolling to the change (D15). An accent and its letter stay one step, and undo never gives the `ˆ` or `˜` of macOS back (D17, D18). The undo of `re_editor` was built first, but the review found that it could lose text and freeze the app. Decision of the programmer, 2026-12-29.
 5.2 Failing tests, then implement: Backspace and Delete of `re_editor` (D12, D13). Backspace on a waiting accent still removes only that accent (D9).
 5.3 Remove the overrides that only report what changed: `cut`, `deleteSelectionLines`, `moveSelectionLinesUp`, `moveSelectionLinesDown`, `transposeCharacters`, `applyIndent` and `applyOutdent`, with `Swapped` and the history of underlines. One simple comparison of the old and the new text moves the underlines (D4).
 5.4 Failing test, then implement: `ˆ` and `˜` only become `^` and `~` on macOS (D17, D18).
