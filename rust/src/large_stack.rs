@@ -5,18 +5,21 @@
 //! the whole app, and cannot be caught.
 
 use std::ops::{Deref, DerefMut};
-use std::thread;
+
+use rayon::ThreadPoolBuilder;
 
 /// Memory for the stack that is not used costs nothing.
 const STACK_SIZE: usize = 256 * 1024 * 1024;
 
-/// Does this work on a thread with a large stack, and waits for the result.
+/// Does this work in a new pool of threads with a large stack, and waits for the
+/// result. Typst does its parallel work in the same pool.
+///
+/// Not one pool for everything: a thread that waits there takes other work in
+/// the meantime. That could be another paper that never finishes, or the same
+/// paper again, which then waits for itself.
 pub fn with_large_stack<T: Send>(work: impl FnOnce() -> T + Send) -> T {
-    // A `scope` waits for its threads, so they can use variables from here.
-    thread::scope(|scope| {
-        let thread = thread::Builder::new().stack_size(STACK_SIZE);
-        thread.spawn_scoped(scope, work).unwrap().join().unwrap()
-    })
+    let pool = ThreadPoolBuilder::new().stack_size(STACK_SIZE).build();
+    pool.unwrap().install(work)
 }
 
 /// Holds something that can be deeply nested. Rust clears a value when its last

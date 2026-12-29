@@ -16,6 +16,9 @@ crate-type = ["cdylib", "staticlib", "lib"]
 # the page: serde_json, time, url, crossbeam-epoch and memmap2.
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
+# Typst uses rayon for its parallel work. Its ThreadPool is like a ForkJoinPool
+# in Java. The app needs it to give those threads a larger stack.
+rayon = "=1.12.0"
 typst = "=0.15.1"
 typst-kit = { version = "=0.15.1", features = ["embedded-fonts", "scan-fonts", "datetime"] }
 typst-layout = "=0.15.1"
