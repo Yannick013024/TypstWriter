@@ -146,3 +146,26 @@ fn outside() -> FileError {
         "it is a link to a place outside the paper's folder".into(),
     ))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A5: only the start of the name differs, and only where Windows has a
+    /// shorter name. A drive without a letter has none.
+    #[test]
+    fn a_link_names_the_folder_without_the_start_of_windows() {
+        let names = if cfg!(windows) {
+            vec![
+                (r"\\?\C:\x\paper", r"C:\x\paper"),
+                (r"\\?\UNC\server\x\paper", r"\\server\x\paper"),
+                (r"\\?\Volume{1-2}\paper", r"\\?\Volume{1-2}\paper"),
+            ]
+        } else {
+            vec![(r"/x/\\?\paper", r"/x/\\?\paper")]
+        };
+        for (real, in_links) in names {
+            assert_eq!(name_in_links(Path::new(real)), Path::new(in_links));
+        }
+    }
+}
