@@ -21,6 +21,7 @@ class EditorController extends ChangeNotifier {
 
   /// Runs for every key, so it does not put the whole [text] together.
   void _tell() {
+    if (_editor.hasLooseSigns) return; // The right sign follows.
     final lines = _editor.codeLines;
     if (identical(lines, _told)) return; // Only the cursor moved.
     final sameText = lines.equals(_told);

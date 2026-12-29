@@ -194,7 +194,7 @@ void main() {
         await e.place('a');
         await e.keyboard.press(null, [mark(accent)]);
         await e.keyboard.press(null, [insert(accent), mark(accent)]);
-        expect(e.text, 'a$sign${accent}b');
+        expect(e.text, 'a$accent${accent}b'); // One still waits.
         expect(e.keyboard.line, e.text);
         await e.keyboard.press(null, [insert(letter)]);
         expect(e.text, 'a$sign${letter}b');

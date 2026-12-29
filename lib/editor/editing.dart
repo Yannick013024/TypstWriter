@@ -167,49 +167,62 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   @override
   void edit(TextEditingValue newValue) {
-    final typed = _forTypst(newValue);
-    _run(() => super.edit(typed), keys: Keys.typing);
-    if (!isComposing && newValue.text == _lineWithAccent) _repeatKey();
+    final at = _waitingSign;
+    final text = newValue.text;
+    if (at != null && at < text.length && newValue.composing.start != at) {
+      if (_signs.containsKey(text[at])) _looseSigns.add(at);
+    }
+    _run(() => super.edit(newValue), keys: Keys.typing);
+    if (isComposing || baseLine.text != _lineWithAccent) return;
+    if (_isCommand(_droppedKey!)) _useSignsOfTypst();
+    _repeatKey();
   }
 
   /// Some keyboard layouts of macOS have their own character for an accent that
   /// gets no letter. This is what Typst has in its place.
   static const _signs = {'ˆ': '^', '˜': '~'};
 
-  /// Where this key press left such a sign in the line, or null.
-  int? _signAt;
+  /// Where such accents became loose in the line with the cursor. The user typed
+  /// them just now, so they still have to become a sign of Typst.
+  final _looseSigns = <int>[];
+  bool get hasLooseSigns => _looseSigns.isNotEmpty;
 
-  /// Gives [next] with the sign of Typst, if the waiting accent got no letter.
-  /// macOS can send the accent and the next letter in two messages. The second
-  /// one was made before macOS knew the new sign, so it still has the old one.
-  TextEditingValue _forTypst(TextEditingValue next) {
-    final line = baseLine.text;
-    final at = isComposing ? composing.start : _signAt;
-    if (at == null || at >= min(line.length, next.text.length)) return next;
-    final accent = next.text[at], sign = _signs[accent];
-    if (sign == null || next.composing.start == at) return next; // Still waits.
-    final isTypedNow = isComposing
-        ? composing.textInside(line) == accent
-        : line[at] == sign;
-    if (!isTypedNow) return next;
-    _signAt = at;
-    return next.copyWith(text: next.text.replaceRange(at, at + 1, sign));
+  /// Where such an accent waits for its letter, or null.
+  int? get _waitingSign =>
+      isComposing && _signs.containsKey(composing.textInside(baseLine.text))
+      ? composing.start
+      : null;
+
+  /// Never call this while macOS may keep the next accent waiting: a change of
+  /// the app makes macOS forget it. At a key event all text of the keys before it
+  /// has arrived, and the key itself has given no text yet. So then it is safe if
+  /// nothing waits, and also at a command, which gives no accent.
+  void _useSignsOfTypst() {
+    if (_looseSigns.isEmpty) return;
+    var text = baseLine.text;
+    for (final at in _looseSigns) {
+      final sign = at < text.length ? _signs[text[at]] : null;
+      if (sign != null) text = text.replaceRange(at, at + 1, sign);
+    }
+    _looseSigns.clear();
+    final lines = re.CodeLines.from(codeLines);
+    lines[selection.baseIndex] = baseLine.copyWith(text: text);
+    _run(() => value = value.copyWith(codeLines: lines), keys: Keys.typing);
+  }
+
+  static bool _isCommand(KeyEvent key) {
+    final plane = key.logicalKey.keyId & LogicalKeyboardKey.planeMask;
+    return plane != LogicalKeyboardKey.unicodePlane ||
+        HardwareKeyboard.instance.isMetaPressed ||
+        HardwareKeyboard.instance.isControlPressed;
   }
 
   /// A click or another window ends the waiting, without a message of macOS.
   @override
   void clearComposing() {
-    final line = baseLine.text;
-    final text = isComposing
-        ? _forTypst(TextEditingValue(text: line)).text
-        : line;
-    if (text == line) return super.clearComposing();
-    // Not with edit(), because that scrolls back to the accent.
-    final lines = re.CodeLines.from(codeLines);
-    lines[selection.baseIndex] = baseLine.copyWith(text: text);
-    _run(keys: Keys.typing, () {
-      value = value.copyWith(codeLines: lines, composing: TextRange.empty);
-    });
+    if (_waitingSign case final at?) _looseSigns.add(at);
+    _useSignsOfTypst();
+    super.clearComposing();
   }
 
   /// re_editor drops every key that is pressed while an accent waits for its
@@ -217,8 +230,8 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   /// once the system has put the accent in the text.
   late final focusNode = FocusNode(
     onKeyEvent: (_, key) {
+      if (!isComposing) _useSignsOfTypst();
       if (key is KeyUpEvent) return KeyEventResult.ignored;
-      _signAt = null;
       final line = baseLine.text;
       final waits = isComposing && _accent.hasMatch(composing.textInside(line));
       _droppedKey = waits ? key : null;
