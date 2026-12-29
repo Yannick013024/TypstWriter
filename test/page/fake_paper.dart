@@ -1,0 +1,43 @@
+import 'dart:async';
+
+import 'package:typst_writer/src/rust/api.dart';
+
+const a4 = PageSize(width: 595, height: 842);
+
+/// Stands in for the Rust part, which a plain `flutter test` cannot find. The
+/// test decides when each answer comes. A `Completer` is a promise together
+/// with its `resolve` and `reject` in JavaScript.
+class FakePaper implements Paper {
+  final compiling = <({String text, Completer<Compiled> answer})>[];
+
+  /// The texts that were given to Typst, in this order.
+  List<String> get texts => [for (final call in compiling) call.text];
+
+  @override
+  Future<Compiled> compile({required String text}) {
+    final answer = Completer<Compiled>();
+    compiling.add((text: text, answer: answer));
+    return answer.future;
+  }
+
+  @override
+  Future<PageImage?> draw({
+    required int page,
+    required double pixelsPerPoint,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<String> text() async => '';
+
+  @override
+  void dispose() {}
+
+  @override
+  bool get isDisposed => false;
+}
+
+/// The answer of Typst with this many pages, or with an error message.
+Compiled compiled(int pages, {String? error}) => Compiled(
+  pages: List.filled(pages, a4),
+  problems: [if (error != null) Problem(message: error, hints: const [])],
+);
