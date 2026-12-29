@@ -12,6 +12,8 @@ dependencies:
   # These two and the Rust crate must have exactly the same version.
   flutter_rust_bridge: 2.13.0
   flutter_rust_bridge_hooks: 2.13.0
+  # Only lib/editor may use it, so that another editor could replace it.
+  re_editor: 0.10.0
 
 dev_dependencies:
   flutter_test:
