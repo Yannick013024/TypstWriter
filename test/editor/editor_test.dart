@@ -336,7 +336,6 @@ void main() {
       LogicalKeyboardKey.f5: 'x^|y',
       LogicalKeyboardKey.pageDown: 'x^|y',
       LogicalKeyboardKey.audioVolumeUp: 'x^|y',
-      LogicalKeyboardKey.numLock: 'x^|y',
     }.forEach((key, result) {
       testEditor('then ${key.debugName}', 'xy', (e) async {
         await e.place('x');

@@ -121,7 +121,7 @@ class EditorView extends StatelessWidget {
       fontFamilyFallback: const ['Courier New', 'monospace'],
     ),
     focusNode: controller._editor.focusNode,
-    shortcutsActivatorsBuilder: const Keys(),
+    shortcutsActivatorsBuilder: const EditorShortcuts(),
     // Off, because it would also double the quote of an accent such as ' + e.
     autocompleteSymbols: false,
   );

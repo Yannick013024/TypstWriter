@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
 
+import 'keys.dart';
 import 'text_change.dart';
 import 'underlines.dart';
 import 'undo_steps.dart';
@@ -176,7 +177,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     }
     _run(() => super.edit(newValue), keys: Keys.typing);
     if (isComposing || baseLine.text != _lineWithAccent) return;
-    if (_isCommand(_droppedKey!)) _useSignsOfTypst();
+    if (const EditorShortcuts().take(_droppedKey!)) _useSignsOfTypst();
     _repeatKey();
   }
 
@@ -198,7 +199,8 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   /// Never call this while macOS may keep the next accent waiting: a change of
   /// the app makes macOS forget it. At a key event all text of the keys before it
   /// has arrived, and the key itself has given no text yet. So then it is safe if
-  /// nothing waits, and also at a command, which gives no accent.
+  /// nothing waits, and also at a command of the editor, which gives no text. Any
+  /// other key may still give text, so there the next key event does it.
   void _useSignsOfTypst() {
     if (_looseSigns.isEmpty) return;
     var text = baseLine.text;
@@ -215,13 +217,6 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   }
 
   bool _isCorrection = false;
-
-  static bool _isCommand(KeyEvent key) {
-    final plane = key.logicalKey.keyId & LogicalKeyboardKey.planeMask;
-    return plane != LogicalKeyboardKey.unicodePlane ||
-        HardwareKeyboard.instance.isMetaPressed ||
-        HardwareKeyboard.instance.isControlPressed;
-  }
 
   /// A click or another window ends the waiting, without a message of macOS.
   @override
