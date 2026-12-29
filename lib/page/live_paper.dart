@@ -30,9 +30,19 @@ class LivePaper extends ChangeNotifier {
     while (_next != null) {
       final newest = _next!;
       _next = null;
-      final result = await _paper.compile(text: newest);
-      _pages = result.pages;
-      _problems = result.problems;
+      try {
+        final result = await _paper.compile(text: newest);
+        _pages = result.pages;
+        _problems = result.problems;
+      } catch (_) {
+        // For example if the computer has no room for another thread.
+        _problems = const [
+          Problem(
+            message: 'Typst stopped unexpectedly on this text.',
+            hints: [],
+          ),
+        ];
+      }
       notifyListeners();
     }
     _compiling = false;
