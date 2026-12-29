@@ -1,6 +1,8 @@
+import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/page/live_paper.dart';
@@ -211,6 +213,34 @@ void main() {
     await view.resize(const Size(800, 600));
     expect(view.typst.drawn, contains(0));
   }, size: Size.zero);
+
+  testView('R-010: the screen shows exactly the pixels of the page', (
+    view,
+  ) async {
+    const page = PageSize(width: 100.3, height: 50.3);
+    for (final offset in [0.0, 0.1, 10.5]) {
+      await view.compileSizes(List.filled(50, page));
+      view.scroll.jumpTo(offset);
+      final request = view.typst.drawn.lastIndexOf(0);
+      final scale = view.typst.drawing[request].pixelsPerPoint;
+      final width = (scale * page.width).round();
+      final height = (scale * page.height).round();
+      // Black and white pixels in turn: the hardest to show sharply.
+      int colour(int x, int y) => (x + y).isEven ? 0 : 255;
+      final pixels = Uint8List(width * height * 4);
+      for (var i = 0; i < width * height; i++) {
+        pixels.fillRange(4 * i, 4 * i + 3, colour(i % width, i ~/ width));
+        pixels[4 * i + 3] = 255;
+      }
+      await view.answerWith(
+        request,
+        PageImage(width: width, height: height, rgba: pixels),
+      );
+
+      final shown = await view.pixelsOf(view.pageRect(0));
+      expect(shown.toSet(), {0, 255}, reason: 'grey at $offset');
+    }
+  });
 }
 
 /// Tests the pages in a window, which can get another size later.
@@ -259,10 +289,13 @@ class ViewTester {
 
   /// Answers one request in [FakePaper.drawing]. The width is not the real one,
   /// but tells the images apart.
-  Future<void> answer(int request, {required int width}) async {
-    typst.drawing[request].answer.complete(
-      PageImage(width: width, height: 1, rgba: Uint8List(width * 4)),
-    );
+  Future<void> answer(int request, {required int width}) => answerWith(
+    request,
+    PageImage(width: width, height: 1, rgba: Uint8List(width * 4)),
+  );
+
+  Future<void> answerWith(int request, PageImage image) async {
+    typst.drawing[request].answer.complete(image);
     // Making an image takes real time, outside the clock of the test.
     final before = images;
     for (var i = 0; i < 500 && images == before; i++) {
@@ -276,6 +309,26 @@ class ViewTester {
     tester.view.physicalSize = size * tester.view.devicePixelRatio;
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pump();
+  }
+
+  /// The red parts of the pixels on the screen inside [area].
+  Future<List<int>> pixelsOf(Rect area) async {
+    final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+    final scale = tester.view.devicePixelRatio;
+    final inside = Rect.fromLTRB(
+      (area.left * scale).ceilToDouble() + 1,
+      max(0, (area.top * scale).ceilToDouble() + 1),
+      (area.right * scale).floorToDouble() - 1,
+      (area.bottom * scale).floorToDouble() - 1,
+    );
+    return (await tester.runAsync(() async {
+      final image = await layer.toImage(inside);
+      final bytes = (await image.toByteData())!;
+      image.dispose();
+      return [
+        for (var i = 0; i < bytes.lengthInBytes; i += 4) bytes.getUint8(i),
+      ];
+    }))!;
   }
 
   /// Where a page is on the screen, also if it is just out of sight.
