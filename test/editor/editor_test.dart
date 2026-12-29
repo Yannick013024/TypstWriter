@@ -395,6 +395,66 @@ void main() {
     });
   });
 
+  // In a list, _ is a pause of more than a second. That normally ends a step.
+  group('D17, D18: undo and redo never show the accent of macOS,', () {
+    for (final (keys, result) in const [
+      ('^_2', '^2'),
+      ('~_x', '~x'),
+      ('^_^_2', '^^2'),
+      ('^_"_m', '^"m'),
+      ('^_"_e', '^ë'),
+      ('^_e', 'ê'),
+      ('~_n', 'ñ'),
+      ('^2_^_2', '^2^2'),
+      ('x_^_^_~_~_x_x', 'x^^~~xx'),
+    ]) {
+      for (final (oneMessage, numberPad) in [
+        (true, false),
+        (false, false),
+        (false, true),
+      ]) {
+        final how =
+            '${oneMessage ? 'one message' : 'two messages'}'
+            '${numberPad ? ', number pad' : ''}';
+        testEditor('$keys, $how', 'x', (e) async {
+          await e.place('x');
+          for (final key in keys.characters) {
+            await (key == '_'
+                ? e.pause()
+                : e.keyboard.typeOnMac(
+                    key,
+                    oneMessage: oneMessage,
+                    numberPad: numberPad,
+                  ));
+          }
+          await e.pause();
+          expect(e.text, 'x$result');
+          for (var i = 0; i < 9; i++) {
+            await e.undo();
+            expect(e.text, isNot(matches('[ˆ˜]')), reason: 'undo $i');
+          }
+          expect(e.text, 'x');
+          for (var i = 0; i < 9; i++) {
+            await e.redo();
+            expect(e.text, isNot(matches('[ˆ˜]')), reason: 'redo $i');
+          }
+          expect(e.text, 'x$result');
+        });
+      }
+    }
+
+    // The accent and the next key are one step, however long it waited.
+    testEditor('one undo takes ^2 back', '', (e) async {
+      await e.keyboard.typeOnMac('x');
+      await e.pause();
+      await e.keyboard.typeOnMac('^');
+      await e.pause();
+      await e.keyboard.typeOnMac('2');
+      await e.undo();
+      expect(e.text, 'x');
+    });
+  });
+
   // The sign changes when the key goes up. Undo may not give the ˆ back.
   testEditor('D17: undo after holding a key', 'een', (e) async {
     await e.place('een');
