@@ -71,6 +71,10 @@ Facts the builder needs:
 | Without `main.typ`, the only `.typ` file is opened. With none or several, a message names them. The path of a `.typ` file works too (2026-12-29) | Existing papers often have another name | Only `main.typ` |
 | A wrong folder shows only the message, without an editor (2026-12-29) | Opening the sample paper instead would be confusing | The sample paper |
 | The window opens at 1280 × 720 on every system (2026-12-29) | At 800 × 600 both sides are too narrow | 800 × 600 on macOS |
+| The editor keeps the keyboard after dragging the line and after a click on the page or on a message (2026-12-29) | The user can type on at once. A click in the page has no function yet in this phase | Clicking in the text again |
+| The message about a page that is too large stands on that page, always in the visible part (2026-12-29) | Otherwise the user can be looking at an empty page | Only at the top of the page |
+| The message after 10 seconds leaves out "The page shows an older version." if there is no page yet (2026-12-29) | It would not be true | The same text every time |
+| Memory while only resizing the window is released at later edits: up to about 2.3 GB in the 200-page paper (2026-12-29) | Releasing it sooner makes the next edit slower | Forgetting old photos at every new width |
 | The first correct version after an error may use old results of Typst longer, if the memory has a limit (2026-12-29) | In the 200-page paper it takes about 0.6 instead of 1 second | Leaving it |
 | The underline grows only when typing inside the word | That is what users know from error underlining | Growing at the edges |
 | The macOS sandbox is off | Otherwise the app may not read the photos next to a paper. It is only mandatory in the App Store | Sandbox on |
