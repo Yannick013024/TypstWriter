@@ -32,7 +32,7 @@ pub struct Paper {
     world: Mutex<Deep<PaperWorld>>,
     /// The last correct version. `Arc` is a shared reference: drawing keeps the
     /// version it started with, and does not wait until compiling is ready.
-    document: Mutex<Option<Arc<PagedDocument>>>,
+    document: Mutex<Option<Arc<Deep<PagedDocument>>>>,
 }
 
 /// The result of compiling the newest text.
@@ -97,7 +97,7 @@ impl Paper {
         let compile = AssertUnwindSafe(|| typst::compile::<PagedDocument>(&**world).output);
         let problems = match catch_unwind(compile) {
             Ok(Ok(document)) => {
-                *self.document.lock().unwrap() = Some(Arc::new(document));
+                *self.document.lock().unwrap() = Some(Arc::new(Deep::new(document)));
                 vec![]
             }
             Ok(Err(errors)) => errors.iter().map(Problem::from).collect(),
