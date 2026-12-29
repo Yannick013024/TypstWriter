@@ -82,4 +82,29 @@ void main() {
     await e.undo();
     expect(e.drawn, 'a b');
   });
+
+  /// [before] shows the underline with < and >, and the cursor with |.
+  void ctrlT(String before, String after) {
+    final name = before.replaceAll('\n', '⏎');
+    final text = before.replaceAll(RegExp('[<>|]'), '');
+    testEditor('Ctrl+T: $name', text, (e) async {
+      final start = before.replaceAll('|', '').indexOf('<');
+      final end = before.replaceAll(RegExp('[<|]'), '').indexOf('>');
+      e.controller.underline(TextRange(start: start, end: end));
+      await e.place(before.split('|').first.replaceAll(RegExp('[<>]'), ''));
+      await e.shortcut(LogicalKeyboardKey.keyT, LogicalKeyboardKey.control);
+      expect(e.drawn, after);
+      await e.undo();
+      expect(e.drawn, before.replaceAll('|', ''));
+    });
+  }
+
+  ctrlT('<fout>|, x', '<fou>,<t> x');
+  ctrlT('een |<fout> x', 'een<f> <out> x');
+  ctrlT('<fo|ut>', '<fuot>');
+  ctrlT('<fout>|', '<fotu>');
+  ctrlT('a\u{1F600}|<b>', 'a<b>\u{1F600}');
+  ctrlT('xy\n<a>|', 'xy<a>\n');
+  ctrlT('xy\n|<a>b', 'xy<a>\nb');
+  ctrlT('x<y>\n|', 'x\n<y>');
 }
