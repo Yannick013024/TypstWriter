@@ -504,6 +504,7 @@ fn a_link_to_a_server_is_refused() {
 #[test]
 fn a_link_with_slashes_to_outside_is_refused_on_windows() {
     let folder = folder_with_secret();
+    folder.write("paper/sub/ok.txt", ""); // So that `sub` exists.
     for (name, target) in [("up.txt", "../secret.x"), ("sub.txt", "sub/../../secret.x")] {
         let link = folder.path(&format!("paper/{name}"));
         std::os::windows::fs::symlink_file(target, link).unwrap();
@@ -518,6 +519,7 @@ fn a_link_with_slashes_to_outside_is_refused_on_windows() {
 #[test]
 fn a_link_with_a_drive_after_a_folder_is_refused() {
     let folder = folder_with_secret();
+    folder.write("paper/sub/ok.txt", ""); // So that `sub` exists.
     let drive = &env!("CARGO_MANIFEST_DIR")[..2];
     for (name, before) in [("dot.txt", "."), ("sub.txt", "sub")] {
         let target = format!(r"{before}\{drive}Cargo.toml");
