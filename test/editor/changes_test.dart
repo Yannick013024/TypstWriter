@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_tester.dart';
@@ -69,6 +70,53 @@ void main() {
     heard.clear();
     await e.click(0, 0);
     expect(heard, ['x^2^']);
+  });
+
+  // The list of symbols of macOS, dictation, or another keyboard layout. No key
+  // follows, so the sign and the signal cannot wait for one.
+  for (final (name, calls, result) in <(String, List<MacCall>, String)>[
+    ('a symbol after ^', [insert('ˆ\u{1F600}')], '^\u{1F600}'),
+    ('a symbol after ^, two messages', [insert('ˆ'), insert('é')], '^é'),
+    ('another layout after ^', [insert('ˆ')], '^'),
+  ]) {
+    for (final together in [false, true]) {
+      testEditor('D17: $name, without a key, together: $together', '', (
+        e,
+      ) async {
+        final heard = <String>[];
+        await e.keyboard.typeOnMac('^');
+        e.controller.addListener(() => heard.add(e.text));
+        for (final call in calls) {
+          await e.keyboard.callWithoutKey(call);
+          if (!together) await e.tester.pump();
+        }
+        await e.tester.pump();
+        expect(e.text, result);
+        expect(heard.last, result);
+        expect(heard.join(), isNot(contains('ˆ')));
+        expect(e.keyboard.line, e.text);
+      });
+    }
+  }
+
+  testEditor('D17: closing the editor before the next frame', '', (e) async {
+    await e.keyboard.typeOnMac('^');
+    await e.keyboard.insertWithoutKey('ˆ');
+    await e.tester.pumpWidget(const SizedBox());
+  });
+
+  testEditor('D17: a symbol after ^", without a key', '', (e) async {
+    final heard = <String>[];
+    await e.keyboard.typeOnMac('^"');
+    e.controller.addListener(() => heard.add(e.text));
+    // It takes the place of the quote that waits.
+    await e.keyboard.insertWithoutKey('\u{1F600}');
+    await e.tester.pump();
+    expect(e.text, '^\u{1F600}');
+    expect(heard, ['^\u{1F600}']);
+    await e.pause();
+    await e.undo();
+    expect(e.text, '');
   });
 
   testEditor('D17: no signal with a loose ˆ', '', (e) async {

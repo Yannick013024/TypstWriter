@@ -46,9 +46,11 @@ class MacKeyboard {
   }
 
   /// For example a choice from the list of symbols of macOS.
-  Future<void> insertWithoutKey(String text) async {
+  Future<void> insertWithoutKey(String text) => callWithoutKey(insert(text));
+
+  Future<void> callWithoutKey(MacCall call) async {
     _readAnswers();
-    await _send(insert(text)(this));
+    await _send(call(this));
   }
 
   /// The line of text with the cursor, as the engine knows it.
