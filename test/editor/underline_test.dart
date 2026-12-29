@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_tester.dart';
+import 'mac_keyboard.dart';
 
 /// Underlined words and commands that change more than one place, or another
 /// place than the one with the cursor. `fout` is always underlined.
@@ -145,5 +146,15 @@ void main() {
       await e.undo();
       expect(e.drawn, 'een <fout> x');
     });
+  });
+  testEditor('the system replaces a word in front of the cursor', 'een fout', (
+    e,
+  ) async {
+    e.underlineWord('fout');
+    await e.place('een fout');
+    await e.keyboard.press(null, [replace(4, 'wit')]);
+    expect(e.drawn, 'een wit');
+    await e.undo();
+    expect(e.drawn, 'een <fout>');
   });
 }

@@ -124,6 +124,14 @@ MacCall insert(String text) =>
 MacCall mark(String accent) =>
     (keyboard) => keyboard._replace(keyboard._target, accent, mark: true);
 
+/// Final text that replaces [letters] in front of the cursor. macOS does this if
+/// the user holds a key and chooses another letter.
+MacCall replace(int letters, String text) =>
+    (keyboard) => keyboard._replace(
+      TextRange(start: keyboard._end - letters, end: keyboard._end),
+      text,
+    );
+
 /// Any other key, such as `deleteBackward:`. The text does not change yet, the
 /// app must do that.
 MacCall command(String name) =>
