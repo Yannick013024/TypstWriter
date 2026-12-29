@@ -104,6 +104,34 @@ void main() {
     await e.undo();
     expect(e.text, '');
   }, on: windowsAndLinux);
+  for (final (name, go) in <(String, EditorKeys)>[
+    ('after a click', (e) => e.click(0, 5)),
+    (
+      'after a click and End',
+      (e) async {
+        await e.click(0, 2);
+        await e.keyboard.press(LogicalKeyboardKey.end);
+      },
+    ),
+    (
+      'after a click and an arrow',
+      (e) async {
+        await e.click(0, 4);
+        await e.keyboard.press(LogicalKeyboardKey.arrowRight);
+      },
+    ),
+  ]) {
+    testEditor('D8: undo of a removed accent $name', '', (e) async {
+      await e.keyboard.type('een x');
+      await e.pause();
+      await go(e);
+      await e.keyboard.press(null, [mark("'")]);
+      await e.keyboard.press(LogicalKeyboardKey.backspace, [insert('')]);
+      expect(e.text, 'een x');
+      await e.undo();
+      expect(e.text, '');
+    }, on: windowsAndLinux);
+  }
 }
 
 const windowsAndLinux = {TargetPlatform.windows, TargetPlatform.linux};
