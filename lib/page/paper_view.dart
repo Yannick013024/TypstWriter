@@ -153,33 +153,36 @@ class _PageViewState extends State<_PageView> {
   Future<void> _draw() async {
     if (_drawing) return;
     _drawing = true;
-    while (mounted && _drawn != _wanted) {
+    while (_drawn != _wanted) {
       _drawn = _wanted;
+      ui.Image? image;
+      String? message;
       try {
         final page = await widget.paper.draw(
           widget.page,
           widget.pixelsPerPoint,
         );
-        if (!mounted) return; // The page is out of sight.
-        if (page == null) continue;
-        final image = await _toImage(page);
-        if (mounted) {
-          setState(() => _show(image));
-        } else {
-          image.dispose();
-        }
-      } catch (error) {
-        final message = error is Problem
-            ? error.message
-            : 'This page cannot be shown.';
-        if (mounted) setState(() => _show(null, message));
+        // `mounted` is false when the page is out of sight. There is no page if
+        // a newer version is shorter. Then the view gets that version next.
+        if (mounted && page != null) image = await _toImage(page);
+      } on Problem catch (problem) {
+        message = problem.message;
+      } catch (_) {
+        message = 'This page cannot be shown.';
+      }
+      if (!mounted) {
+        image?.dispose();
+        return;
+      }
+      if (image != null || message != null) {
+        setState(() => _show(image, message));
       }
     }
     _drawing = false;
   }
 
   /// Images are not in the memory that Dart cleans up by itself.
-  void _show(ui.Image? image, [String? message]) {
+  void _show(ui.Image? image, String? message) {
     _image?.dispose();
     _image = image;
     _message = message;
@@ -187,7 +190,7 @@ class _PageViewState extends State<_PageView> {
 
   @override
   void dispose() {
-    _show(null);
+    _image?.dispose();
     super.dispose();
   }
 
