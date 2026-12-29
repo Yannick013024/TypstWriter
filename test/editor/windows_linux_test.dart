@@ -90,6 +90,20 @@ void main() {
     await e.shortcut(LogicalKeyboardKey.backspace, control);
     expect(e.text, 'zie  x');
   }, on: windowsAndLinux);
+  testEditor('D8: undo after an accent that was removed', '', (e) async {
+    await e.keyboard.type('een');
+    await e.pause();
+    await e.keyboard.press(null, [mark("'")]);
+    await e.keyboard.press(LogicalKeyboardKey.backspace, [insert('')]);
+    expect(e.text, 'een');
+    await e.undo();
+    expect(e.text, '');
+    await e.keyboard.press(null, [mark("'")]);
+    await e.keyboard.press(LogicalKeyboardKey.backspace, [insert('')]);
+    await e.keyboard.type('x');
+    await e.undo();
+    expect(e.text, '');
+  }, on: windowsAndLinux);
 }
 
 const windowsAndLinux = {TargetPlatform.windows, TargetPlatform.linux};
