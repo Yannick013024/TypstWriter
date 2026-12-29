@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -7,6 +5,7 @@ import 'package:re_editor/re_editor.dart' as re;
 
 import 'keys.dart';
 import 'underlines.dart';
+import 'undo_steps.dart';
 import 'words.dart';
 
 /// re_editor's own controller, with other rules where the programmer chose
@@ -20,6 +19,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
         ),
       ) {
     _last = codeLines;
+    _finished = value;
     lineStarts = _startsOf(codeLines);
     addListener(_remember);
   }
@@ -40,11 +40,20 @@ class Editing extends re.CodeLineEditingControllerDelegate {
       selection = whole; // This calls _remember again.
       return;
     }
-    if (identical(_last, codeLines)) return;
+    if (!identical(_last, codeLines)) _followText();
+    if (isComposing || hasLooseSigns) {
+      _undoSteps.restartPause();
+    } else {
+      _rememberStep();
+    }
+  }
+
+  /// Keeps [lineStarts] and [underlines] right.
+  void _followText() {
     final old = _last;
     _last = codeLines;
-    _typing?.cancel(); // Any other edit ends the step of the letters before it.
     lineStarts = _startsOf(codeLines);
+    if (underlines.isEmpty) return;
     underlines = moveUnderlines(
       underlines,
       old.asString(re.TextLineBreak.lf),
@@ -82,27 +91,33 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   // Undo.
 
-  /// Runs while the user types without a pause.
-  Timer? _typing;
+  final _undoSteps = UndoSteps();
 
-  void _startPause() {
-    _typing?.cancel();
-    _typing = Timer(const Duration(seconds: 1), () {});
+  /// The text and the cursor before the next step. An accent that still waits,
+  /// or has the wrong sign, is not in it. So undo never shows one.
+  late re.CodeLineEditingValue _finished;
+
+  /// The keys that make the next step, or null for any other command.
+  Keys? _keys;
+
+  void _rememberStep() {
+    if (!_finished.codeLines.equals(codeLines)) {
+      _undoSteps.add(_finished, value, _keys);
+    }
+    _finished = value;
+    _keys = null;
   }
 
   @override
-  void undo() => _step(super.undo, () => canUndo);
+  void undo() => _show(_undoSteps.undo());
 
   @override
-  void redo() => _step(super.redo, () => canRedo);
+  void redo() => _show(_undoSteps.redo());
 
-  /// re_editor also remembers steps that only moved the cursor, and sometimes a
-  /// text in which an accent waits. Undo and redo go past them.
-  void _step(VoidCallback undoOrRedo, bool Function() more) {
-    final old = codeLines;
-    do {
-      undoOrRedo();
-    } while (more() && (isComposing || codeLines.equals(old)));
+  void _show(re.CodeLineEditingValue? next) {
+    if (next == null) return;
+    _finished = next; // So this is no new step.
+    value = next;
     makeCursorCenterIfInvisible();
   }
 
@@ -115,10 +130,8 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     if (at != null && at < text.length && newValue.composing.start != at) {
       if (_signs.containsKey(text[at])) _looseSigns.add(at);
     }
-    // runRevocableOp of re_editor starts a new step of undo.
-    final goesOn = hasLooseSigns || (_typing?.isActive ?? false);
-    goesOn ? super.edit(newValue) : runRevocableOp(() => super.edit(newValue));
-    _startPause();
+    _keys = Keys.typing;
+    super.edit(newValue);
     if (hasLooseSigns) _useSignsWithoutKey();
     if (isComposing || baseLine.text != _lineWithAccent) return;
     if (const EditorShortcuts().take(_droppedKey!)) _useSignsOfTypst();
@@ -159,7 +172,6 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     final lines = re.CodeLines.from(codeLines);
     lines[selection.baseIndex] = baseLine.copyWith(text: text);
     value = value.copyWith(codeLines: lines);
-    _startPause();
   }
 
   /// Text can also come without a key: from the list of symbols of macOS, from
@@ -221,9 +233,18 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   /// re_editor removes both quotes of an empty pair. But Backspace while an
   /// accent waits only removes that accent, and never a quote behind it.
   @override
-  void deleteBackward() => _repeating
-      ? _delete(selection.extentOffset - 1, selection.extentOffset)
-      : super.deleteBackward();
+  void deleteBackward() {
+    _keys = Keys.deleting;
+    _repeating
+        ? _delete(selection.extentOffset - 1, selection.extentOffset)
+        : super.deleteBackward();
+  }
+
+  @override
+  void deleteForward() {
+    _keys = Keys.deleting;
+    super.deleteForward();
+  }
 
   @override
   void deleteWordBackward() {
@@ -305,7 +326,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   @override
   void dispose() {
     _looseSigns.clear(); // The next frame can still come.
-    _typing?.cancel();
+    _undoSteps.dispose();
     focusNode.dispose();
     super.dispose();
   }
