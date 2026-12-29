@@ -56,6 +56,9 @@ class _PageView extends StatefulWidget {
 
 class _PageViewState extends State<_PageView> {
   ui.Image? _image;
+
+  /// Why there is no image.
+  String? _message;
   bool _drawing = false;
 
   /// What the image should show: a version and a size. A record, like a tuple
@@ -84,23 +87,31 @@ class _PageViewState extends State<_PageView> {
     _drawing = true;
     while (mounted && _drawn != _wanted) {
       _drawn = _wanted;
-      final page = await widget.paper.draw(widget.page, widget.pixelsPerPoint);
-      if (!mounted) return; // The page is out of sight.
-      if (page == null) continue;
-      final image = await _toImage(page);
-      if (mounted) {
-        setState(() => _show(image));
-      } else {
-        image.dispose();
+      try {
+        final page = await widget.paper.draw(
+          widget.page,
+          widget.pixelsPerPoint,
+        );
+        if (!mounted) return; // The page is out of sight.
+        if (page == null) continue;
+        final image = await _toImage(page);
+        if (mounted) {
+          setState(() => _show(image));
+        } else {
+          image.dispose();
+        }
+      } on Problem catch (problem) {
+        if (mounted) setState(() => _show(null, problem.message));
       }
     }
     _drawing = false;
   }
 
   /// Images are not in the memory that Dart cleans up by itself.
-  void _show(ui.Image? image) {
+  void _show(ui.Image? image, [String? message]) {
     _image?.dispose();
     _image = image;
+    _message = message;
   }
 
   @override
@@ -112,7 +123,9 @@ class _PageViewState extends State<_PageView> {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: const Color(0xFFFFFFFF),
-    child: RawImage(image: _image, fit: BoxFit.fill),
+    child: _message == null
+        ? RawImage(image: _image, fit: BoxFit.fill)
+        : Text(_message!, style: const TextStyle(color: Color(0xFF000000))),
   );
 }
 
