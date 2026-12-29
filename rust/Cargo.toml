@@ -8,11 +8,27 @@ publish = false
 # cdylib and staticlib are for the app, lib is for the tests in rust/tests/.
 crate-type = ["cdylib", "staticlib", "lib"]
 
+# Cargo.lock has the same versions as the Cargo.lock of Typst v0.15.1, also for
+# the crates that Typst uses itself. They decide about pixels, hyphenation and
+# line breaks: a newer zune-jpeg already gives other colours in a photo. So do
+# not run `cargo update`. With a new Typst version, take over its versions again.
+# Newer on purpose, because of known security problems, and without influence on
+# the page: serde_json, time, url, crossbeam-epoch and memmap2.
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
+# Typst uses rayon for its parallel work. Its ThreadPool is like a ForkJoinPool
+# in Java. The app needs it to give those threads a larger stack.
+rayon = "=1.12.0"
 typst = "=0.15.1"
-typst-kit = { version = "=0.15.1", features = ["embedded-fonts"] }
+typst-kit = { version = "=0.15.1", features = ["embedded-fonts", "scan-fonts", "datetime"] }
 typst-layout = "=0.15.1"
+typst-render = "=0.15.1"
+
+# Optimises the crates of others in tests as well. Without it, Windows rounds a
+# step of enlarging a photo differently, and pixels differ from the official
+# program. The app is always optimised. Typst has the same setting.
+[profile.dev.package."*"]
+opt-level = 2
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
