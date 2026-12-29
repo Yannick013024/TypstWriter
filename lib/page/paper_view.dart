@@ -60,6 +60,13 @@ class _PageViewState extends State<_PageView> {
     _draw();
   }
 
+  /// After an edit, or when the window gets another size.
+  @override
+  void didUpdateWidget(_PageView old) {
+    super.didUpdateWidget(old);
+    _draw();
+  }
+
   Future<void> _draw() async {
     final page = await widget.paper.draw(widget.page, widget.pixelsPerPoint);
     if (page == null) return;
