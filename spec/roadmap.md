@@ -84,6 +84,7 @@ Requirements:
 
 ## Phase 3: Help with Typst code
 Status: todo
+Notes: spec/notes/help-with-typst-code.md
 Goal: you can use TypstWriter as an ordinary Typst editor.
 
 Features:
