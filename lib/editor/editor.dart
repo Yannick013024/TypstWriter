@@ -126,3 +126,14 @@ class EditorView extends StatelessWidget {
     autocompleteSymbols: false,
   );
 }
+
+/// A click in [child] leaves the keyboard with the editor. Without this,
+/// re_editor stops listening to the keyboard at every click outside the text.
+class KeepsKeyboard extends StatelessWidget {
+  const KeepsKeyboard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => re.CodeEditorTapRegion(child: child);
+}

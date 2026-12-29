@@ -87,10 +87,10 @@ void main() {
       'dragging the line': (window) async {
         final editor = window.tester.getRect(find.byType(EditorView));
         final line = editor.centerRight + const Offset(3, 0);
-        await window.tester.dragFrom(line, const Offset(-100, 0));
+        await window.tester.dragFrom(line, const Offset(-50, 0));
         await window.tester.pump();
         final after = window.tester.getRect(find.byType(EditorView));
-        expect(after.width, closeTo(editor.width - 100, 1));
+        expect(after.width, closeTo(editor.width - 50, 1));
       },
       'a click on the page': (window) => click(window, find.byType(RawImage)),
       'a click next to the page': (window) async {

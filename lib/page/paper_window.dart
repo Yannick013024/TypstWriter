@@ -46,61 +46,63 @@ class _PaperWindowState extends State<PaperWindow> {
   @override
   Widget build(BuildContext context) => DefaultTextStyle(
     style: const TextStyle(color: Color(0xFF000000), fontSize: 13),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _Bar(
-          color: Color(0xFFFFF3C4),
-          child: Text(
-            'Nothing is saved. Copy your text before you close TypstWriter.',
-          ),
+    child: KeepsKeyboard(child: _content()),
+  );
+
+  Widget _content() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const _Bar(
+        color: Color(0xFFFFF3C4),
+        child: Text(
+          'Nothing is saved. Copy your text before you close TypstWriter.',
         ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, space) {
-              const line = 6.0;
-              final both = max(0.0, space.maxWidth - line);
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    width: both * _part,
-                    child: ColoredBox(
-                      color: const Color(0xFFFFFFFF),
-                      child: EditorView(controller: _editor),
+      ),
+      Expanded(
+        child: LayoutBuilder(
+          builder: (context, space) {
+            const line = 6.0;
+            final both = max(0.0, space.maxWidth - line);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: both * _part,
+                  child: ColoredBox(
+                    color: const Color(0xFFFFFFFF),
+                    child: EditorView(controller: _editor),
+                  ),
+                ),
+                MouseRegion(
+                  cursor: SystemMouseCursors.resizeColumn,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    dragStartBehavior: DragStartBehavior.down,
+                    onHorizontalDragUpdate: (drag) => setState(() {
+                      final part = _part + drag.delta.dx / both;
+                      _part = part.clamp(0.2, 0.8);
+                    }),
+                    child: const SizedBox(width: line),
+                  ),
+                ),
+                Expanded(
+                  child: ColoredBox(
+                    color: const Color(0xFFE0E0E0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: PaperView(paper: _paper)),
+                        _Messages(paper: _paper),
+                      ],
                     ),
                   ),
-                  MouseRegion(
-                    cursor: SystemMouseCursors.resizeColumn,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      dragStartBehavior: DragStartBehavior.down,
-                      onHorizontalDragUpdate: (drag) => setState(() {
-                        final part = _part + drag.delta.dx / both;
-                        _part = part.clamp(0.2, 0.8);
-                      }),
-                      child: const SizedBox(width: line),
-                    ),
-                  ),
-                  Expanded(
-                    child: ColoredBox(
-                      color: const Color(0xFFE0E0E0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: PaperView(paper: _paper)),
-                          _Messages(paper: _paper),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
+                ),
+              ],
+            );
+          },
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
