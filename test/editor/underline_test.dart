@@ -337,4 +337,61 @@ void main() {
       expect(e.drawn, 'een <fout>t x');
     });
   }
+  group('parts that touch again:', () {
+    const alt = LogicalKeyboardKey.alt;
+    const down = LogicalKeyboardKey.arrowDown, up = LogicalKeyboardKey.arrowUp;
+    const left = LogicalKeyboardKey.arrowLeft;
+    Future<void> ctrlT(EditorTester e) =>
+        e.shortcut(LogicalKeyboardKey.keyT, LogicalKeyboardKey.control);
+
+    testEditor('the letter in between is deleted', 'fout, x', (e) async {
+      e.underlineWord('fout');
+      await e.place('fout');
+      await ctrlT(e);
+      await e.keyboard.press(left);
+      await e.keyboard.press(LogicalKeyboardKey.backspace);
+      await e.keyboard.type('Z');
+      expect(e.drawn, '<fouZt> x');
+    });
+
+    testEditor('Ctrl+T twice', 'fout, x', (e) async {
+      e.underlineWord('fout');
+      await e.place('fout');
+      await ctrlT(e);
+      await e.keyboard.press(left);
+      await ctrlT(e);
+      expect(e.drawn, '<fout>, x');
+    });
+
+    testEditor('a line moves away and back', 'een\ntwee\nx', (e) async {
+      e.underlineWord('een\ntwee');
+      await e.place('een\n');
+      await e.shortcut(down, alt);
+      await e.shortcut(up, alt);
+      await e.place('een\n');
+      await e.keyboard.type('Z');
+      expect(e.drawn, '<een>\n<Ztwee>\nx');
+    });
+
+    testEditor('the line in between is deleted', 'een\ntwee\nx', (e) async {
+      e.underlineWord('een\ntwee');
+      await e.place('een\ntwee\n');
+      await e.shortcut(up, alt);
+      expect(e.drawn, '<een>\nx\n<twee>');
+      await e.shortcut(LogicalKeyboardKey.keyD, meta);
+      await e.place('een\n');
+      await e.keyboard.type('Z');
+      expect(e.drawn, '<een>\n<Ztwee>');
+    });
+
+    testEditor('two underlines that touch stay two', 'een.fout', (e) async {
+      e.underlineWord('een');
+      e.underlineWord('fout');
+      await e.place('een.');
+      await e.keyboard.press(LogicalKeyboardKey.backspace);
+      expect(e.drawn, '<een><fout>');
+      await e.keyboard.type('Z');
+      expect(e.drawn, '<een>Z<fout>');
+    });
+  });
 }
