@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
@@ -133,9 +134,12 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   final _looseSigns = <int>[];
   bool get hasLooseSigns => _looseSigns.isNotEmpty;
 
-  /// Where such an accent waits for its letter, or null.
+  /// Where such an accent waits for its letter, or null. Always null on Windows
+  /// and Linux, so there no sign ever changes.
   int? get _waitingSign =>
-      isComposing && _signs.containsKey(composing.textInside(baseLine.text))
+      defaultTargetPlatform == TargetPlatform.macOS &&
+          isComposing &&
+          _signs.containsKey(composing.textInside(baseLine.text))
       ? composing.start
       : null;
 
