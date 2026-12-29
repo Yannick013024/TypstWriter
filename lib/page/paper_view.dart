@@ -195,7 +195,12 @@ class _PageViewState extends State<_PageView> {
   Widget build(BuildContext context) => ColoredBox(
     color: const Color(0xFFFFFFFF),
     child: _message == null
-        ? RawImage(image: _image, fit: BoxFit.fill)
+        ? RawImage(
+            image: _image,
+            fit: BoxFit.fill,
+            // Never mixes pixels. A trackpad often stops between two of them.
+            filterQuality: FilterQuality.none,
+          )
         : Text(_message!, style: const TextStyle(color: Color(0xFF000000))),
   );
 }
