@@ -100,6 +100,12 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   /// The keys that make the next step, or null for any other command.
   Keys? _keys;
 
+  void _run(Keys keys, VoidCallback command) {
+    _keys = keys;
+    command();
+    _remember(); // Forgets the keys, also if the command changed nothing.
+  }
+
   void _rememberStep() {
     if (!_finished.codeLines.equals(codeLines)) {
       _undoSteps.add(_finished, value, _keys);
@@ -130,8 +136,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     if (at != null && at < text.length && newValue.composing.start != at) {
       if (_signs.containsKey(text[at])) _looseSigns.add(at);
     }
-    _keys = Keys.typing;
-    super.edit(newValue);
+    _run(Keys.typing, () => super.edit(newValue));
     if (hasLooseSigns) _useSignsWithoutKey();
     if (isComposing || baseLine.text != _lineWithAccent) return;
     if (const EditorShortcuts().take(_droppedKey!)) _useSignsOfTypst();
@@ -233,18 +238,15 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   /// re_editor removes both quotes of an empty pair. But Backspace while an
   /// accent waits only removes that accent, and never a quote behind it.
   @override
-  void deleteBackward() {
-    _keys = Keys.deleting;
-    _repeating
+  void deleteBackward() => _run(
+    Keys.deleting,
+    () => _repeating
         ? _delete(selection.extentOffset - 1, selection.extentOffset)
-        : super.deleteBackward();
-  }
+        : super.deleteBackward(),
+  );
 
   @override
-  void deleteForward() {
-    _keys = Keys.deleting;
-    super.deleteForward();
-  }
+  void deleteForward() => _run(Keys.deleting, super.deleteForward);
 
   @override
   void deleteWordBackward() {
