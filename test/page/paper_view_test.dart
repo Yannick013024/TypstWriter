@@ -98,6 +98,33 @@ void main() {
 
     expect(view.shown, [2]);
   });
+
+  testView('R-006: images of pages out of sight are cleaned up', (view) async {
+    await view.compile(200);
+    await view.answer(0, width: 1);
+    await view.compile(200);
+    await view.answer(view.typst.drawn.length - 1, width: 2);
+    expect(view.shown, [2]);
+    final atStart = view.images;
+
+    await view.scrollTo(100);
+    await view.tester.pump();
+    expect(view.images, 0);
+    await view.answer(view.typst.drawn.indexOf(100), width: 3);
+    expect(view.shown, [3]);
+    expect(view.images, atStart);
+  });
+
+  testView('R-006: a drawing that is ready after its page is gone', (
+    view,
+  ) async {
+    await view.compile(200);
+    await view.scrollTo(100);
+    await view.answer(0, width: 1);
+
+    expect(view.images, 0);
+    expect(view.typst.drawn.where((page) => page == 0), hasLength(1));
+  });
 }
 
 /// Tests the pages in a window of 800 by 600.
@@ -114,6 +141,7 @@ void testView(String name, Future<void> Function(ViewTester view) test) {
     );
     await test(view);
     await tester.pumpWidget(const SizedBox());
+    expect(view.images, 0, reason: 'images that stay in memory');
     view.paper.dispose();
   });
 }
