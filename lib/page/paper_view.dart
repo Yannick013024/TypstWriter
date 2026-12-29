@@ -42,6 +42,7 @@ class _PaperViewState extends State<PaperView> {
       listenable: widget.paper,
       builder: (context, _) {
         _useWidth(space.maxWidth);
+        if (_width == 0) return const SizedBox();
         final paper = widget.paper;
         final pages = paper.pages;
         final sizes = _Sizes(_width, MediaQuery.devicePixelRatioOf(context));
