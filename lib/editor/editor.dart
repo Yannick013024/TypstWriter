@@ -34,10 +34,7 @@ class EditorController extends ChangeNotifier {
   /// Underlines a part of [text]. The line moves along with edits. It grows
   /// only when typing inside it, and disappears together with its text.
   void underline(TextRange range) {
-    _editor.underlines = {
-      ..._editor.underlines,
-      Object(): [range],
-    };
+    _editor.underlines.add(range);
     _editor.forceRepaint();
   }
 
@@ -56,8 +53,8 @@ class EditorController extends ChangeNotifier {
     required TextStyle style,
   }) {
     final text = codeLine.text;
-    final lineStart = _editor.lines.starts[index];
-    final ranges = [for (final parts in _editor.underlines.values) ...parts]
+    final lineStart = _editor.lineStarts[index];
+    final ranges = [..._editor.underlines]
       ..sort((a, b) => a.start.compareTo(b.start));
     final pieces = <TextSpan>[];
     var done = 0;

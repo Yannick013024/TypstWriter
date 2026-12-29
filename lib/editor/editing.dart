@@ -1,20 +1,12 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
 
 import 'keys.dart';
-import 'text_change.dart';
 import 'underlines.dart';
 import 'words.dart';
-
-/// Calculates what a command changed, from the lines and the value before it.
-typedef Changes = List<TextChange> Function(
-  Lines old,
-  re.CodeLineEditingValue before,
-);
 
 /// re_editor's own controller, with other rules where the programmer chose
 /// them. re_editor calls the methods of this class for every key.
@@ -26,29 +18,19 @@ class Editing extends re.CodeLineEditingControllerDelegate {
           spanBuilder: drawLine,
         ),
       ) {
-    _last = value;
-    lines = Lines(codeLines);
+    _last = codeLines;
+    lineStarts = _startsOf(codeLines);
     addListener(_remember);
   }
 
   /// Where the underlines are at this moment.
-  Places underlines = {};
+  List<TextRange> underlines = [];
 
-  /// Where the lines of the text are at this moment.
-  late Lines lines;
+  /// Where each line starts in the text.
+  late List<int> lineStarts;
 
-  /// The text and the cursor after the last change.
-  late re.CodeLineEditingValue _last;
-
-  /// Runs one command. [changes] is needed if the command does not simply
-  /// replace one piece of text.
-  void _run(VoidCallback command, {Changes? changes}) {
-    _changes = changes;
-    command();
-    _changes = null;
-  }
-
-  Changes? _changes;
+  /// The lines after the last change.
+  late re.CodeLines _last;
 
   /// re_editor calls this after every change, also if only the cursor moved.
   void _remember() {
@@ -57,28 +39,27 @@ class Editing extends re.CodeLineEditingControllerDelegate {
       selection = whole; // This calls _remember again.
       return;
     }
-    final before = _last;
-    _last = value;
-    if (!identical(before.codeLines, codeLines)) _rememberEdit(before);
+    if (identical(_last, codeLines)) return;
+    final old = _last;
+    _last = codeLines;
+    _typing?.cancel(); // Any other edit ends the step of the letters before it.
+    lineStarts = _startsOf(codeLines);
+    underlines = moveUnderlines(
+      underlines,
+      old.asString(re.TextLineBreak.lf),
+      codeLines.asString(re.TextLineBreak.lf),
+      cursor: lineStarts[selection.endIndex] + selection.endOffset,
+    );
   }
 
-  void _rememberEdit(re.CodeLineEditingValue before) {
-    _typing?.cancel(); // Any other edit ends the step of the letters before it.
-    final old = lines;
-    lines = Lines(codeLines);
-    final List<TextChange> changes;
-    if (_changes != null) {
-      changes = _changes!(old, before);
-    } else {
-      changes = [
-        Replaced.between(
-          before.codeLines.asString(re.TextLineBreak.lf),
-          codeLines.asString(re.TextLineBreak.lf),
-          lines.offsetOf(selection.end),
-        ),
-      ];
+  static List<int> _startsOf(re.CodeLines lines) {
+    final starts = <int>[];
+    var next = 0;
+    for (final line in lines.toList()) {
+      starts.add(next);
+      next += line.length + 1;
     }
-    underlines = movePlaces(underlines, changes);
+    return starts;
   }
 
   /// The selection without half letters. Some commands of re_editor calculate a
@@ -267,95 +248,6 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     ),
   );
 
-  /// The same as in re_editor. But there, cut() would call re_editor's own
-  /// methods for deleting, and not the ones of this class.
-  @override
-  void cut() {
-    copy();
-    selection.isCollapsed ? deleteSelectionLines() : deleteSelection();
-  }
-
-  @override
-  void deleteSelectionLines([bool keepExtentOffset = true]) => _run(
-    () => super.deleteSelectionLines(keepExtentOffset),
-    changes: (old, before) {
-      final at = before.selection;
-      // With the line break behind the lines, or else the one in front.
-      final isLast = at.endIndex == old.starts.length - 1;
-      final start = old.starts[at.startIndex] - (isLast ? 1 : 0);
-      final end = isLast ? old.length : old.starts[at.endIndex + 1];
-      return [Replaced(max(0, start), end, max(0, start))];
-    },
-  );
-
-  // Lines.
-
-  @override
-  void moveSelectionLinesUp() => _run(
-    super.moveSelectionLinesUp,
-    changes: (old, before) {
-      // As in JavaScript: const { startIndex, endIndex } = before.selection
-      final re.CodeLineSelection(:startIndex, :endIndex) = before.selection;
-      return [old.swap(startIndex - 1, startIndex, endIndex)];
-    },
-  );
-
-  @override
-  void moveSelectionLinesDown() => _run(
-    super.moveSelectionLinesDown,
-    changes: (old, before) {
-      final re.CodeLineSelection(:startIndex, :endIndex) = before.selection;
-      return [old.swap(startIndex, endIndex + 1, endIndex + 1)];
-    },
-  );
-
-  /// Ctrl+T: the letters on both sides of the cursor change places. At the end
-  /// of a line that are the last two. A line break counts as a letter.
-  @override
-  void transposeCharacters() => _run(
-    super.transposeCharacters,
-    changes: (old, before) {
-      final text = before.codeLines.asString(re.TextLineBreak.lf);
-      final cursor = old.offsetOf(before.selection.extent);
-      final atEnd = cursor == old.endOf(before.selection.extentIndex);
-      var left = text.substring(0, cursor).characters;
-      var right = text.substring(cursor).characters;
-      if (atEnd) {
-        right = left.takeLast(1);
-        left = left.skipLast(1);
-      }
-      final middle = left.string.length;
-      final start = middle - left.last.length;
-      return [Swapped(start, middle, middle, middle + right.first.length)];
-    },
-  );
-
-  @override
-  void applyIndent() {
-    final isWholeLine =
-        !selection.isCollapsed &&
-        selection.startOffset == 0 &&
-        selection.endOffset == endLine.length;
-    final perLine = !selection.isSameLine || isWholeLine;
-    _run(super.applyIndent, changes: perLine ? _startOfLines : null);
-  }
-
-  @override
-  void applyOutdent() => _run(super.applyOutdent, changes: _startOfLines);
-
-  /// Tab changes every selected line, and only the spaces at its start. The
-  /// last line comes first, so that the places above it stay right.
-  List<TextChange> _startOfLines(Lines old, re.CodeLineEditingValue before) {
-    final at = before.selection;
-    final changes = <TextChange>[];
-    for (var line = at.endIndex; line >= at.startIndex; line--) {
-      final start = old.starts[line];
-      final more = lines.lengthOf(line) - old.lengthOf(line);
-      changes.add(Replaced(start, start + max(0, -more), start + max(0, more)));
-    }
-    return changes;
-  }
-
   // Whole words.
 
   @override
@@ -413,29 +305,4 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     focusNode.dispose();
     super.dispose();
   }
-}
-
-/// Where each line starts in the text.
-class Lines {
-  Lines(re.CodeLines codeLines) {
-    for (final line in codeLines.toList()) {
-      starts.add(length + 1);
-      length += line.length + 1;
-    }
-  }
-
-  final starts = <int>[];
-
-  /// The length of the whole text.
-  int length = -1; // The last line has no line break.
-
-  int endOf(int line) =>
-      line + 1 < starts.length ? starts[line + 1] - 1 : length;
-  int lengthOf(int line) => endOf(line) - starts[line];
-  int offsetOf(re.CodeLinePosition place) => starts[place.index] + place.offset;
-
-  /// The lines from [first] until [second] change places with the lines from
-  /// [second] up to and including [last].
-  Swapped swap(int first, int second, int last) =>
-      Swapped(starts[first], endOf(second - 1), starts[second], endOf(last));
 }

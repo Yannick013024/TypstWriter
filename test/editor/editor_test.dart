@@ -818,12 +818,6 @@ void main() {
     expect(e.drawn, '<fout>');
   });
 
-  edit('moving the line up', (e) async {
-    await e.place('een ');
-    await e.keyboard.press(LogicalKeyboardKey.enter);
-    await e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt);
-  }, gives: '<fout> woord\neen ');
-
   edit('typing over the word', (e) async {
     await e.place('een ');
     await e.select('fout');
