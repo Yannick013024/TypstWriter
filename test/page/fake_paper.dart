@@ -44,8 +44,8 @@ class FakePaper implements Paper {
   bool get isDisposed => false;
 }
 
-/// The answer of Typst with this many pages, or with an error message.
-Compiled compiled(int pages, {String? error}) => Compiled(
-  pages: List.filled(pages, a4),
+/// The answer of Typst with these pages, or with an error message.
+Compiled compiled(List<PageSize> pages, {String? error}) => Compiled(
+  pages: pages,
   problems: [if (error != null) Problem(message: error, hints: const [])],
 );

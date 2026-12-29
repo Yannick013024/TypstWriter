@@ -158,6 +158,32 @@ void main() {
     await view.answer(1, width: 2);
     expect(view.shown, [2]);
   });
+
+  // At 800 wide, an A4 page with its margins fills the view.
+  testView('C5: every page fits, and small pages stay small', (view) async {
+    const a4Landscape = PageSize(width: 842, height: 595);
+    const a5 = PageSize(width: 420, height: 595);
+    const banner = PageSize(width: 20000, height: 100);
+    await view.resize(const Size(800, 3000));
+    await view.compileSizes([banner, a4Landscape, a5, a4]);
+
+    final a4Width = view.pageRect(3).width;
+    expect(a4Width, inExclusiveRange(740, 780));
+    expect(view.pageRect(0).width, closeTo(a4Width, 0.5));
+    expect(view.pageRect(1).width, closeTo(a4Width, 0.5));
+    expect(view.pageRect(2).width, closeTo(a4Width * 420 / 595, 0.5));
+    for (final (i, page) in view.paper.pages.indexed) {
+      final rect = view.pageRect(i);
+      expect(rect.center.dx, closeTo(400, 0.5));
+      expect(rect.height, closeTo(rect.width * page.height / page.width, 0.5));
+      if (i > 0) expect(rect.top, greaterThan(view.pageRect(i - 1).bottom + 5));
+      // The image has as many pixels as the screen uses for it.
+      final call = view.typst.drawing[i];
+      expect(call.page, i);
+      final screen = rect.width * view.tester.view.devicePixelRatio;
+      expect(call.pixelsPerPoint * page.width, closeTo(screen, 1));
+    }
+  });
 }
 
 /// Tests the pages in a window of 800 by 600.
@@ -189,7 +215,10 @@ class ViewTester {
   late final paper = LivePaper(typst);
 
   /// Gives a new text to Typst, which answers with this many pages.
-  Future<void> compile(int pages, {String? error}) async {
+  Future<void> compile(int pages, {String? error}) =>
+      compileSizes(List.filled(pages, a4), error: error);
+
+  Future<void> compileSizes(List<PageSize> pages, {String? error}) async {
     paper.update('text');
     typst.compiling.last.answer.complete(compiled(pages, error: error));
     await tester.pump();
@@ -210,6 +239,16 @@ class ViewTester {
     }
     await tester.pump();
   }
+
+  Future<void> resize(Size size) async {
+    tester.view.physicalSize = size * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pump();
+  }
+
+  /// Where a page is on the screen, also if it is just out of sight.
+  Rect pageRect(int page) =>
+      tester.getRect(find.byType(RawImage, skipOffstage: false).at(page));
 
   ScrollPosition get scroll =>
       tester.state<ScrollableState>(find.byType(Scrollable)).position;
