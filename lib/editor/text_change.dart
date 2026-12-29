@@ -46,33 +46,38 @@ class Replaced extends TextChange {
   }
 }
 
-/// Two neighbouring blocks of whole lines changed places. The first one starts
-/// at [start], the second one starts at [middle] and ends at [end].
+/// Two pieces of text changed places. The first one was between [start] and
+/// [firstEnd], the second one between [secondStart] and [end]. The text in
+/// between, such as a line break, stays in between.
 class Swapped extends TextChange {
-  const Swapped(this.start, this.middle, this.end);
+  const Swapped(this.start, this.firstEnd, this.secondStart, this.end);
 
-  final int start, middle, end;
+  final int start, firstEnd, secondStart, end;
 
   @override
-  Swapped get inverse => Swapped(start, start + end - middle + 1, end);
+  Swapped get inverse =>
+      Swapped(start, start + end - secondStart, start + end - firstEnd, end);
 
   @override
   List<TextRange> move(TextRange range) {
     final parts = <TextRange>[];
-    void part(int from, int to, int shift) {
-      final a = max(range.start, from) + shift;
-      final b = min(range.end, to) + shift;
+
+    /// Moves what [range] has between [from] and [to] to the new place [at].
+    void part(int from, int to, int at) {
+      final a = max(range.start, from) + at - from;
+      final b = min(range.end, to) + at - from;
       if (a >= b) return;
-      final joins = parts.isNotEmpty && a - parts.last.end <= 1;
-      final first = joins ? parts.removeLast().start : a;
-      parts.add(TextRange(start: first, end: b));
+      // Parts that touch are one, so that text typed in between belongs to it.
+      final joins = parts.isNotEmpty && parts.last.end == a;
+      parts.add(TextRange(start: joins ? parts.removeLast().start : a, end: b));
     }
 
-    // In the new order, so that parts that touch again become one.
+    // In the new order.
     part(0, start, 0);
-    part(middle, end, start - middle);
-    part(start, middle - 1, end - middle + 1);
-    part(end, max(end, range.end), 0);
+    part(secondStart, end, start);
+    part(firstEnd, secondStart, inverse.firstEnd);
+    part(start, firstEnd, inverse.secondStart);
+    part(end, max(end, range.end), end);
     return parts;
   }
 }

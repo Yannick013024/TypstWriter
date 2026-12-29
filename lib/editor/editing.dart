@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -6,12 +5,20 @@ import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
 
 import 'text_change.dart';
+import 'underlines.dart';
+import 'undo_steps.dart';
 import 'words.dart';
+
+/// Calculates what a command changed, from the lines and the value before it.
+typedef Changes = List<TextChange> Function(
+  Lines old,
+  re.CodeLineEditingValue before,
+);
 
 /// re_editor's own controller, with other rules where the programmer chose
 /// them. re_editor calls the methods of this class for every key.
 class Editing extends re.CodeLineEditingControllerDelegate {
-  Editing(String text, re.CodeLineSpanBuilder drawLine, this.onEdit)
+  Editing(String text, re.CodeLineSpanBuilder drawLine)
     : super(
         delegate: re.CodeLineEditingController(
           codeLines: re.CodeLines.fromText(text),
@@ -19,26 +26,22 @@ class Editing extends re.CodeLineEditingControllerDelegate {
         ),
       ) {
     _last = value;
-    now = TextVersion(codeLines);
+    lines = Lines(codeLines);
     addListener(_remember);
   }
 
-  /// Gets every edit, and also undo and redo, as the changes that it made.
-  final void Function(List<TextChange> changes) onEdit;
+  final underlines = Underlines();
+  final _undoSteps = UndoSteps();
 
-  /// The text of this moment.
-  late TextVersion now;
+  /// Where the lines of the text are at this moment.
+  late Lines lines;
 
   /// The text and the cursor after the last change.
   late re.CodeLineEditingValue _last;
 
-  /// Runs one command, and remembers what kind of command it is.
-  void _run(
-    VoidCallback command, {
-    _Keys? keys,
-    List<TextChange> Function(TextVersion old, re.CodeLineSelection at)?
-    changes,
-  }) {
+  /// Runs one command. [keys] is for undo. [changes] is needed if the command
+  /// does not simply replace one piece of text.
+  void _run(VoidCallback command, {Keys? keys, Changes? changes}) {
     _keys = keys;
     _changes = changes;
     command();
@@ -46,40 +49,46 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     _changes = null;
   }
 
-  _Keys? _keys;
-  List<TextChange> Function(TextVersion, re.CodeLineSelection)? _changes;
+  Keys? _keys;
+  Changes? _changes;
 
   /// re_editor calls this after every change, also if only the cursor moved.
   void _remember() {
+    final whole = _wholeLetters();
+    if (whole != selection) {
+      selection = whole; // This calls _remember again.
+      return;
+    }
     final before = _last;
     _last = value;
-    var isNewStep = false;
-    if (!identical(before.codeLines, codeLines)) {
-      final old = now;
-      now = TextVersion(codeLines);
-      // The text can still be the same, for example after moving an empty line
-      // past another empty line. That is not a step of undo.
-      final sameText = before.codeLines.equals(codeLines);
-      final changes =
-          _undoing ??
-          (sameText
-              ? const <TextChange>[]
-              : _changes?.call(old, before.selection) ??
-                    [_replaced(old, before)]);
-      isNewStep = !sameText && _undoing == null;
-      if (isNewStep) _addToSteps(before, changes);
-      onEdit(changes);
+    if (!identical(before.codeLines, codeLines)) _rememberEdit(before);
+  }
+
+  void _rememberEdit(re.CodeLineEditingValue before) {
+    final old = lines;
+    lines = Lines(codeLines);
+    // For example after pasting a word over itself, or after moving an empty
+    // line past another one. That is not a step of undo.
+    final sameText = before.codeLines.equals(codeLines);
+    final List<TextChange> changes;
+    if (_changes != null) {
+      changes = _changes!(old, before);
+    } else {
+      changes = sameText ? [] : [_replaced(old, before)];
     }
-    _keepLettersWhole();
-    if (isNewStep) _steps.last.after = value;
+    if (!sameText) {
+      final places = underlines.places;
+      _undoSteps.add(before, value, changes, keys: _keys, places: places);
+    }
+    underlines.follow(changes);
   }
 
   /// What a command changed that replaces one piece of text: the selection, a
   /// waiting accent, or the text right before or behind the cursor.
-  Replaced _replaced(TextVersion old, re.CodeLineEditingValue before) {
+  Replaced _replaced(Lines old, re.CodeLineEditingValue before) {
     var start = min(
       old.offsetOf(before.selection.start),
-      now.offsetOf(selection.start),
+      lines.offsetOf(selection.start),
     );
     var end = old.offsetOf(before.selection.end);
     if (before.composing.isValid) {
@@ -87,93 +96,87 @@ class Editing extends re.CodeLineEditingControllerDelegate {
       start = min(start, line + before.composing.start);
       end = max(end, line + before.composing.end);
     }
-    final newEnd = max(start, now.length - (old.length - end));
-    return Replaced(start, old.length - (now.length - newEnd), newEnd);
+    start = min(start, _firstDifference(before));
+    final newEnd = max(start, lines.length - (old.length - end));
+    return Replaced(start, old.length - (lines.length - newEnd), newEnd);
   }
 
-  /// Some commands of re_editor calculate a place in a line, and that can be in
-  /// the middle of an emoji, or between a letter and its accent.
-  void _keepLettersWhole() {
-    if (isComposing) return;
+  /// The system can also replace letters in front of the cursor, for example if
+  /// the user holds a key and chooses an accent. So the start is never behind
+  /// the first letter that differs.
+  int _firstDifference(re.CodeLineEditingValue before) {
+    final line = min(before.selection.startIndex, selection.startIndex);
+    final text = codeLines[line].text;
+    var same = 0;
+    for (final letter in before.codeLines[line].text.characters) {
+      if (!text.startsWith(letter, same)) break;
+      same += letter.length;
+    }
+    return lines.starts[line] + same;
+  }
+
+  /// The selection without half letters. Some commands of re_editor calculate a
+  /// place in a line, and that can be in the middle of an emoji, or between a
+  /// letter and its accent.
+  re.CodeLineSelection _wholeLetters() {
+    if (isComposing) return selection;
     int behindLetter(int line, int offset) {
       final text = codeLines[line].text;
       final letter = CharacterRange.at(text, offset);
       return text.length - letter.stringAfterLength;
     }
 
-    final whole = selection.copyWith(
+    return selection.copyWith(
       baseOffset: behindLetter(selection.baseIndex, selection.baseOffset),
       extentOffset: behindLetter(selection.extentIndex, selection.extentOffset),
     );
-    if (whole != selection) selection = whole;
   }
 
   // Undo.
 
-  /// Everything that undo can take back, and behind [_done] what redo can
-  /// bring back.
-  final _steps = <_Step>[];
-  int _done = 0;
-
-  /// Runs while the user types or deletes letters without a pause. That is one
-  /// step, as in Word.
-  Timer? _busy;
-  _Keys? _lastKeys;
-  List<TextChange>? _undoing;
+  @override
+  bool get canUndo => _undoSteps.canUndo;
 
   @override
-  bool get canUndo => _done > 0;
-
-  @override
-  bool get canRedo => _done < _steps.length;
+  bool get canRedo => _undoSteps.canRedo;
 
   @override
   void undo() {
     if (!canUndo) return;
-    final step = _steps[--_done];
-    _show(step.before, [
-      for (final change in step.changes.reversed) change.inverse,
-    ]);
+    final step = _undoSteps.undo(underlines.places);
+    final back = [for (final change in step.changes.reversed) change.inverse];
+    _show(step.before, back, step.placesBefore);
   }
 
   @override
   void redo() {
     if (!canRedo) return;
-    final step = _steps[_done++];
-    _show(step.after, step.changes);
+    final step = _undoSteps.redo(underlines.places);
+    _show(step.after, step.changes, step.placesAfter);
   }
 
-  void _show(re.CodeLineEditingValue old, List<TextChange> changes) {
-    _busy?.cancel();
-    _undoing = changes;
+  void _show(
+    re.CodeLineEditingValue next,
+    List<TextChange> changes,
+    Places places,
+  ) {
     // An accent in the old text no longer waits for its letter.
-    value = old.copyWith(composing: TextRange.empty);
-    _undoing = null;
+    _last = next.copyWith(composing: TextRange.empty);
+    lines = Lines(_last.codeLines);
+    underlines.follow(changes, known: places);
+    final sameText = codeLines.equals(_last.codeLines);
+    value = _last;
+    // re_editor keeps its own value if the new one is equal.
+    _last = value;
+    if (sameText) forceRepaint(); // Only an underline can have changed.
     makeCursorCenterIfInvisible();
-  }
-
-  void _addToSteps(re.CodeLineEditingValue before, List<TextChange> changes) {
-    final sameStep =
-        _keys != null &&
-        _keys == _lastKeys &&
-        ((_busy?.isActive ?? false) || before.composing.isValid) &&
-        before.selection == _steps.last.after.selection;
-    if (!sameStep) {
-      _steps.length = _done;
-      _steps.add(_Step(before));
-      _done++;
-    }
-    _steps.last.changes.addAll(changes);
-    _lastKeys = _keys;
-    _busy?.cancel();
-    _busy = Timer(const Duration(seconds: 1), () {});
   }
 
   // Typing, and the accents that wait for a letter.
 
   @override
   void edit(TextEditingValue newValue) {
-    _run(() => super.edit(newValue), keys: _Keys.typing);
+    _run(() => super.edit(newValue), keys: Keys.typing);
     if (!isComposing && baseLine.text == _lineWithAccent) _repeatKey();
   }
 
@@ -215,7 +218,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   // Deleting.
 
   @override
-  void deleteBackward() => _run(keys: _Keys.deleting, () {
+  void deleteBackward() => _run(keys: Keys.deleting, () {
     final cursor = selection.extentOffset;
     if (!selection.isCollapsed || cursor == 0) return super.deleteBackward();
     final before = extentLine.substring(0, cursor);
@@ -234,7 +237,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   });
 
   @override
-  void deleteForward() => _run(keys: _Keys.deleting, () {
+  void deleteForward() => _run(keys: Keys.deleting, () {
     final cursor = selection.extentOffset;
     if (!selection.isCollapsed || cursor == extentLine.length) {
       return super.deleteForward();
@@ -270,6 +273,8 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     ),
   );
 
+  /// The same as in re_editor. But there, cut() would call re_editor's own
+  /// methods for deleting, and not the ones of this class.
   @override
   void cut() {
     copy();
@@ -279,7 +284,8 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   @override
   void deleteSelectionLines([bool keepExtentOffset = true]) => _run(
     () => super.deleteSelectionLines(keepExtentOffset),
-    changes: (old, at) {
+    changes: (old, before) {
+      final at = before.selection;
       // With the line break behind the lines, or else the one in front.
       final isLast = at.endIndex == old.starts.length - 1;
       final start = old.starts[at.startIndex] - (isLast ? 1 : 0);
@@ -293,25 +299,40 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   @override
   void moveSelectionLinesUp() => _run(
     super.moveSelectionLinesUp,
-    changes: (old, at) => [
-      Swapped(
-        old.starts[at.startIndex - 1],
-        old.starts[at.startIndex],
-        old.endOf(at.endIndex),
-      ),
-    ],
+    changes: (old, before) {
+      final re.CodeLineSelection(:startIndex, :endIndex) = before.selection;
+      return [old.swap(startIndex - 1, startIndex, endIndex)];
+    },
   );
 
   @override
   void moveSelectionLinesDown() => _run(
     super.moveSelectionLinesDown,
-    changes: (old, at) => [
-      Swapped(
-        old.starts[at.startIndex],
-        old.starts[at.endIndex + 1],
-        old.endOf(at.endIndex + 1),
-      ),
-    ],
+    changes: (old, before) {
+      final re.CodeLineSelection(:startIndex, :endIndex) = before.selection;
+      return [old.swap(startIndex, endIndex + 1, endIndex + 1)];
+    },
+  );
+
+  /// Ctrl+T: the letters on both sides of the cursor change places. At the end
+  /// of a line that are the last two. A line break counts as a letter.
+  @override
+  void transposeCharacters() => _run(
+    super.transposeCharacters,
+    changes: (old, before) {
+      final text = before.codeLines.asString(re.TextLineBreak.lf);
+      final cursor = old.offsetOf(before.selection.extent);
+      final atEnd = cursor == old.endOf(before.selection.extentIndex);
+      var left = text.substring(0, cursor).characters;
+      var right = text.substring(cursor).characters;
+      if (atEnd) {
+        right = left.takeLast(1);
+        left = left.skipLast(1);
+      }
+      final middle = left.string.length;
+      final start = middle - left.last.length;
+      return [Swapped(start, middle, middle, middle + right.first.length)];
+    },
   );
 
   @override
@@ -329,11 +350,12 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   /// Tab changes every selected line, and only the spaces at its start. The
   /// last line comes first, so that the places above it stay right.
-  List<TextChange> _startOfLines(TextVersion old, re.CodeLineSelection at) {
+  List<TextChange> _startOfLines(Lines old, re.CodeLineEditingValue before) {
+    final at = before.selection;
     final changes = <TextChange>[];
     for (var line = at.endIndex; line >= at.startIndex; line--) {
       final start = old.starts[line];
-      final more = now.lengthOf(line) - old.lengthOf(line);
+      final more = lines.lengthOf(line) - old.lengthOf(line);
       changes.add(Replaced(start, start + max(0, -more), start + max(0, more)));
     }
     return changes;
@@ -391,42 +413,33 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   @override
   void dispose() {
-    _busy?.cancel();
+    _undoSteps.dispose();
     focusNode.dispose();
     super.dispose();
   }
 }
 
-/// Keys that are one step of undo as long as the user goes on with them.
-enum _Keys { typing, deleting }
-
-/// One step of undo.
-class _Step {
-  _Step(this.before) : after = before;
-
-  final re.CodeLineEditingValue before;
-  re.CodeLineEditingValue after;
-  final changes = <TextChange>[];
-}
-
-/// The text as it was after one edit. re_editor makes a new [id] for every
-/// edit, and undo and redo put an old one back.
-class TextVersion {
-  TextVersion(this.id) {
-    for (final line in id.toList()) {
+/// Where each line starts in the text.
+class Lines {
+  Lines(re.CodeLines codeLines) {
+    for (final line in codeLines.toList()) {
       starts.add(length + 1);
       length += line.length + 1;
     }
   }
 
-  final re.CodeLines id;
-
-  /// Where each line starts in the text.
   final starts = <int>[];
+
+  /// The length of the whole text.
   int length = -1; // The last line has no line break.
 
   int endOf(int line) =>
       line + 1 < starts.length ? starts[line + 1] - 1 : length;
   int lengthOf(int line) => endOf(line) - starts[line];
   int offsetOf(re.CodeLinePosition place) => starts[place.index] + place.offset;
+
+  /// The lines from [first] until [second] change places with the lines from
+  /// [second] up to and including [last].
+  Swapped swap(int first, int second, int last) =>
+      Swapped(starts[first], endOf(second - 1), starts[second], endOf(last));
 }

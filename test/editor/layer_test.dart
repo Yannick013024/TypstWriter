@@ -15,6 +15,7 @@ void main() {
         'lib/editor/editing.dart',
         'lib/editor/editor.dart',
         'lib/editor/keys.dart',
+        'lib/editor/undo_steps.dart',
       ]),
     );
   });

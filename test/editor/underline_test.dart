@@ -157,4 +157,20 @@ void main() {
     await e.undo();
     expect(e.drawn, 'een <fout>');
   });
+  testEditor(
+    'undo moves an underline in a line without a change',
+    'fout\nfout\nx',
+    (e) async {
+      e.underlineWord('fout');
+      await e.place('fout\nfout\nx');
+      await e.keyboard.type('y');
+      await e.place('');
+      await e.shortcut(LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.alt);
+      expect(e.drawn, 'fout\n<fout>\nxy');
+      await e.undo();
+      expect(e.drawn, '<fout>\nfout\nx');
+      await e.redo();
+      expect(e.drawn, 'fout\n<fout>\nxy');
+    },
+  );
 }
