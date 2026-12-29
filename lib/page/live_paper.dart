@@ -17,6 +17,9 @@ class LivePaper extends ChangeNotifier {
   List<Problem> get problems => _problems;
   List<Problem> _problems = const [];
 
+  /// Typst is busy for 10 seconds or more, and may never finish.
+  bool get takesLong => false;
+
   /// The newest text, if Typst does not have it yet.
   String? _next;
   bool _compiling = false;

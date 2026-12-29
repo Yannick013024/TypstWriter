@@ -78,4 +78,35 @@ void main() {
       expect(paper.problems, isEmpty);
     },
   );
+
+  // testWidgets has its own clock, so nobody waits for these 10 seconds.
+  testWidgets('B3: after 10 seconds the paper takes long', (tester) async {
+    paper.update('good');
+    typst.compiling.last.answer.complete(compiled(3));
+    await tester.pump();
+    var changes = 0;
+    paper.addListener(() => changes++);
+
+    paper.update('endless');
+    await tester.pump(const Duration(seconds: 9));
+    paper.update('typing goes on'); // Does not start the 10 seconds again.
+    expect(paper.takesLong, false);
+    await tester.pump(const Duration(seconds: 1));
+    expect(paper.takesLong, true);
+    expect(changes, 1);
+    expect(paper.pages, hasLength(3));
+
+    // It was only slow after all.
+    typst.compiling.last.answer.complete(compiled(4));
+    await tester.pump();
+    expect(paper.takesLong, false);
+    expect(paper.pages, hasLength(4));
+
+    // The next text has its own 10 seconds.
+    await tester.pump(const Duration(seconds: 9));
+    expect(paper.takesLong, false);
+    typst.compiling.last.answer.complete(compiled(4));
+    await tester.pump(const Duration(seconds: 20));
+    expect(paper.takesLong, false);
+  });
 }
