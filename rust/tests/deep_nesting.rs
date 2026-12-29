@@ -5,6 +5,10 @@
 
 mod common;
 
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
 use common::TestFolder;
 
 /// The official program can make all of these.
@@ -78,4 +82,34 @@ fn closing_a_deeply_nested_paper_does_not_end_the_app() {
 
         drop(paper);
     }
+}
+
+/// Drawing keeps the version it started with. If the user types on in the
+/// meantime, `draw` clears that version when it is ready. This test waits
+/// 20 ms, so that the drawing has started before the first edit. A unit test in
+/// api.rs checks the clearing itself without waiting.
+#[test]
+fn draw_can_be_the_last_one_that_uses_a_deeply_nested_version() {
+    let folder = TestFolder::new();
+    let paper = Arc::new(folder.open_paper());
+    // The document keeps the value of `metadata`. The page takes long to draw.
+    let text = "#let deep = ()
+        #for level in range(100000) { deep = (deep,) }
+        #metadata(deep)
+        #set page(width: 4000pt, height: 4000pt)
+        #rect(width: 100%, height: 100%, fill: gradient.linear(red, blue))";
+    assert_eq!(paper.compile(text.into()).problems, []);
+    let drawing = {
+        let paper = paper.clone();
+        thread::spawn(move || paper.draw(0, 0.5).unwrap().is_some())
+    };
+    thread::sleep(Duration::from_millis(20));
+
+    // More than 3 edits, so that Typst has forgotten the old version too.
+    for number in 0..6 {
+        paper.compile(format!("Edit {number}"));
+    }
+
+    assert!(!drawing.is_finished(), "drawing must take longer than this");
+    assert!(drawing.join().unwrap());
 }
