@@ -851,28 +851,15 @@ void main() {
   }, gives: 'eex<ut> woord');
 
   group('D8: undo per pause,', () {
-    testEditor('then redo', '', (e) async {
+    testEditor('also after moving the cursor', '', (e) async {
       await e.keyboard.type('een');
       await e.pause();
       await e.keyboard.type(' twee');
-      await e.pause();
-      await e.keyboard.type(' drie');
-      await e.undo();
-      expect(e.text, 'een twee');
       await e.undo();
       expect(e.text, 'een');
-      await e.redo();
-      expect(e.text, 'een twee');
-    });
-
-    testEditor('moving the cursor after undo loses redo', '', (e) async {
-      await e.keyboard.type('een');
-      await e.pause();
-      await e.keyboard.type('x');
-      await e.undo();
       await e.keyboard.press(LogicalKeyboardKey.arrowLeft);
       await e.redo();
-      expect(e.text, 'een');
+      expect(e.text, 'een twee');
     });
 
     testEditor('a short pause does not count', '', (e) async {
@@ -885,15 +872,13 @@ void main() {
       expect(e.text, '');
     });
 
-    testEditor('typing in another line is a step of its own', 'a\nb', (
-      e,
-    ) async {
+    testEditor('typing elsewhere is a step of its own', 'a b', (e) async {
       await e.place('a');
       await e.keyboard.type('x');
-      await e.keyboard.press(LogicalKeyboardKey.arrowDown);
+      await e.keyboard.press(LogicalKeyboardKey.arrowRight);
       await e.keyboard.type('y');
       await e.undo();
-      expect(e.text, 'ax\nb');
+      expect(e.text, 'ax b');
     });
 
     testEditor('a pause between an accent and its letter', '', (e) async {
@@ -977,16 +962,27 @@ void main() {
       expect(e.text, '"a');
     });
 
-    testEditor('every Backspace is a step of its own', 'een twee', (e) async {
+    testEditor('holding Backspace is one step', 'een twee', (e) async {
       await e.place('een twee');
       for (var i = 0; i < 4; i++) {
         await e.keyboard.press(LogicalKeyboardKey.backspace);
       }
       await e.keyboard.type('x');
-      for (final text in ['een ', 'een t', 'een tw', 'een twe', 'een twee']) {
-        await e.undo();
-        expect(e.text, text);
+      await e.undo();
+      expect(e.text, 'een ');
+      await e.undo();
+      expect(e.text, 'een twee');
+    });
+
+    testEditor('holding Delete is one step', 'een twee', (e) async {
+      await e.place('een');
+      await e.keyboard.type('x');
+      for (var i = 0; i < 4; i++) {
+        await e.keyboard.press(LogicalKeyboardKey.delete);
       }
+      expect(e.text, 'eenxe');
+      await e.undo();
+      expect(e.text, 'eenx twee');
     });
 
     testEditor('every other edit is one step', 'een twee', (e) async {
@@ -1037,9 +1033,65 @@ void main() {
       await e.place('een');
       await e.keyboard.type('x');
       await e.undo();
+      await e.place('');
       await e.redo();
       await e.keyboard.type('y');
       expect(e.text, 'eenxy');
+    });
+
+    // The user selects and types on within a second of the last letter.
+    const shift = LogicalKeyboardKey.shift, meta = LogicalKeyboardKey.meta;
+    const left = LogicalKeyboardKey.arrowLeft;
+    for (final (name, holding, kept) in [
+      ('a selected word', LogicalKeyboardKey.alt, 'zes '),
+      ('a selected line', meta, ''),
+    ]) {
+      for (final (typed, calls) in [
+        ('nuttig', [for (final letter in 'nuttig'.split('')) insert(letter)]),
+        ('é', [mark("'"), insert('é')]),
+      ]) {
+        testEditor('$typed over $name', '', (e) async {
+          await e.keyboard.type('zes vissers');
+          await e.tester.sendKeyDownEvent(shift, platform: 'macos');
+          await e.shortcut(left, holding);
+          await e.tester.sendKeyUpEvent(shift, platform: 'macos');
+          for (final call in calls) {
+            await e.keyboard.press(null, [call]);
+          }
+          expect(e.text, '$kept$typed');
+          await e.undo();
+          expect(e.text, 'zes vissers');
+          await e.undo();
+          expect(e.text, '');
+        });
+      }
+    }
+
+    testEditor('typing over everything', '', (e) async {
+      await e.keyboard.type('zes');
+      await e.shortcut(LogicalKeyboardKey.keyA, meta);
+      await e.keyboard.type('x');
+      await e.undo();
+      expect(e.text, 'zes');
+    });
+
+    testEditor('typing over two lines is one step', 'een\ntwee', (e) async {
+      await e.place('ee');
+      await e.select('n\ntw');
+      await e.keyboard.type('xyz');
+      expect(e.text, 'eexyzee');
+      await e.undo();
+      expect(e.text, 'een\ntwee');
+    });
+
+    testEditor('pasting the same text keeps redo', 'een', (e) async {
+      await e.place('een');
+      await e.keyboard.type('x');
+      await e.undo();
+      await e.shortcut(LogicalKeyboardKey.keyA, meta);
+      await e.paste('een');
+      await e.redo();
+      expect(e.text, 'eenx');
     });
   });
 
@@ -1184,6 +1236,7 @@ void main() {
     await e.undo();
     await e.undo();
     expect(e.text, 'a\n\n\nb');
+    await e.keyboard.press(LogicalKeyboardKey.arrowLeft);
     await e.redo();
     await e.redo();
     expect(e.text, typed);
@@ -1369,6 +1422,51 @@ void main() {
       await e.tester.pumpAndSettle();
       expect(e.drawn, contains('line 0x\n'));
     });
+
+    testEditor('scroll back after a click far away', text, (e) async {
+      Future<void> clickAtEnd() async {
+        e.scroll.jumpTo(e.scroll.maxScrollExtent);
+        await e.tester.pump();
+        await e.tester.tapAt(const Offset(200, 300));
+        await e.pause();
+        expect(e.drawn, isNot(contains('line 0')));
+      }
+
+      await e.place('line 0');
+      await e.keyboard.type('x');
+      await clickAtEnd();
+      await e.undo();
+      await e.tester.pumpAndSettle();
+      expect(e.drawn, contains('line 0\n'));
+      await clickAtEnd();
+      await e.redo();
+      await e.tester.pumpAndSettle();
+      expect(e.drawn, contains('line 0x\n'));
+      await e.keyboard.type('y');
+      expect(e.text, startsWith('line 0xy\n'));
+    });
+
+    for (final edited in [false, true]) {
+      testEditor('do nothing if nothing is left, edited: $edited', text, (
+        e,
+      ) async {
+        if (edited) {
+          await e.keyboard.type('x');
+          await e.undo();
+        }
+        e.scroll.jumpTo(e.scroll.maxScrollExtent);
+        await e.tester.pump();
+        await e.tester.tapAt(const Offset(200, 300));
+        await e.pause();
+        final before = e.scroll.pixels;
+        await e.undo();
+        await e.tester.pumpAndSettle();
+        expect(e.scroll.pixels, before);
+        if (!edited) await e.redo();
+        await e.keyboard.type('|');
+        expect(e.text.indexOf('|'), greaterThan(text.length ~/ 2));
+      });
+    }
 
     testEditor('do not move the text if the change is visible', text, (
       e,

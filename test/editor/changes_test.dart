@@ -54,6 +54,23 @@ void main() {
     expect(heard, ["caf'", 'café']);
   });
 
+  for (final (accent, letter) in [('ˆ', 'ê'), ('"', 'ë')]) {
+    testEditor('one signal for undo and redo of a late $letter', 'x', (
+      e,
+    ) async {
+      await e.place('x');
+      await e.keyboard.press(null, [mark(accent)]);
+      await e.pause();
+      await e.keyboard.press(null, [insert(letter)]);
+      final heard = <String>[];
+      e.controller.addListener(() => heard.add(e.text));
+      await e.undo();
+      expect(heard, ['x']);
+      await e.redo();
+      expect(heard, ['x', 'x$letter']);
+    });
+  }
+
   testEditor('D17: one signal for x^2, and never with the wrong sign', 'x', (
     e,
   ) async {
