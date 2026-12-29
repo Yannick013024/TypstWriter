@@ -55,4 +55,27 @@ void main() {
     expect(paper.pages, hasLength(1));
     expect(paper.problems, isEmpty);
   });
+
+  // For example if the computer has no room for another thread.
+  test(
+    'R-009: an exception keeps the pages and does not stop the next text',
+    () async {
+      paper.update('good');
+      typst.compiling.last.answer.complete(compiled(3));
+      await pumpEventQueue();
+
+      paper.update('two');
+      typst.compiling.last.answer.completeError(StateError('no thread'));
+      await pumpEventQueue();
+      expect(paper.pages, hasLength(3));
+      expect(paper.problems, hasLength(1));
+
+      paper.update('three');
+      expect(typst.texts, ['good', 'two', 'three']);
+      typst.compiling.last.answer.complete(compiled(1));
+      await pumpEventQueue();
+      expect(paper.pages, hasLength(1));
+      expect(paper.problems, isEmpty);
+    },
+  );
 }
