@@ -283,4 +283,35 @@ void main() {
       });
     });
   });
+  testEditor('two underlined lines that change places stay one part', '', (
+    e,
+  ) async {
+    await e.paste('een\ntwee');
+    e.underlineWord('een\ntwee');
+    await e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt);
+    await e.place('twee\n');
+    await e.keyboard.type('x');
+    expect(e.drawn, '<twee>\n<xeen>');
+  });
+
+  testEditor('pasting an underlined word over itself', 'een fout', (e) async {
+    e.underlineWord('fout');
+    await e.place('een ');
+    await e.select('fout');
+    await e.paste('fout');
+    expect(e.drawn, 'een <fout>');
+  });
+
+  testEditor('an underline added between undo and redo', 'een\nfout', (
+    e,
+  ) async {
+    await e.place('een\nfout');
+    await e.shortcut(LogicalKeyboardKey.keyX, meta);
+    await e.undo();
+    e.underlineWord('fout');
+    await e.redo();
+    expect(e.drawn, 'een');
+    await e.undo();
+    expect(e.drawn, 'een\n<fout>');
+  });
 }
