@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -173,4 +175,112 @@ void main() {
       expect(e.drawn, 'fout\n<fout>\nxy');
     },
   );
+  for (final (arrow, moved) in [
+    (LogicalKeyboardKey.arrowUp, 'een\nfout x\nb'),
+    (LogicalKeyboardKey.arrowDown, 'fout x\nb\neen'),
+  ]) {
+    testEditor('undo of ${arrow.keyLabel} with a later underline', '', (
+      e,
+    ) async {
+      await e.paste('fout x\neen\nb');
+      await e.pause();
+      await e.place('fout x\n');
+      await e.shortcut(arrow, LogicalKeyboardKey.alt);
+      expect(e.text, moved);
+      e.underlineWord('fout');
+      await e.undo();
+      expect(e.drawn, '<fout> x\neen\nb');
+      await e.redo();
+      expect(e.drawn, moved.replaceFirst('fout', '<fout>'));
+    });
+  }
+
+  testEditor('Cmd+X on the last line of a longer underline', 'een\ntwee', (
+    e,
+  ) async {
+    e.underlineWord('een\ntwee');
+    await e.place('een\n');
+    await e.shortcut(LogicalKeyboardKey.keyX, meta);
+    await e.place('een');
+    await e.keyboard.type('x');
+    expect(e.drawn, '<een>x');
+  });
+
+  testEditor('typing between two letters that changed places', 'fout', (
+    e,
+  ) async {
+    e.underlineWord('fout');
+    await e.place('fo');
+    await e.shortcut(LogicalKeyboardKey.keyT, LogicalKeyboardKey.control);
+    await e.keyboard.press(LogicalKeyboardKey.arrowLeft);
+    await e.keyboard.type('x');
+    expect(e.drawn, '<fuxot>');
+  });
+
+  // No letter occurs twice, so it is always clear which ones must be red.
+  group('every command that changes text:', () {
+    const text = '  ab\nc\n\n  d(e)f';
+    const alt = LogicalKeyboardKey.alt, control = LogicalKeyboardKey.control;
+    final commands = <String, EditorKeys>{
+      for (final (key, holding) in [
+        (LogicalKeyboardKey.backspace, null),
+        (LogicalKeyboardKey.backspace, alt),
+        (LogicalKeyboardKey.backspace, meta),
+        (LogicalKeyboardKey.delete, null),
+        (LogicalKeyboardKey.delete, alt),
+        (LogicalKeyboardKey.delete, meta),
+        (LogicalKeyboardKey.enter, null),
+        (LogicalKeyboardKey.tab, null),
+        (LogicalKeyboardKey.tab, shift),
+        (LogicalKeyboardKey.keyT, control),
+        (LogicalKeyboardKey.keyX, meta),
+        (LogicalKeyboardKey.keyD, meta),
+        (LogicalKeyboardKey.arrowUp, alt),
+        (LogicalKeyboardKey.arrowDown, alt),
+      ])
+        '${holding == null ? '' : '${holding.keyLabel}+'}${key.keyLabel}': (
+          e,
+        ) => holding == null ? e.keyboard.press(key) : e.shortcut(key, holding),
+      'typing': (e) => e.keyboard.type('x'),
+      'paste': (e) => e.paste('x\nx'),
+      'accent': (e) async {
+        await e.keyboard.press(null, [mark("'")]);
+        await e.keyboard.press(null, [insert('é')]);
+      },
+    };
+    commands.forEach((name, press) {
+      testEditor(name, text, (e) async {
+        for (final letter in 'bcdf'.split('')) {
+          e.underlineWord(letter);
+        }
+        void check(String when) {
+          final expected = e.text.replaceAllMapped(
+            RegExp('[bcdf]'),
+            (letter) => '<${letter[0]}>',
+          );
+          expect(e.drawn, expected, reason: when);
+        }
+
+        for (var from = 0; from <= text.length; from++) {
+          for (final length in [0, 1, 3, 6]) {
+            final to = min(from + length, text.length);
+            await e.place(text.substring(0, from));
+            await e.select(text.substring(from, to));
+            final where = 'selected from $from to $to';
+            await press(e);
+            check(where);
+            final changed = e.text;
+            if (changed == text) continue;
+            await e.undo();
+            expect(e.text, text, reason: where);
+            check('undo, $where');
+            await e.redo();
+            expect(e.text, changed, reason: where);
+            check('redo, $where');
+            await e.undo();
+          }
+        }
+      });
+    });
+  });
 }

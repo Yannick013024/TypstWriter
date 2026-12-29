@@ -793,6 +793,8 @@ void main() {
       '"a" ""|"b"': '"a" ""b"',
       '"a" "|"': '"a" ',
       '""|""': '"""',
+      // The rule counts per line, so it does not see that the first " closes.
+      '"a\n"|"': '"a\n',
     };
     cases.forEach((before, after) {
       final name = before.replaceAll('\n', '⏎');
