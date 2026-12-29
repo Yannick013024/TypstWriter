@@ -184,6 +184,23 @@ void main() {
       expect(call.pixelsPerPoint * page.width, closeTo(screen, 1));
     }
   });
+
+  testView('R-006: another width keeps the place in the paper', (view) async {
+    await view.compile(200);
+    await view.scrollTo(150);
+    await view.tester.pump();
+
+    await view.resize(const Size(400, 600));
+    expect(view.place, closeTo(150, 0.1));
+
+    // Windows gives a minimised window no size.
+    final drawings = view.typst.drawn.length;
+    await view.resize(Size.zero);
+    expect(view.typst.drawn, hasLength(drawings), reason: 'no size');
+
+    await view.resize(const Size(800, 600));
+    expect(view.place, closeTo(150, 0.1));
+  });
 }
 
 /// Tests the pages in a window of 800 by 600.
@@ -255,13 +272,14 @@ class ViewTester {
 
   /// Scrolls to a page, if all pages have the same size. The first page is 0.
   Future<void> scrollTo(int page) async {
-    scroll.jumpTo(
-      (scroll.maxScrollExtent + scroll.viewportDimension) *
-          page /
-          paper.pages.length,
-    );
+    scroll.jumpTo(_height * page / paper.pages.length);
     await tester.pump();
   }
+
+  /// The page at the top of the view, such as 2.5 for halfway the third page.
+  double get place => scroll.pixels / _height * paper.pages.length;
+
+  double get _height => scroll.maxScrollExtent + scroll.viewportDimension;
 
   /// How many images are in memory. Must be 0 when the view is gone.
   int images = 0;
