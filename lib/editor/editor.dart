@@ -7,7 +7,7 @@ import 'keys.dart';
 
 /// The text of one editor. Every place in it counts in UTF-16 units, as in any
 /// Dart string, and a line break counts as one.
-class EditorController {
+class EditorController extends ChangeNotifier {
   EditorController({String text = ''}) {
     _editor = Editing(text, _drawLine);
   }
@@ -26,7 +26,11 @@ class EditorController {
     _editor.forceRepaint();
   }
 
-  void dispose() => _editor.dispose();
+  @override
+  void dispose() {
+    _editor.dispose();
+    super.dispose();
+  }
 
   /// Gives re_editor one line of text with its underlined parts.
   TextSpan _drawLine({
