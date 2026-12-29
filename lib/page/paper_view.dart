@@ -100,8 +100,11 @@ class _PageViewState extends State<_PageView> {
         } else {
           image.dispose();
         }
-      } on Problem catch (problem) {
-        if (mounted) setState(() => _show(null, problem.message));
+      } catch (error) {
+        final message = error is Problem
+            ? error.message
+            : 'This page cannot be shown.';
+        if (mounted) setState(() => _show(null, message));
       }
     }
     _drawing = false;
