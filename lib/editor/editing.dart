@@ -183,14 +183,33 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   /// macOS can send the accent and the next letter in two messages. The second
   /// one was made before macOS knew the new sign, so it still has the old one.
   TextEditingValue _forTypst(TextEditingValue next) {
-    final waits =
-        isComposing && _signs.containsKey(composing.textInside(baseLine.text));
-    final at = waits ? composing.start : _signAt;
-    if (at == null || at >= next.text.length) return next;
-    final sign = _signs[next.text[at]];
-    if (sign == null || next.composing.start == at) return next;
+    final line = baseLine.text;
+    final at = isComposing ? composing.start : _signAt;
+    if (at == null || at >= min(line.length, next.text.length)) return next;
+    final accent = next.text[at], sign = _signs[accent];
+    if (sign == null || next.composing.start == at) return next; // Still waits.
+    final isTypedNow = isComposing
+        ? composing.textInside(line) == accent
+        : line[at] == sign;
+    if (!isTypedNow) return next;
     _signAt = at;
     return next.copyWith(text: next.text.replaceRange(at, at + 1, sign));
+  }
+
+  /// A click or another window ends the waiting, without a message of macOS.
+  @override
+  void clearComposing() {
+    final line = baseLine.text;
+    final text = isComposing
+        ? _forTypst(TextEditingValue(text: line)).text
+        : line;
+    if (text == line) return super.clearComposing();
+    // Not with edit(), because that scrolls back to the accent.
+    final lines = re.CodeLines.from(codeLines);
+    lines[selection.baseIndex] = baseLine.copyWith(text: text);
+    _run(keys: Keys.typing, () {
+      value = value.copyWith(codeLines: lines, composing: TextRange.empty);
+    });
   }
 
   /// re_editor drops every key that is pressed while an accent waits for its
