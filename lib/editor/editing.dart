@@ -115,9 +115,8 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     if (at != null && at < text.length && newValue.composing.start != at) {
       if (_signs.containsKey(text[at])) _looseSigns.add(at);
     }
-    // runRevocableOp of re_editor starts a new step of undo. An accent and its
-    // letter always stay in one step.
-    final goesOn = isComposing || hasLooseSigns || (_typing?.isActive ?? false);
+    // runRevocableOp of re_editor starts a new step of undo.
+    final goesOn = hasLooseSigns || (_typing?.isActive ?? false);
     goesOn ? super.edit(newValue) : runRevocableOp(() => super.edit(newValue));
     _startPause();
     if (hasLooseSigns) _useSignsWithoutKey();
