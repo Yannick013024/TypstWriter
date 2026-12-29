@@ -54,6 +54,23 @@ void main() {
     expect(heard, ["caf'", 'café']);
   });
 
+  testEditor('D17: one signal for x^2, and never with the wrong sign', 'x', (
+    e,
+  ) async {
+    await e.place('x');
+    final heard = <String>[];
+    e.controller.addListener(() => heard.add(e.text));
+    await e.keyboard.press(null, [mark('ˆ')]);
+    expect(heard, ['xˆ']);
+    await e.keyboard.press(null, [insert('ˆ2')]);
+    expect(heard, ['xˆ', 'x^2']);
+
+    await e.keyboard.press(null, [mark('ˆ')]);
+    heard.clear();
+    await e.click(0, 0);
+    expect(heard, ['x^2^']);
+  });
+
   testEditor('a signal for the very first letter', 'een', (e) async {
     var signals = 0;
     e.controller.addListener(() => signals++);

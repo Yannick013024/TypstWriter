@@ -161,6 +161,114 @@ void main() {
     });
   });
 
+  // U+02C6 and U+02DC, which look almost like ^ and ~.
+  ({'ˆ': ('^', 'ê'), '˜': ('~', 'ñ')}).forEach((accent, result) {
+    final (sign, letter) = result;
+    group('R-004, D17, D18: $sign,', () {
+      testEditor('$letter stays $letter', '', (e) async {
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(letter)]);
+        await e.keyboard.type('x');
+        expect(e.text, '${letter}x');
+      });
+
+      // Input methods for other languages can add letters to waiting text.
+      testEditor('waiting text that grows', '', (e) async {
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [mark('${accent}a')]);
+        expect(e.text, '${accent}a');
+        await e.keyboard.press(null, [insert('â')]);
+        expect(e.text, 'â');
+      });
+
+      testEditor('then a space', 'ab', (e) async {
+        await e.place('a');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(LogicalKeyboardKey.space, [insert(accent)]);
+        await e.keyboard.type('x');
+        expect(e.text, 'a${sign}xb');
+      });
+
+      // The first one becomes loose, and the second one waits.
+      testEditor('twice, then a letter', 'ab', (e) async {
+        await e.place('a');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), mark(accent)]);
+        expect(e.text, 'a$sign${accent}b');
+        expect(e.keyboard.line, e.text);
+        await e.keyboard.press(null, [insert(letter)]);
+        expect(e.text, 'a$sign${letter}b');
+      });
+
+      testEditor('twice, then 2', 'ab', (e) async {
+        await e.place('a');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), insert('2')]);
+        expect(e.text, 'a$sign${sign}2b');
+        expect(e.keyboard.line, e.text);
+      });
+
+      testEditor('over a selection in two lines', 'een\ntwee', (e) async {
+        await e.place('ee');
+        await e.select('n\ntw');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert('${accent}2')]);
+        await e.keyboard.type('x');
+        expect(e.text, 'ee${sign}2xee');
+      });
+
+      testEditor('pasted text stays the same', 'a${accent}b', (e) async {
+        await e.paste('$accent$accent');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert('${accent}2')]);
+        await e.keyboard.type('x');
+        expect(e.text, '$accent$accent${sign}2xa${accent}b');
+      });
+
+      testEditor('replaced by a chosen $accent', '', (e) async {
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), insert('2')]);
+        await e.place('');
+        await e.select(sign);
+        await e.keyboard.insertWithoutKey(accent);
+        expect(e.text, '${accent}2');
+      });
+
+      testEditor('undo and redo', 'een', (e) async {
+        await e.place('een');
+        await e.keyboard.type('x');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), insert('2')]);
+        await e.pause();
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.click(0, 0);
+        expect(e.text, 'eenx${sign}2$sign');
+        await e.undo();
+        expect(e.text, 'eenx${sign}2');
+        await e.undo();
+        expect(e.text, 'een');
+        await e.redo();
+        await e.redo();
+        expect(e.text, 'eenx${sign}2$sign');
+      });
+
+      testEditor('an underline stays where it was', 'een fout', (e) async {
+        e.underlineWord('fout');
+        await e.place('een ');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert('${accent}2')]);
+        await e.place('een ${sign}2fo');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), insert('2')]);
+        await e.place('een ${sign}2fo${sign}2ut');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.click(0, 0);
+        expect(e.drawn, 'een ${sign}2<fo${sign}2ut>$sign');
+      });
+    });
+  });
+
   // Recorded on macOS 27.2: such a key first inserts the waiting accent, and
   // then gives its own command.
   group('R-004, D9: a key right after a waiting accent,', () {
