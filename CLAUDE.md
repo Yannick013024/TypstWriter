@@ -27,6 +27,14 @@ Credentials:
 Small changes:
 - A bug fix or small change without a new requirement skips the spec. It needs a branch from developer, a test, a review, a pull request with a green test run, and approval.
 
+Memory of the computer:
+- The programmer works on this Mac (24 GB) at the same time. Do not overload its memory. These rules also apply to subagents, so put them in their instructions.
+- Before a heavy command (a build, a full test suite, a speed or memory test), run `memory_pressure | tail -1` and `sysctl vm.swapusage`. Do not start it with less than 30% free memory: wait, or tell the programmer.
+- Run one heavy command at a time, for all agents together. Use `lockf -k ~/TypstWriter-worktrees/heavy.lock COMMAND`. Light commands, such as `flutter analyze` or one test file, may run next to it.
+- Let at most two agents build or test at the same time.
+- Every memory or endurance test has a guard that stops it at 4 GB and after 2 minutes. `ulimit -v` does not work on macOS.
+- If the used swap grows by more than 1 GB during your work, stop your own heavy commands and tell the programmer. Never stop a program that you did not start.
+
 Conventions:
 - The programmer reads these languages: JavaScript/TypeScript, Python and Java. They review all code: explain Dart and Rust by comparing them with these.
 - Keep the Rust part as small as possible. What can be done well in Dart is done in Dart.
