@@ -116,9 +116,17 @@ impl PaperFolder {
 /// of a link as `D:\x` or `\\server\x`.
 fn name_in_links(real: &Path) -> PathBuf {
     let text = real.to_string_lossy();
-    text.replacen(r"\\?\UNC\", r"\\", 1)
-        .replacen(r"\\?\", "", 1)
-        .into()
+    let name = if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{rest}"))
+    } else {
+        PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(&text))
+    };
+    // A drive without a letter has no shorter name.
+    if name.is_absolute() {
+        name
+    } else {
+        real.into()
+    }
 }
 
 /// Splits a relative path into names and `..`, in reverse order.
