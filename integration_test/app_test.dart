@@ -1,19 +1,218 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/main.dart' as app;
+import 'package:typst_writer/page/paper_view.dart';
+import 'package:typst_writer/src/rust/frb_generated.dart';
 
+import '../test/editor/mac_keyboard.dart';
+
+/// R-002, R-011: the real app, the real bridge and the official compiler. Only
+/// the keyboard is simulated.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  // R-002, R-011: the real app, the real bridge and the official compiler.
-  testWidgets('shows how many pages Typst makes of the text', (tester) async {
-    await app.main();
-    await tester.pumpAndSettle();
+  // Windows and Linux set the size of the window in their own runner.
+  testWidgets('the window on a Mac is 1280 x 720, or fits a small screen', (
+    tester,
+  ) async {
+    final screen = tester.view.display.size / tester.view.devicePixelRatio;
+    final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(window.width, min(1280, screen.width));
+    // The menu bar and the title bar also need a place.
+    expect(window.height, screen.height > 900 ? 720 : lessThan(screen.height));
+  }, skip: !Platform.isMacOS);
 
-    expect(find.text('"Hello from Typst" fills 1 page'), findsOneWidget);
+  testWidgets('without a folder, the app shows the sample paper', (
+    tester,
+  ) async {
+    await _start(tester, []);
+    final page = await _pageUntil(tester, (page) => page.count(_isDark) > 5000);
 
-    await app.showPageCount('One #pagebreak() two');
-    await tester.pumpAndSettle();
-    expect(find.text('"One #pagebreak() two" fills 2 pages'), findsOneWidget);
+    // The blue sea of the drawing next to the text.
+    expect(page.count((r, g, b) => r < 90 && b > 140), greaterThan(10000));
+    expect(find.textContaining('Nothing is saved'), findsOneWidget);
+    expect(_pages(tester), 1);
+    await _close(tester);
   });
+
+  testWidgets('a main file that is no text gives only a message', (
+    tester,
+  ) async {
+    await _open(tester, [0xFF, 0xFE, 0x00]);
+    final message = find.text('main.typ is not readable text (UTF-8)');
+    await _until(tester, () => message.evaluate().isNotEmpty);
+    expect(find.byType(EditorView), findsNothing);
+    await _close(tester);
+  });
+
+  testWidgets('R-006, R-009: typing, an open bracket, and closing it', (
+    tester,
+  ) async {
+    final keyboard = await _openEmptyPaper(tester);
+    await keyboard.type('Hello from Typst.');
+    final typed = await _pageUntil(tester, (page) => page.count(_isDark) > 200);
+    expect(typed.count(_isRed), 0);
+
+    await keyboard.type(' #text(red)[abc');
+    await _until(
+      tester,
+      () => find.text('unclosed delimiter').evaluate().isNotEmpty,
+    );
+    // The last correct version stays: with at least the first sentence.
+    final during = await _page(tester);
+    expect(during, isNotNull, reason: 'the page is gone');
+    expect(during!.count(_isDark), greaterThanOrEqualTo(typed.count(_isDark)));
+    expect(during.count(_isRed), 0);
+
+    await keyboard.type(']');
+    await _pageUntil(tester, (page) => page.count(_isRed) > 40);
+    expect(find.text('unclosed delimiter'), findsNothing);
+
+    await keyboard.type(' #pagebreak() two');
+    await _until(tester, () => _pages(tester) == 2);
+    await _close(tester);
+  });
+
+  // An accent key on a Mac with the U.S. International layout. Every text before
+  // the last $ is an error, so a page with letters is the page of the formula.
+  testWidgets('R-004, D17: Shift+6 in a formula', (tester) async {
+    final keyboard = await _openEmptyPaper(tester);
+    await keyboard.type(r'$x');
+    await keyboard.press(null, [mark('ˆ')]);
+    await keyboard.press(null, [insert('ˆ2')]);
+    await keyboard.type(r'$');
+    await _pageUntil(tester, (page) => page.count(_isDark) > 0);
+    await _close(tester);
+  });
+
+  testWidgets('R-004, D17: a quote right after Shift+6 in a formula', (
+    tester,
+  ) async {
+    final keyboard = await _openEmptyPaper(tester);
+    await keyboard.typeOnMac(r'$x^"max" $');
+    await _pageUntil(tester, (page) => page.count(_isDark) > 0);
+    await _close(tester);
+  });
+}
+
+/// The app with an empty page, and the cursor in the editor.
+Future<MacKeyboard> _openEmptyPaper(WidgetTester tester) async {
+  keepKeyboard();
+  // Before the editor is there, because it asks for the keyboard at once.
+  tester.testTextInput.register();
+  await _open(tester, '\n'.codeUnits);
+  await _pageUntil(tester, (page) => page.count(_isDark) == 0);
+
+  await tester.tap(find.byType(EditorView));
+  await _until(tester, () => tester.testTextInput.hasAnyClients);
+  return MacKeyboard(tester);
+}
+
+/// Starts the app as from the terminal, with a folder with this main file.
+Future<void> _open(WidgetTester tester, List<int> mainFile) async {
+  final folder = Directory.systemTemp.createTempSync('typstwriter_app_');
+  addTearDown(() => folder.deleteSync(recursive: true));
+  File('${folder.path}/main.typ').writeAsBytesSync(mainFile);
+  await _start(tester, [folder.path]);
+}
+
+/// Every test starts the whole app, with Rust, and stops it.
+Future<void> _start(WidgetTester tester, List<String> args) async {
+  _fixSize(tester);
+  addTearDown(RustLib.dispose);
+  await app.main(args);
+}
+
+/// The tests count pixels, so the app draws at the same size on every computer,
+/// whatever its window and screen are. The limits are about half of what the
+/// official compiler gives at this size.
+void _fixSize(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(2560, 1440)
+    ..devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+}
+
+int _pages(WidgetTester tester) =>
+    tester.widget<PaperView>(find.byType(PaperView)).paper.pages.length;
+
+/// The first page on the screen, as pixels. Null if it is not drawn yet.
+Future<_Page?> _page(WidgetTester tester) async {
+  final images = find.descendant(
+    of: find.byType(PaperView),
+    matching: find.byType(RawImage),
+  );
+  if (images.evaluate().isEmpty) return null;
+  final image = tester.widget<RawImage>(images.first).image?.clone();
+  final pixels = await image?.toByteData(format: ui.ImageByteFormat.rawRgba);
+  image?.dispose();
+  return pixels == null ? null : _Page(pixels);
+}
+
+class _Page {
+  _Page(this._pixels);
+
+  final ByteData _pixels;
+
+  /// How many pixels have a colour for which [test] is true.
+  int count(bool Function(int red, int green, int blue) test) {
+    var count = 0;
+    for (var i = 0; i < _pixels.lengthInBytes; i += 4) {
+      final red = _pixels.getUint8(i);
+      if (test(red, _pixels.getUint8(i + 1), _pixels.getUint8(i + 2))) count++;
+    }
+    return count;
+  }
+}
+
+bool _isDark(int red, int green, int blue) => red + green + blue < 200;
+bool _isRed(int red, int green, int blue) => red > 200 && green < 120;
+
+/// Waits for a page on the screen for which [ready] is true.
+Future<_Page> _pageUntil(
+  WidgetTester tester,
+  bool Function(_Page page) ready,
+) async {
+  _Page? page;
+  await _until(tester, () async {
+    page = await _page(tester);
+    return page != null && ready(page!);
+  });
+  return page!;
+}
+
+/// Waits at most 30 seconds. GitHub's computers can be slow.
+Future<void> _until(
+  WidgetTester tester,
+  FutureOr<bool> Function() ready,
+) async {
+  final end = DateTime.now().add(const Duration(seconds: 30));
+  while (!await ready()) {
+    if (DateTime.now().isAfter(end)) {
+      final texts = tester.widgetList<Text>(find.byType(Text));
+      final editors = tester.widgetList<EditorView>(find.byType(EditorView));
+      final page = await _page(tester);
+      throw TestFailure(
+        'Not within 30 seconds. On the screen: '
+        '${[for (final text in texts) text.data]}, '
+        'editor ${[for (final editor in editors) editor.controller.text]}, '
+        'page with ${page?.count(_isDark)} dark pixels',
+      );
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// The cursor of the editor keeps blinking until the editor is gone.
+Future<void> _close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
 }

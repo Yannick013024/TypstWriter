@@ -40,9 +40,7 @@ void main() {
       () => SchedulerBinding.instance.removeTimingsCallback(remember),
     );
 
-    // Someone may click another window meanwhile. The editor keeps the keyboard.
-    PlatformDispatcher.instance.onViewFocusChange = (_) {};
-    SystemChannels.lifecycle.setMessageHandler((_) async => null);
+    keepKeyboard();
 
     tester.testTextInput.register();
     final controller = EditorController(text: text);

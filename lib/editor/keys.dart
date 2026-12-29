@@ -6,14 +6,24 @@ import 'package:re_editor/re_editor.dart' as re;
 /// The keys of re_editor. Only on Windows and Linux, Ctrl with an arrow goes
 /// one word further, as in every other program there. Home and End still go to
 /// the start and the end of the line.
-class Keys extends re.DefaultCodeShortcutsActivatorsBuilder {
-  const Keys();
+class EditorShortcuts extends re.DefaultCodeShortcutsActivatorsBuilder {
+  const EditorShortcuts();
 
   @override
   List<ShortcutActivator>? build(re.CodeShortcutType type) {
     final onMac = defaultTargetPlatform == TargetPlatform.macOS;
     return (onMac ? null : _elsewhere[type]) ?? super.build(type);
   }
+
+  /// Whether one of these shortcuts takes this key. Then it is a command, and
+  /// never gives text.
+  bool take(KeyEvent key) => re.CodeShortcutType.values.any(
+    (type) =>
+        build(type)?.any(
+          (shortcut) => shortcut.accepts(key, HardwareKeyboard.instance),
+        ) ??
+        false,
+  );
 
   static const _elsewhere = {
     re.CodeShortcutType.cursorMoveLineStart: [

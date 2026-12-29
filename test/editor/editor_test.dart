@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'editor_tester.dart';
@@ -74,6 +75,429 @@ void main() {
     });
   });
 
+  // What macOS inserts comes from its layout file. With U.S. International and
+  // with U.S. it is `ˆ`, another character than the `^` of Typst.
+  group('R-004, D17: Shift+6 becomes the ^ of Typst,', () {
+    for (final next in ['2', '(', 'x']) {
+      testEditor('then $next, in one message', r'$x$', (e) async {
+        await e.place(r'$x');
+        await e.keyboard.press(null, [mark('ˆ')]);
+        await e.keyboard.press(null, [insert('ˆ$next')]);
+        expect(e.text, '\$x^$next\$');
+        expect(e.keyboard.line, e.text);
+      });
+
+      // The second message leaves before the first answer of the app arrives.
+      testEditor('then $next, in two messages', r'$x$', (e) async {
+        await e.place(r'$x');
+        await e.keyboard.press(null, [mark('ˆ')]);
+        await e.keyboard.press(null, [insert('ˆ'), insert(next)]);
+        expect(e.text, '\$x^$next\$');
+        expect(e.keyboard.line, e.text);
+      });
+    }
+
+    testEditor('then a click', 'een\ntwee', (e) async {
+      await e.place('een');
+      await e.keyboard.press(null, [mark('ˆ')]);
+      await e.click(1, 2);
+      expect(e.text, 'een^\ntwee');
+      await e.keyboard.type('x');
+      expect(e.text, 'een^\ntwxee');
+      expect(e.keyboard.line, 'twxee');
+    });
+
+    // The ˆ was pasted, or was in the file. It is in the same column.
+    testEditor('but not another ˆ', 'eenˆ\neen\neenˆ', (e) async {
+      await e.place('eenˆ\neen');
+      await e.keyboard.press(null, [mark('ˆ')]);
+      await e.keyboard.press(LogicalKeyboardKey.arrowUp, [
+        insert('ˆ'),
+        command('moveUp:'),
+      ]);
+      await e.keyboard.insertWithoutKey('x');
+      expect(e.text, 'eenˆx\neen^\neenˆ');
+      await e.click(2, 4);
+      expect(e.text, 'eenˆx\neen^\neenˆ');
+    });
+
+    testEditor('then another window', '', (e) async {
+      await e.keyboard.press(null, [mark('ˆ')]);
+      FocusManager.instance.primaryFocus!.unfocus();
+      await e.tester.pump();
+      expect(e.text, '^');
+    });
+
+    testEditor('then a click, without scrolling back', 'een\n' * 200, (
+      e,
+    ) async {
+      await e.keyboard.press(null, [mark('ˆ')]);
+      e.scroll.jumpTo(1000);
+      await e.tester.pump();
+      await e.click(1, 2);
+      expect(e.text, startsWith('^een\n'));
+      expect(e.scroll.pixels, closeTo(1000, 20));
+    });
+  });
+
+  // The ~ of Typst is a space where the line never breaks.
+  group('R-004, D18: Shift+` becomes the ~ of Typst,', () {
+    testEditor('then x, in one message', '', (e) async {
+      await e.keyboard.press(null, [mark('˜')]);
+      await e.keyboard.press(null, [insert('˜x')]);
+      expect(e.text, '~x');
+    });
+
+    testEditor('then x, in two messages', '', (e) async {
+      await e.keyboard.press(null, [mark('˜')]);
+      await e.keyboard.press(null, [insert('˜'), insert('x')]);
+      expect(e.text, '~x');
+    });
+
+    testEditor('then a click', 'een', (e) async {
+      await e.keyboard.press(null, [mark('˜')]);
+      await e.click(0, 3);
+      expect(e.text, '~een');
+    });
+  });
+
+  // U+02C6 and U+02DC, which look almost like ^ and ~.
+  ({'ˆ': ('^', 'ê'), '˜': ('~', 'ñ')}).forEach((accent, result) {
+    final (sign, letter) = result;
+    group('R-004, D17, D18: $sign,', () {
+      testEditor('$letter stays $letter', '', (e) async {
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(letter)]);
+        await e.keyboard.type('x');
+        expect(e.text, '${letter}x');
+      });
+
+      // Input methods for other languages can add letters to waiting text.
+      testEditor('waiting text that grows', '', (e) async {
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [mark('${accent}a')]);
+        expect(e.text, '${accent}a');
+        await e.keyboard.press(null, [insert('â')]);
+        expect(e.text, 'â');
+      });
+
+      testEditor('then a space', 'ab', (e) async {
+        await e.place('a');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(LogicalKeyboardKey.space, [insert(accent)]);
+        await e.keyboard.type('x');
+        expect(e.text, 'a${sign}xb');
+      });
+
+      // The first one becomes loose, and the second one waits.
+      testEditor('twice, then a letter', 'ab', (e) async {
+        await e.place('a');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), mark(accent)]);
+        expect(e.text, 'a$accent${accent}b'); // One still waits.
+        expect(e.keyboard.line, e.text);
+        await e.keyboard.press(null, [insert(letter)]);
+        expect(e.text, 'a$sign${letter}b');
+      });
+
+      testEditor('twice, then 2', 'ab', (e) async {
+        await e.place('a');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), insert('2')]);
+        expect(e.text, 'a$sign${sign}2b');
+        expect(e.keyboard.line, e.text);
+      });
+
+      testEditor('over a selection in two lines', 'een\ntwee', (e) async {
+        await e.place('ee');
+        await e.select('n\ntw');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert('${accent}2')]);
+        await e.keyboard.type('x');
+        expect(e.text, 'ee${sign}2xee');
+      });
+
+      testEditor('pasted text stays the same', 'a${accent}b', (e) async {
+        await e.paste('$accent$accent');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert('${accent}2')]);
+        await e.keyboard.type('x');
+        expect(e.text, '$accent$accent${sign}2xa${accent}b');
+      });
+
+      testEditor('replaced by a chosen $accent', '', (e) async {
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), insert('2')]);
+        await e.place('');
+        await e.select(sign);
+        await e.keyboard.insertWithoutKey(accent);
+        expect(e.text, '${accent}2');
+      });
+
+      testEditor('undo and redo', 'een', (e) async {
+        await e.place('een');
+        await e.keyboard.type('x');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), insert('2')]);
+        await e.pause();
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.click(0, 0);
+        expect(e.text, 'eenx${sign}2$sign');
+        await e.undo();
+        expect(e.text, 'eenx${sign}2');
+        await e.undo();
+        expect(e.text, 'een');
+        await e.redo();
+        await e.redo();
+        expect(e.text, 'eenx${sign}2$sign');
+      });
+
+      testEditor('an underline stays where it was', 'een fout', (e) async {
+        e.underlineWord('fout');
+        await e.place('een ');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert('${accent}2')]);
+        await e.place('een ${sign}2fo');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, [insert(accent), insert('2')]);
+        await e.place('een ${sign}2fo${sign}2ut');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.click(0, 0);
+        expect(e.drawn, 'een ${sign}2<fo${sign}2ut>$sign');
+      });
+    });
+  });
+
+  // The programmer saw on a real keyboard that the m removed the quote.
+  group('R-004, D17, D18: an accent right after ^ or ~,', () {
+    // What the user types, and what it gives if that is something else.
+    const cases = {
+      'x^"m': null,
+      'x^"max" b': 'x^"max"b', // A space after an accent only ends it.
+      "x^'b": null,
+      '^^2': null,
+      '~~b': null,
+      '~"b': null,
+      '~~~x': null,
+      '~^x': null,
+      "~'e": '~é',
+      '~"e': '~ë',
+      '^^e': '^ê',
+      '~~n': '~ñ',
+      '~~~n~"x^^^"e2': '~~ñ~"x^^^ë2',
+    };
+    cases.forEach((keys, result) {
+      for (final oneMessage in [false, true]) {
+        final messages = oneMessage ? 'one message' : 'two messages';
+        testEditor('$keys, $messages', 'een  acht', (e) async {
+          await e.place('een ');
+          for (final key in keys.characters) {
+            await e.keyboard.typeOnMac(key, oneMessage: oneMessage);
+            expect(e.keyboard.line, e.text);
+          }
+          expect(e.text, 'een ${result ?? keys} acht');
+        });
+      }
+
+      // The next key goes down before the one in front of it is up.
+      testEditor('$keys, fast', '', (e) async {
+        await e.keyboard.typeOnMac(keys, fast: true);
+        expect(e.text, result ?? keys);
+        expect(e.keyboard.line, e.text);
+      });
+    });
+
+    // Seen on macOS 27.2: also a key of the number pad sends two messages.
+    for (final keys in ['x^12', 'x~2', 'x^+1', 'x^-1', 'x^^2', 'x^"2']) {
+      for (final fast in [false, true]) {
+        testEditor('$keys on the number pad, fast: $fast', '', (e) async {
+          await e.keyboard.typeOnMac(keys, fast: fast, numberPad: true);
+          expect(e.text, keys);
+          await e.keyboard.press(LogicalKeyboardKey.arrowRight);
+          await e.keyboard.typeOnMac('y');
+          expect(e.text, '${keys}y');
+          expect(e.keyboard.line, e.text);
+        });
+      }
+    }
+
+    testEditor('the app draws between two messages of a key', '', (e) async {
+      await e.keyboard.typeOnMac('^');
+      const key = LogicalKeyboardKey.quote;
+      await e.tester.sendKeyDownEvent(key, platform: 'macos');
+      await e.keyboard.call([insert('ˆ'), mark('"')], frames: true);
+      await e.tester.sendKeyUpEvent(key, platform: 'macos');
+      await e.keyboard.typeOnMac('m');
+      expect(e.text, '^"m');
+    });
+
+    testEditor('holding a key after ^', '', (e) async {
+      await e.keyboard.typeOnMac('^');
+      const two = LogicalKeyboardKey.numpad2;
+      await e.keyboard.pressDown(two, [insert('ˆ'), insert('2')]);
+      for (var i = 0; i < 3; i++) {
+        await e.tester.pump(const Duration(milliseconds: 400));
+        await e.tester.sendKeyRepeatEvent(two, platform: 'macos');
+        await e.keyboard.insertWithoutKey('2');
+      }
+      await e.tester.sendKeyUpEvent(two, platform: 'macos');
+      await e.tester.pump();
+      expect(e.text, '^2222');
+      expect(e.keyboard.line, '^2222');
+      await e.undo();
+      expect(e.text, '');
+    });
+
+    // Keys that never give text. macOS only ends the waiting accent.
+    <LogicalKeyboardKey, String>{
+      LogicalKeyboardKey.enter: 'x^\n|y',
+      LogicalKeyboardKey.numpadEnter: 'x^\n|y',
+      LogicalKeyboardKey.tab: 'x^  |y',
+      LogicalKeyboardKey.backspace: 'x|y',
+      LogicalKeyboardKey.delete: 'x^|',
+      LogicalKeyboardKey.home: '|x^y',
+      LogicalKeyboardKey.end: 'x^y|',
+      LogicalKeyboardKey.arrowRight: 'x^y|',
+      LogicalKeyboardKey.escape: 'x^|y',
+      LogicalKeyboardKey.f5: 'x^|y',
+      LogicalKeyboardKey.pageDown: 'x^|y',
+      LogicalKeyboardKey.audioVolumeUp: 'x^|y',
+    }.forEach((key, result) {
+      testEditor('then ${key.debugName}', 'xy', (e) async {
+        await e.place('x');
+        await e.keyboard.typeOnMac('^');
+        await e.keyboard.press(key, [insert('ˆ')]);
+        await e.keyboard.typeOnMac('|');
+        expect(e.text, result);
+        expect(e.text.split('\n'), contains(e.keyboard.line));
+      });
+    });
+
+    const enter = LogicalKeyboardKey.enter, left = LogicalKeyboardKey.arrowLeft;
+    const backspace = LogicalKeyboardKey.backspace;
+    <String, (EditorKeys, String)>{
+      'a click': ((e) => e.click(0, 0), '|x^"'),
+      'Enter': ((e) => e.keyboard.press(enter, [insert('"')]), 'x^"\n|'),
+      'Backspace': ((e) => e.keyboard.press(backspace, [insert('"')]), 'x^|'),
+      'an arrow': ((e) => e.keyboard.press(left, [insert('"')]), 'x^|"'),
+      'Cmd+arrow': (
+        (e) => e.shortcut(left, LogicalKeyboardKey.meta, [insert('"')]),
+        '|x^"',
+      ),
+    }.forEach((name, end) {
+      final (keys, result) = end;
+      testEditor('then $name', '', (e) async {
+        await e.keyboard.typeOnMac('x^"');
+        await keys(e);
+        await e.keyboard.typeOnMac('|');
+        expect(e.text, result);
+        expect(result.split('\n'), contains(e.keyboard.line));
+      });
+    });
+
+    testEditor('then another window', '', (e) async {
+      await e.keyboard.typeOnMac('x^"');
+      FocusManager.instance.primaryFocus!.unfocus();
+      await e.tester.pump();
+      expect(e.text, 'x^"');
+    });
+
+    testEditor('then Ctrl+T', 'abcd', (e) async {
+      await e.place('abc');
+      await e.keyboard.typeOnMac('^');
+      const control = LogicalKeyboardKey.control;
+      await e.shortcut(LogicalKeyboardKey.keyT, control, [insert('ˆ')]);
+      expect(e.text, 'abcd^');
+    });
+
+    testEditor('then undo and redo', 'een', (e) async {
+      await e.place('een');
+      await e.keyboard.typeOnMac('x^"');
+      const z = LogicalKeyboardKey.keyZ, meta = LogicalKeyboardKey.meta;
+      await e.shortcut(z, meta, [insert('"')]);
+      expect(e.text, 'een');
+      await e.redo();
+      expect(e.text, 'eenx^"');
+    });
+  });
+
+  // In a list, _ is a pause of more than a second. That normally ends a step.
+  group('D17, D18: undo and redo never show the accent of macOS,', () {
+    for (final (keys, result) in const [
+      ('^_2', '^2'),
+      ('~_x', '~x'),
+      ('^_^_2', '^^2'),
+      ('^_"_m', '^"m'),
+      ('^_"_e', '^ë'),
+      ('^_e', 'ê'),
+      ('~_n', 'ñ'),
+      ('^2_^_2', '^2^2'),
+      ('x_^_^_~_~_x_x', 'x^^~~xx'),
+    ]) {
+      for (final (oneMessage, numberPad) in [
+        (true, false),
+        (false, false),
+        (false, true),
+      ]) {
+        final how =
+            '${oneMessage ? 'one message' : 'two messages'}'
+            '${numberPad ? ', number pad' : ''}';
+        testEditor('$keys, $how', 'x', (e) async {
+          await e.place('x');
+          for (final key in keys.characters) {
+            await (key == '_'
+                ? e.pause()
+                : e.keyboard.typeOnMac(
+                    key,
+                    oneMessage: oneMessage,
+                    numberPad: numberPad,
+                  ));
+          }
+          await e.pause();
+          expect(e.text, 'x$result');
+          for (var i = 0; i < 9; i++) {
+            await e.undo();
+            expect(e.text, isNot(matches('[ˆ˜]')), reason: 'undo $i');
+          }
+          expect(e.text, 'x');
+          for (var i = 0; i < 9; i++) {
+            await e.redo();
+            expect(e.text, isNot(matches('[ˆ˜]')), reason: 'redo $i');
+          }
+          expect(e.text, 'x$result');
+        });
+      }
+    }
+
+    // The accent and the next key are one step, however long it waited.
+    testEditor('one undo takes ^2 back', '', (e) async {
+      await e.keyboard.typeOnMac('x');
+      await e.pause();
+      await e.keyboard.typeOnMac('^');
+      await e.pause();
+      await e.keyboard.typeOnMac('2');
+      await e.undo();
+      expect(e.text, 'x');
+    });
+  });
+
+  // The sign changes when the key goes up. Undo may not give the ˆ back.
+  testEditor('D17: undo after holding a key', 'een', (e) async {
+    await e.place('een');
+    await e.keyboard.press(null, [mark('ˆ')]);
+    const two = LogicalKeyboardKey.digit2;
+    await e.keyboard.pressDown(two, [insert('ˆ2')]);
+    await e.pause();
+    await e.tester.sendKeyUpEvent(two, platform: 'macos');
+    await e.tester.pump();
+    expect(e.text, 'een^2');
+    await e.undo();
+    expect(e.text, 'een');
+    await e.redo();
+    expect(e.text, 'een^2');
+  });
+
   // Recorded on macOS 27.2: such a key first inserts the waiting accent, and
   // then gives its own command.
   group('R-004, D9: a key right after a waiting accent,', () {
@@ -112,7 +536,8 @@ void main() {
           insert(accent),
           command('insertNewline:'),
         ]);
-        expect(e.text, 'een$accent\n twee');
+        final sign = {'ˆ': '^', '˜': '~'}[accent] ?? accent; // D17, D18
+        expect(e.text, 'een$sign\n twee');
       });
     }
 

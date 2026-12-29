@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart' as re;
 
+import 'keys.dart';
 import 'text_change.dart';
 import 'underlines.dart';
 import 'undo_steps.dart';
@@ -78,10 +79,19 @@ class Editing extends re.CodeLineEditingControllerDelegate {
     } else {
       changes = sameText ? [] : [_replaced(old, before)];
     }
-    if (sameText) {
+    if (_isCorrection) {
+      _undoSteps.correctLast(value, changes);
+    } else if (sameText) {
       _undoSteps.addToLast(changes);
     } else {
-      _undoSteps.add(before, value, changes, keys: _keys, places: underlines);
+      _undoSteps.add(
+        before,
+        value,
+        changes,
+        keys: _keys,
+        places: underlines,
+        goesOn: hasLooseSigns,
+      );
     }
     underlines = movePlaces(underlines, changes);
   }
@@ -167,8 +177,71 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   @override
   void edit(TextEditingValue newValue) {
+    final at = _waitingSign;
+    final text = newValue.text;
+    if (at != null && at < text.length && newValue.composing.start != at) {
+      if (_signs.containsKey(text[at])) _looseSigns.add(at);
+    }
     _run(() => super.edit(newValue), keys: Keys.typing);
-    if (!isComposing && baseLine.text == _lineWithAccent) _repeatKey();
+    if (hasLooseSigns) _useSignsWithoutKey();
+    if (isComposing || baseLine.text != _lineWithAccent) return;
+    if (const EditorShortcuts().take(_droppedKey!)) _useSignsOfTypst();
+    _repeatKey();
+  }
+
+  /// Some keyboard layouts of macOS have their own character for an accent that
+  /// gets no letter. This is what Typst has in its place.
+  static const _signs = {'ˆ': '^', '˜': '~'};
+
+  /// Where such accents became loose in the line with the cursor. The user typed
+  /// them just now, so they still have to become a sign of Typst.
+  final _looseSigns = <int>[];
+  bool get hasLooseSigns => _looseSigns.isNotEmpty;
+
+  /// Where such an accent waits for its letter, or null.
+  int? get _waitingSign =>
+      isComposing && _signs.containsKey(composing.textInside(baseLine.text))
+      ? composing.start
+      : null;
+
+  /// Never call this while macOS may keep the next accent waiting: a change of
+  /// the app makes macOS forget it. At a key event all text of the keys before it
+  /// has arrived, and the key itself has given no text yet. So then it is safe if
+  /// nothing waits, and also at a command of the editor, which gives no text. Any
+  /// other key may still give text, so there the next key event does it.
+  void _useSignsOfTypst() {
+    if (_looseSigns.isEmpty) return;
+    var text = baseLine.text;
+    for (final at in _looseSigns) {
+      final sign = at < text.length ? _signs[text[at]] : null;
+      if (sign != null) text = text.replaceRange(at, at + 1, sign);
+    }
+    _looseSigns.clear();
+    final lines = re.CodeLines.from(codeLines);
+    lines[selection.baseIndex] = baseLine.copyWith(text: text);
+    _isCorrection = true;
+    value = value.copyWith(codeLines: lines);
+    _isCorrection = false;
+  }
+
+  bool _isCorrection = false;
+
+  /// Text can also come without a key: from the list of symbols of macOS, from
+  /// dictation, or if the user chooses another keyboard layout. Then no key event
+  /// follows. The next frame, because this too can come in two messages.
+  void _useSignsWithoutKey() => WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      final byKey = HardwareKeyboard.instance.physicalKeysPressed.isNotEmpty;
+      if (!isComposing && !byKey) _useSignsOfTypst();
+    })
+    ..ensureVisualUpdate();
+
+  /// A click or another window ends the waiting, without a message of macOS.
+  @override
+  void clearComposing() {
+    if (_waitingSign case final at?) _looseSigns.add(at);
+    _useSignsOfTypst();
+    super.clearComposing();
   }
 
   /// re_editor drops every key that is pressed while an accent waits for its
@@ -176,6 +249,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   /// once the system has put the accent in the text.
   late final focusNode = FocusNode(
     onKeyEvent: (_, key) {
+      if (!isComposing) _useSignsOfTypst();
       if (key is KeyUpEvent) return KeyEventResult.ignored;
       final line = baseLine.text;
       final waits = isComposing && _accent.hasMatch(composing.textInside(line));
@@ -406,6 +480,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   @override
   void dispose() {
+    _looseSigns.clear(); // The next frame can still come.
     _undoSteps.dispose();
     focusNode.dispose();
     super.dispose();

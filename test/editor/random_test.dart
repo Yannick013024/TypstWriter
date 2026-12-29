@@ -11,7 +11,7 @@ import 'mac_keyboard.dart';
 const runs = int.fromEnvironment('RUNS', defaultValue: 40);
 
 void main() {
-  // Every word has its own number. The user only types x, - and ', so no
+  // Every word has its own number. The user only types x, -, ', ^ and ~, so no
   // word can come back by accident.
   const words = ['één1', 'cafe\u03012', '\u{1F600}3', 'fout4', 'zes6'];
   final text =
@@ -32,6 +32,9 @@ void main() {
           unicode: true,
         );
         expect(broken.hasMatch(e.text), false, reason: why);
+        // An accent that waited never stays behind as a sign of macOS.
+        expect(e.text, isNot(matches('[ˆ˜]')), reason: why);
+        expect(e.text.split('\n'), contains(e.keyboard.line), reason: why);
         final drawn = e.drawn;
         final red = [
           for (final part in drawn.split(RegExp('(?=<)|(?<=>)')))
@@ -81,6 +84,8 @@ void main() {
       Future<void> repeat(Future<void> Function() key) async {
         for (var i = 0; i < 80; i++) {
           await key();
+          // Undo and redo stop at texts that no check saw before.
+          expect(e.text, isNot(matches('[ˆ˜]')), reason: 'seed $seed: $log');
         }
       }
 
@@ -98,7 +103,7 @@ void main() {
 
 /// Whether [part] has only letters of [word], and letters that the user typed.
 bool isPartOf(String part, String word) =>
-    part.split('').every("$word-x' ".contains);
+    part.split('').every("$word-x'^~ ".contains);
 
 const meta = LogicalKeyboardKey.meta, alt = LogicalKeyboardKey.alt;
 const shift = LogicalKeyboardKey.shift, tab = LogicalKeyboardKey.tab;
@@ -116,6 +121,41 @@ final actions = <String, Action>{
   'accent, Backspace': (e, _) async {
     await e.keyboard.press(null, [mark("'")]);
     await e.keyboard.press(LogicalKeyboardKey.backspace, [insert("'")]);
+  },
+  'sign': (e, random) async {
+    final accent = random.nextBool() ? 'ˆ' : '˜';
+    await e.keyboard.press(null, [mark(accent)]);
+    if (random.nextBool()) await e.pause();
+    await switch (random.nextInt(3)) {
+      0 => e.click(random.nextInt(6), random.nextInt(12)),
+      1 => e.keyboard.press(LogicalKeyboardKey.enter, [insert(accent)]),
+      _ => e.keyboard.press(LogicalKeyboardKey.arrowUp, [insert(accent)]),
+    };
+  },
+  // The x ends the last accent, so afterwards nothing waits. Sometimes the user
+  // thinks for a while before the next key.
+  'accents': (e, random) async {
+    final keys = [for (var i = 0; i < 5; i++) "^~'x-"[random.nextInt(5)], 'x'];
+    final oneMessage = random.nextBool(), numberPad = random.nextBool();
+    if (random.nextBool()) {
+      final fast = random.nextBool();
+      await e.keyboard.typeOnMac(
+        keys.join(),
+        oneMessage: oneMessage,
+        numberPad: numberPad,
+        fast: fast,
+      );
+    } else {
+      for (final key in keys) {
+        await e.keyboard.typeOnMac(
+          key,
+          oneMessage: oneMessage,
+          numberPad: numberPad,
+        );
+        if (random.nextBool()) await e.pause();
+      }
+    }
+    expect(e.text, contains(keys.join()));
   },
   'paste': (e, _) => e.paste('x\nx'),
   'undo': (e, _) => e.undo(),

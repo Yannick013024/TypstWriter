@@ -74,19 +74,27 @@ class UndoSteps {
     if (canUndo) _steps[_done - 1].changes.addAll(changes);
   }
 
-  /// Remembers an edit, as a part of the last step or as a new one.
+  /// Remembers that the app corrected the text that was just typed.
+  void correctLast(re.CodeLineEditingValue after, List<TextChange> changes) {
+    _steps[_done - 1].after = after;
+    addToLast(changes);
+  }
+
+  /// Remembers an edit, as a part of the last step or as a new one. [goesOn]:
+  /// not even a pause ends the last step, because it is not ready yet.
   void add(
     re.CodeLineEditingValue before,
     re.CodeLineEditingValue after,
     List<TextChange> changes, {
     required Keys? keys,
     required Places places,
+    bool goesOn = false,
   }) {
     final waited = before.composing.isValid;
     final sameStep =
         keys != null &&
         keys == _lastKeys &&
-        ((_busy?.isActive ?? false) || waited) &&
+        ((_busy?.isActive ?? false) || waited || goesOn) &&
         before.selection == _steps.last.after.selection;
     if (!sameStep) {
       _steps.length = _done;

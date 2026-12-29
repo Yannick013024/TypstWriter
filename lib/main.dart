@@ -1,39 +1,51 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 
+import 'page/find_paper.dart';
+import 'page/paper_window.dart';
 import 'src/rust/api.dart';
 import 'src/rust/frb_generated.dart';
 
-Future<void> main() async {
+/// Starts the app. [args] has the folder of a paper, or the path of a `.typ`
+/// file, if the user gave one in the terminal.
+Future<void> main(List<String> args) async {
   await RustLib.init();
-  await showPageCount('Hello from Typst');
+  runApp(await openPaper(args.firstOrNull ?? _samplePaper));
 }
 
-/// Lets Typst compile [line] and shows the result in the window.
-Future<void> showPageCount(String line) async {
-  final pages = await pageCount(source: line);
-  runApp(PageCountApp(line: line, pages: pages));
+/// The folder in which Flutter puts `assets/sample/` next to the program.
+String get _samplePaper {
+  final program = File(Platform.resolvedExecutable).parent;
+  final data = Platform.isMacOS
+      ? '${program.parent.path}/Frameworks/App.framework/Resources'
+      : '${program.path}/data';
+  return '$data/flutter_assets/assets/sample';
 }
 
-/// Shows that Dart, the bridge and Typst work together. Feature 4 replaces it.
-class PageCountApp extends StatelessWidget {
-  const PageCountApp({super.key, required this.line, required this.pages});
-
-  final String line;
-  final int pages;
-
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: ColoredBox(
-        color: const Color(0xFFFFFFFF),
-        child: Center(
-          child: Text(
-            '"$line" fills $pages ${pages == 1 ? 'page' : 'pages'}',
-            style: const TextStyle(color: Color(0xFF000000), fontSize: 20),
-          ),
+/// The window with this paper, or with the reason why it cannot be opened.
+Future<Widget> openPaper(String path) async {
+  try {
+    final (:folder, :mainFile) = findPaper(path);
+    final paper = await Paper.open(folder: folder, mainFile: mainFile);
+    return _app(PaperWindow(paper: paper, text: await paper.text()));
+  } on Problem catch (problem) {
+    const style = TextStyle(color: Color(0xFF000000), fontSize: 16);
+    return _app(
+      Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Text(problem.message, style: style),
         ),
       ),
     );
   }
 }
+
+Widget _app(Widget window) => WidgetsApp(
+  title: 'TypstWriter',
+  color: const Color(0xFFFFFFFF),
+  debugShowCheckedModeBanner: false,
+  builder: (context, _) =>
+      ColoredBox(color: const Color(0xFFFFFFFF), child: window),
+);

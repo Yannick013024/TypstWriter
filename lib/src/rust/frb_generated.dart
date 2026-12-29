@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -193030409;
+  int get rustContentHash => -506189026;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -96,8 +96,6 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<String> crateApiPaperText({required Paper that});
-
-  Future<int> crateApiPageCount({required String source});
 
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Paper;
 
@@ -255,34 +253,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiPaperTextConstMeta =>
       const TaskConstMeta(debugName: "Paper_text", argNames: ["that"]);
-
-  @override
-  Future<int> crateApiPageCount({required String source}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(source, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 5,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_u_32,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateApiPageCountConstMeta,
-        argValues: [source],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiPageCountConstMeta =>
-      const TaskConstMeta(debugName: "page_count", argNames: ["source"]);
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_Paper => wire

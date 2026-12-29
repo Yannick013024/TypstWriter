@@ -6,13 +6,28 @@ import 'editing.dart';
 import 'keys.dart';
 
 /// The text of one editor. Every place in it counts in UTF-16 units, as in any
-/// Dart string, and a line break counts as one.
-class EditorController {
+/// Dart string, and a line break counts as one. Tells its listeners when the text
+/// changed, and not when only the cursor moved.
+class EditorController extends ChangeNotifier {
   EditorController({String text = ''}) {
-    _editor = Editing(text, _drawLine);
+    _editor = Editing(text, _drawLine)..addListener(_tell);
+    _told = _editor.codeLines;
   }
 
   late final Editing _editor;
+
+  /// The lines at the last signal.
+  late re.CodeLines _told;
+
+  /// Runs for every key, so it does not put the whole [text] together.
+  void _tell() {
+    if (_editor.hasLooseSigns) return; // The right sign follows.
+    final lines = _editor.codeLines;
+    if (identical(lines, _told)) return; // Only the cursor moved.
+    final sameText = lines.equals(_told);
+    _told = lines;
+    if (!sameText) notifyListeners();
+  }
 
   String get text => _editor.text;
 
@@ -26,7 +41,11 @@ class EditorController {
     _editor.forceRepaint();
   }
 
-  void dispose() => _editor.dispose();
+  @override
+  void dispose() {
+    _editor.dispose();
+    super.dispose();
+  }
 
   /// Gives re_editor one line of text with its underlined parts.
   TextSpan _drawLine({
@@ -102,8 +121,19 @@ class EditorView extends StatelessWidget {
       fontFamilyFallback: const ['Courier New', 'monospace'],
     ),
     focusNode: controller._editor.focusNode,
-    shortcutsActivatorsBuilder: const Keys(),
+    shortcutsActivatorsBuilder: const EditorShortcuts(),
     // Off, because it would also double the quote of an accent such as ' + e.
     autocompleteSymbols: false,
   );
+}
+
+/// A click in [child] leaves the keyboard with the editor. Without this,
+/// re_editor stops listening to the keyboard at every click outside the text.
+class KeepsKeyboard extends StatelessWidget {
+  const KeepsKeyboard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => re.CodeEditorTapRegion(child: child);
 }
