@@ -512,6 +512,21 @@ fn a_link_with_slashes_to_outside_is_refused_on_windows() {
     }
 }
 
+/// A6: `D:x` in Windows means x in the current folder of drive D, also after
+/// another piece of a path. Here that is the folder `rust`.
+#[cfg(windows)]
+#[test]
+fn a_link_with_a_drive_after_a_folder_is_refused() {
+    let folder = folder_with_secret();
+    let drive = &env!("CARGO_MANIFEST_DIR")[..2];
+    for (name, before) in [("dot.txt", "."), ("sub.txt", "sub")] {
+        let target = format!(r"{before}\{drive}Cargo.toml");
+        link_file(target, folder.path(&format!("paper/{name}")));
+        let result = folder.compile(&format!("#read(\"{name}\")"));
+        assert_eq!(messages(&result), [LINK_REFUSED], "{name}");
+    }
+}
+
 /// `secret.x` lies next to the folder `paper`, which has valid files for the
 /// functions that need two.
 fn folder_with_secret() -> TestFolder {
