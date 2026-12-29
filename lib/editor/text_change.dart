@@ -21,6 +21,24 @@ sealed class TextChange {
 class Replaced extends TextChange {
   const Replaced(this.start, this.oldEnd, this.newEnd);
 
+  /// Compares the two texts. [cursor] is the place in the new text up to where
+  /// something can have changed. So an f typed in front of `fout` is the first
+  /// one of `ffout`, and not the second one.
+  factory Replaced.between(String old, String now, int cursor) {
+    var oldEnd = old.length, newEnd = now.length;
+    while (oldEnd > 0 &&
+        newEnd > cursor &&
+        old[oldEnd - 1] == now[newEnd - 1]) {
+      oldEnd--;
+      newEnd--;
+    }
+    var start = 0;
+    while (start < min(oldEnd, newEnd) && old[start] == now[start]) {
+      start++;
+    }
+    return Replaced(start, oldEnd, newEnd);
+  }
+
   final int start, oldEnd, newEnd;
 
   @override

@@ -42,8 +42,6 @@ void main() {
     await e.place('x\n#fout(a)');
     await e.shortcut(LogicalKeyboardKey.keyX, meta);
     expect(e.drawn, 'x\n#fout(b)');
-    await e.undo();
-    expect(e.drawn, 'x\n#<fout>(a)\n#fout(b)');
   });
   for (final cursor in ['', 'een f']) {
     testEditor('undo with the cursor behind "$cursor"', '', (e) async {
@@ -97,8 +95,6 @@ void main() {
       await e.place(before.split('|').first.replaceAll(RegExp('[<>]'), ''));
       await e.shortcut(LogicalKeyboardKey.keyT, LogicalKeyboardKey.control);
       expect(e.drawn, after);
-      await e.undo();
-      expect(e.drawn, before.replaceAll('|', ''));
     });
   }
 
@@ -120,33 +116,6 @@ void main() {
       expect(e.drawn, 'fout\n<fout>\nx');
       await e.shortcut(down, alt);
       expect(e.drawn, 'fout\nx\n<fout>');
-      await e.undo();
-      expect(e.drawn, 'fout\n<fout>\nx');
-      await e.redo();
-      expect(e.drawn, 'fout\nx\n<fout>');
-    });
-
-    testEditor('pasting a word over itself, then undo and redo', '', (e) async {
-      await e.keyboard.type('fout');
-      await e.pause();
-      await e.place('');
-      await e.select('fout');
-      await e.paste('fout');
-      e.underlineWord('fout');
-      await e.undo();
-      expect(e.drawn, '');
-      await e.redo();
-      expect(e.drawn, '<fout>');
-    });
-
-    testEditor('typing a word over itself, then undo', 'een fout x', (e) async {
-      e.underlineWord('fout');
-      await e.doubleClick(0, 5);
-      await e.keyboard.type('fout');
-      expect(e.drawn, 'een fout x');
-      await e.doubleClick(0, 5);
-      await e.undo();
-      expect(e.drawn, 'een <fout> x');
     });
   });
   testEditor('the system replaces a word in front of the cursor', 'een fout', (
@@ -156,45 +125,7 @@ void main() {
     await e.place('een fout');
     await e.keyboard.press(null, [replace(4, 'wit')]);
     expect(e.drawn, 'een wit');
-    await e.undo();
-    expect(e.drawn, 'een <fout>');
   });
-  testEditor(
-    'undo moves an underline in a line without a change',
-    'fout\nfout\nx',
-    (e) async {
-      e.underlineWord('fout');
-      await e.place('fout\nfout\nx');
-      await e.keyboard.type('y');
-      await e.place('');
-      await e.shortcut(LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.alt);
-      expect(e.drawn, 'fout\n<fout>\nxy');
-      await e.undo();
-      expect(e.drawn, '<fout>\nfout\nx');
-      await e.redo();
-      expect(e.drawn, 'fout\n<fout>\nxy');
-    },
-  );
-  for (final (arrow, moved) in [
-    (LogicalKeyboardKey.arrowUp, 'een\nfout x\nb'),
-    (LogicalKeyboardKey.arrowDown, 'fout x\nb\neen'),
-  ]) {
-    testEditor('undo of ${arrow.keyLabel} with a later underline', '', (
-      e,
-    ) async {
-      await e.paste('fout x\neen\nb');
-      await e.pause();
-      await e.place('fout x\n');
-      await e.shortcut(arrow, LogicalKeyboardKey.alt);
-      expect(e.text, moved);
-      e.underlineWord('fout');
-      await e.undo();
-      expect(e.drawn, '<fout> x\neen\nb');
-      await e.redo();
-      expect(e.drawn, moved.replaceFirst('fout', '<fout>'));
-    });
-  }
-
   testEditor('Cmd+X on the last line of a longer underline', 'een\ntwee', (
     e,
   ) async {
@@ -250,9 +181,6 @@ void main() {
     };
     commands.forEach((name, press) {
       testEditor(name, text, (e) async {
-        for (final letter in 'bcdf'.split('')) {
-          e.underlineWord(letter);
-        }
         void check(String when) {
           final expected = e.text.replaceAllMapped(
             RegExp('[bcdf]'),
@@ -261,9 +189,19 @@ void main() {
           expect(e.drawn, expected, reason: when);
         }
 
+        // After undo the line may be missing, but not under another letter.
+        void checkUndo(String when) {
+          for (final part in RegExp('<([^>]*)>').allMatches(e.drawn)) {
+            expect('bcdf'.split(''), contains(part[1]), reason: when);
+          }
+        }
+
         for (var from = 0; from <= text.length; from++) {
           for (final length in [0, 1, 3, 6]) {
             final to = min(from + length, text.length);
+            for (final letter in 'bcdf'.split('')) {
+              e.underlineWord(letter);
+            }
             await e.place(text.substring(0, from));
             await e.select(text.substring(from, to));
             final where = 'selected from $from to $to';
@@ -273,10 +211,10 @@ void main() {
             if (changed == text) continue;
             await e.undo();
             expect(e.text, text, reason: where);
-            check('undo, $where');
+            checkUndo('undo, $where');
             await e.redo();
             expect(e.text, changed, reason: where);
-            check('redo, $where');
+            checkUndo('redo, $where');
             await e.undo();
           }
         }
@@ -302,41 +240,6 @@ void main() {
     expect(e.drawn, 'een <fout>');
   });
 
-  testEditor('an underline added between undo and redo', 'een\nfout', (
-    e,
-  ) async {
-    await e.place('een\nfout');
-    await e.shortcut(LogicalKeyboardKey.keyX, meta);
-    await e.undo();
-    e.underlineWord('fout');
-    await e.redo();
-    expect(e.drawn, 'een');
-    await e.undo();
-    expect(e.drawn, 'een\n<fout>');
-  });
-  for (final more in [1, 2, 4]) {
-    testEditor('an underline added while deleting, $more more', 'een foutt x', (
-      e,
-    ) async {
-      Future<void> delete(int times) async {
-        for (var i = 0; i < times; i++) {
-          await e.keyboard.press(LogicalKeyboardKey.backspace);
-        }
-      }
-
-      await e.place('een foutt');
-      await delete(1);
-      e.underlineWord('fout');
-      await delete(more);
-      final deleted = e.drawn;
-      await e.undo();
-      expect(e.drawn, 'een <fout>t x');
-      await e.redo();
-      expect(e.drawn, deleted);
-      await e.undo();
-      expect(e.drawn, 'een <fout>t x');
-    });
-  }
   group('parts that touch again:', () {
     const alt = LogicalKeyboardKey.alt;
     const down = LogicalKeyboardKey.arrowDown, up = LogicalKeyboardKey.arrowUp;
@@ -393,15 +296,5 @@ void main() {
       await e.keyboard.type('Z');
       expect(e.drawn, '<een>Z<fout>');
     });
-  });
-  testEditor('typing é over an underlined é, then undo', 'x é y', (e) async {
-    e.underlineWord('é');
-    await e.place('x ');
-    await e.select('é');
-    await e.keyboard.press(null, [mark("'")]);
-    await e.keyboard.press(null, [insert('é')]);
-    expect(e.drawn, 'x é y');
-    await e.undo();
-    expect(e.drawn, 'x <é> y');
   });
 }

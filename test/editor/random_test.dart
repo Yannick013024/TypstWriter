@@ -11,8 +11,6 @@ import 'mac_keyboard.dart';
 const runs = int.fromEnvironment('RUNS', defaultValue: 40);
 
 void main() {
-  // Every word has its own number. The user only types x, -, ', ^ and ~, so no
-  // word can come back by accident.
   const words = ['één1', 'cafe\u03012', '\u{1F600}3', 'fout4', 'zes6'];
   final text =
       '- ${words[0]} ${words[1]}\n\n  - ${words[2]}\n${words[3]}\n\n'
@@ -35,26 +33,10 @@ void main() {
         // An accent that waited never stays behind as a sign of macOS.
         expect(e.text, isNot(matches('[ˆ˜]')), reason: why);
         expect(e.text.split('\n'), contains(e.keyboard.line), reason: why);
-        final drawn = e.drawn;
-        final red = [
-          for (final part in drawn.split(RegExp('(?=<)|(?<=>)')))
-            for (final _ in part.replaceAll(RegExp('[<>]'), '').codeUnits)
-              part.startsWith('<'),
-        ];
-        for (final word in underlined) {
-          final at = e.text.indexOf(word);
-          if (at < 0) continue;
-          final itsLetters = red.sublist(at, at + word.length);
-          expect(itsLetters, everyElement(true), reason: '$word, $why\n$drawn');
-          expect(drawn, contains(word), reason: 'in two parts, $why');
-        }
-        for (final part in RegExp('<([^>]*)>').allMatches(drawn)) {
-          expect(
-            underlined.any((word) => isPartOf(part[1]!, word)),
-            true,
-            reason: '${part[1]}, $why',
-          );
-        }
+        // Where the underlines are is only an estimate here. But they never
+        // change the text.
+        final drawn = e.drawn.replaceAll(RegExp('[<>]'), '');
+        expect(drawn, e.text, reason: why);
       }
 
       for (var i = 0; i < 40; i++) {
@@ -100,10 +82,6 @@ void main() {
     });
   }
 }
-
-/// Whether [part] has only letters of [word], and letters that the user typed.
-bool isPartOf(String part, String word) =>
-    part.split('').every("$word-x'^~ ".contains);
 
 const meta = LogicalKeyboardKey.meta, alt = LogicalKeyboardKey.alt;
 const shift = LogicalKeyboardKey.shift, tab = LogicalKeyboardKey.tab;
