@@ -26,12 +26,13 @@ fn a_folder_with_a_relative_name_reads_the_right_files() {
     link_file("./x.txt", folder.path("paper/sub/dot.txt"));
     link_file("paper/x.txt", folder.path("paper/sub/name.txt"));
     link_file("../x.txt", folder.path("paper/sub/deep/up.txt"));
-    // An absolute link with the name under which the folder is opened.
+    // An absolute link with the name under which the folder is opened. The
+    // system gives that name, which differs from `folder.path` if the project
+    // itself is reached through a link.
     link_dir("paper", folder.path("alias"));
-    link_file(
-        folder.path("alias/sub/x.txt"),
-        folder.path("paper/absolute.txt"),
-    );
+    env::set_current_dir(folder.path("")).unwrap();
+    let alias = env::current_dir().unwrap().join("alias");
+    link_file(alias.join("sub/x.txt"), folder.path("paper/absolute.txt"));
 
     for (current, opened) in [
         ("paper", "."),
