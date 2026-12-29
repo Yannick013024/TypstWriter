@@ -72,6 +72,32 @@ void main() {
     await view.answer(view.typst.drawn.indexOf(149), width: 150);
     expect(view.shown, contains(150));
   });
+
+  testView('B6: from page 3 of 3 to a paper of one page', (view) async {
+    await view.compile(3);
+    await view.scrollTo(2);
+    expect(view.typst.drawn, contains(2));
+
+    await view.compile(1);
+    await view.answer(view.typst.drawn.lastIndexOf(0), width: 1);
+
+    expect(view.shown, [1]);
+  });
+
+  testView('B6: Typst already has fewer pages than the view', (view) async {
+    await view.compile(2);
+    await view.scrollTo(1);
+    expect(view.typst.drawn, [0, 1]);
+    await view.answer(0, width: 1);
+
+    // No image: the newest version does not have this page any more.
+    view.typst.drawing[1].answer.complete(null);
+    await view.tester.pump();
+    await view.compile(1);
+    await view.answer(view.typst.drawn.lastIndexOf(0), width: 2);
+
+    expect(view.shown, [2]);
+  });
 }
 
 /// Tests the pages in a window of 800 by 600.
