@@ -152,10 +152,11 @@ class _MessagesState extends State<_Messages> {
     final problems = widget.paper.problems;
     final List<String> lines;
     if (widget.paper.takesLong) {
-      lines = const [
-        'Typst has been busy for more than 10 seconds. The page shows an older '
-            'version. If this does not stop, copy your text and restart '
-            'TypstWriter.',
+      final hasPage = widget.paper.pages.isNotEmpty;
+      lines = [
+        'Typst has been busy for more than 10 seconds. '
+            '${hasPage ? 'The page shows an older version. ' : ''}'
+            'If this does not stop, copy your text and restart TypstWriter.',
       ];
     } else if (_longEnough) {
       lines = [
