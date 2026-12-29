@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/page/live_paper.dart';
 
@@ -23,5 +22,22 @@ void main() {
     expect(typst.texts, ['one']);
     expect(paper.pages, hasLength(3));
     expect(changes, 1);
+  });
+
+  test('B1: Typst gets one text at a time, and then only the newest', () async {
+    paper.update('one');
+    paper.update('two');
+    paper.update('three');
+    expect(typst.texts, ['one']);
+
+    typst.compiling.last.answer.complete(compiled(1));
+    await pumpEventQueue();
+    expect(typst.texts, ['one', 'three']);
+    expect(paper.pages, hasLength(1));
+
+    typst.compiling.last.answer.complete(compiled(3));
+    await pumpEventQueue();
+    expect(typst.texts, ['one', 'three']);
+    expect(paper.pages, hasLength(3));
   });
 }
