@@ -347,6 +347,28 @@ void main() {
       expect(find.text('This page cannot be shown.'), findsNothing);
     });
   }
+
+  // Typst remembers every photo at every size until the next edits. 60 sizes of
+  // one photo took 370 MB.
+  testView('R-006: dragging the edge of the window draws a page once', (
+    view,
+  ) async {
+    await view.compile(1);
+    await view.answer(0, width: 1);
+
+    for (var width = 799.0; width > 700; width--) {
+      await view.resize(Size(width, 600));
+      await view.tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(view.typst.drawn, hasLength(1));
+    expect(view.shown, [1], reason: 'the old image, made smaller');
+
+    await view.tester.pump(const Duration(milliseconds: 200));
+    expect(view.typst.drawn, hasLength(2));
+    final scale = view.typst.drawing[1].pixelsPerPoint;
+    final screen = view.pageRect(0).width * view.tester.view.devicePixelRatio;
+    expect(scale * a4.width, closeTo(screen, 1));
+  });
 }
 
 /// Tests the pages in a window, which can get another size later.
