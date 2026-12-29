@@ -44,7 +44,7 @@ fn a_page_that_is_too_large_gives_a_message() {
     let text = "#set page(width: 100pt, height: auto, margin: 0pt)\n#v(100000pt)";
     paper.compile(text.into());
 
-    let problem = paper.draw(0, 2.0).err().expect("a message");
+    let problem = paper.draw(0, 2.0).expect_err("a message");
 
     assert_eq!(
         problem.message,
