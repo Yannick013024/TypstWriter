@@ -70,6 +70,7 @@ Facts the builder needs:
 | An error appears only if there is no correct version for 1 second, and disappears at once when the text is correct (2026-12-29) | Otherwise the bar flashes at every half-typed word | Showing it immediately |
 | Without `main.typ`, the only `.typ` file is opened. With none or several, a message names them. The path of a `.typ` file works too (2026-12-29) | Existing papers often have another name | Only `main.typ` |
 | A wrong folder shows only the message, without an editor (2026-12-29) | Opening the sample paper instead would be confusing | The sample paper |
+| The window opens at 1280 × 720 on every system (2026-12-29) | At 800 × 600 both sides are too narrow | 800 × 600 on macOS |
 | The first correct version after an error may use old results of Typst longer, if the memory has a limit (2026-12-29) | In the 200-page paper it takes about 0.6 instead of 1 second | Leaving it |
 | The underline grows only when typing inside the word | That is what users know from error underlining | Growing at the edges |
 | The macOS sandbox is off | Otherwise the app may not read the photos next to a paper. It is only mandatory in the App Store | Sandbox on |

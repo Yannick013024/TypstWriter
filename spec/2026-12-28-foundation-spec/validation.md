@@ -114,6 +114,7 @@ Other input:
 | D14 Apostrophe in a word | Option+Backspace or Option+arrow behind `foto's`. On Windows and Linux Ctrl | `foto's` is one word | Decision, 2026-12-29 |
 | D15 Undo out of sight | Edit line 1 of a long text, scroll down, undo | The text scrolls to the change. The same with redo | Decision, 2026-12-29 |
 | D16 Click while an accent waits | U.S. International – PC: `"`, then click in another line and type `x` | The quote stays where it was typed, and `x` appears where the user clicked | Decision, 2026-12-29 |
+| D17 A waiting `^` or `~` that gets no letter | U.S. International – PC: Shift+6 and then `2` or `(`. Shift+\` and then `x` | `^2`, `^(` and `~x`, with the ordinary signs that Typst knows, not the look-alikes `ˆ` and `˜` that macOS sends. `ê` and `ñ` stay letters. Pasted or opened text does not change | Found by the programmer in task 4.6. Decision, 2026-12-29 |
 
 ## Check it yourself
 
