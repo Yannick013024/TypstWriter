@@ -1,19 +1,129 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/main.dart' as app;
+import 'package:typst_writer/page/paper_view.dart';
 
+import '../test/editor/mac_keyboard.dart';
+
+/// R-002, R-011: the real app, the real bridge and the official compiler. Only
+/// the keyboard is simulated.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  // R-002, R-011: the real app, the real bridge and the official compiler.
-  testWidgets('shows how many pages Typst makes of the text', (tester) async {
-    await app.main();
-    await tester.pumpAndSettle();
+  testWidgets('without a folder, the app shows the sample paper', (
+    tester,
+  ) async {
+    await app.main([]);
+    final page = await _pageUntil(tester, (page) => page.count(_isDark) > 500);
 
-    expect(find.text('"Hello from Typst" fills 1 page'), findsOneWidget);
-
-    await app.showPageCount('One #pagebreak() two');
-    await tester.pumpAndSettle();
-    expect(find.text('"One #pagebreak() two" fills 2 pages'), findsOneWidget);
+    // The blue sea of the drawing next to the text.
+    expect(page.count((r, g, b) => r < 90 && b > 140), greaterThan(500));
+    expect(find.textContaining('Nothing is saved'), findsOneWidget);
+    expect(_pages(tester), 1);
+    await _close(tester);
   });
+
+  testWidgets('R-006, R-009: typing, an open bracket, and closing it', (
+    tester,
+  ) async {
+    final folder = Directory.systemTemp.createTempSync('typstwriter_app_');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    File('${folder.path}/main.typ').writeAsStringSync('\n');
+    await tester.pumpWidget(await app.openPaper(folder.path));
+    await _pageUntil(tester, (page) => page.count(_isDark) == 0);
+
+    tester.testTextInput.register();
+    await tester.tap(find.byType(EditorView));
+    await tester.pump();
+    final keyboard = MacKeyboard(tester);
+    await keyboard.type('Hello from Typst.');
+    final typed = await _pageUntil(tester, (page) => page.count(_isDark) > 50);
+    expect(typed.count(_isRed), 0);
+
+    await keyboard.type(' #text(red)[abc');
+    await _until(tester, () => find.text('unclosed delimiter').hasFound);
+    expect((await _page(tester))!.count(_isDark), greaterThan(50));
+    expect((await _page(tester))!.count(_isRed), 0);
+
+    await keyboard.type(']');
+    await _pageUntil(tester, (page) => page.count(_isRed) > 20);
+    expect(find.text('unclosed delimiter'), findsNothing);
+
+    await keyboard.type(' #pagebreak() two');
+    await _until(tester, () => _pages(tester) == 2);
+    await _close(tester);
+  });
+}
+
+int _pages(WidgetTester tester) =>
+    tester.widget<PaperView>(find.byType(PaperView)).paper.pages.length;
+
+/// The first page on the screen, as pixels. Null if it is not drawn yet.
+Future<_Page?> _page(WidgetTester tester) async {
+  final images = find.descendant(
+    of: find.byType(PaperView),
+    matching: find.byType(RawImage),
+  );
+  if (!images.hasFound) return null;
+  final image = tester.widget<RawImage>(images.first).image?.clone();
+  final pixels = await image?.toByteData(format: ui.ImageByteFormat.rawRgba);
+  image?.dispose();
+  return pixels == null ? null : _Page(pixels);
+}
+
+class _Page {
+  _Page(this._pixels);
+
+  final ByteData _pixels;
+
+  /// How many pixels have a colour for which [test] is true.
+  int count(bool Function(int red, int green, int blue) test) {
+    var count = 0;
+    for (var i = 0; i < _pixels.lengthInBytes; i += 4) {
+      final red = _pixels.getUint8(i);
+      if (test(red, _pixels.getUint8(i + 1), _pixels.getUint8(i + 2))) count++;
+    }
+    return count;
+  }
+}
+
+bool _isDark(int red, int green, int blue) => red + green + blue < 200;
+bool _isRed(int red, int green, int blue) => red > 200 && green < 120;
+
+/// Waits for a page on the screen for which [ready] is true.
+Future<_Page> _pageUntil(
+  WidgetTester tester,
+  bool Function(_Page page) ready,
+) async {
+  _Page? page;
+  await _until(tester, () async {
+    page = await _page(tester);
+    return page != null && ready(page!);
+  });
+  return page!;
+}
+
+/// Waits at most 30 seconds. GitHub's computers can be slow.
+Future<void> _until(
+  WidgetTester tester,
+  FutureOr<bool> Function() ready,
+) async {
+  final end = DateTime.now().add(const Duration(seconds: 30));
+  while (!await ready()) {
+    if (DateTime.now().isAfter(end)) throw TestFailure('Not within 30 seconds');
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// The cursor of the editor keeps blinking until the editor is gone.
+Future<void> _close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
 }
