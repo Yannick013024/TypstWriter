@@ -233,35 +233,12 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   // Deleting.
 
+  /// re_editor removes both quotes of an empty pair. But Backspace while an
+  /// accent waits only removes that accent, and never a quote behind it.
   @override
-  void deleteBackward() => _run(() {
-    final cursor = selection.extentOffset;
-    if (!selection.isCollapsed || cursor == 0) return super.deleteBackward();
-    final before = extentLine.substring(0, cursor);
-    final behind = extentLine.substring(cursor);
-    // The first, third, fifth " of a line opens a text, the others close one.
-    // This is wrong if the text began on an earlier line, or if a loose " stands
-    // in front. Then Backspace takes one " too few or too many. The programmer
-    // accepted this limit until phase 3.
-    final opensText = '"'.allMatches(before).length.isOdd && !_repeating;
-    final emptyPair =
-        before.endsWith('(') && behind.startsWith(')') ||
-        before.endsWith('"') && behind.startsWith('"') && opensText;
-    _delete(
-      cursor - before.characters.last.length,
-      emptyPair ? cursor + 1 : cursor,
-    );
-  });
-
-  @override
-  void deleteForward() => _run(() {
-    final cursor = selection.extentOffset;
-    if (!selection.isCollapsed || cursor == extentLine.length) {
-      return super.deleteForward();
-    }
-    final behind = extentLine.substring(cursor).characters;
-    _delete(cursor, cursor + behind.first.length);
-  });
+  void deleteBackward() => _repeating
+      ? _delete(selection.extentOffset - 1, selection.extentOffset)
+      : super.deleteBackward();
 
   @override
   void deleteWordBackward() {
