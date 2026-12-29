@@ -82,14 +82,31 @@ class _PageViewState extends State<_PageView> {
   Future<void> _draw() async {
     if (_drawing) return;
     _drawing = true;
-    while (_drawn != _wanted) {
+    while (mounted && _drawn != _wanted) {
       _drawn = _wanted;
       final page = await widget.paper.draw(widget.page, widget.pixelsPerPoint);
+      if (!mounted) return; // The page is out of sight.
       if (page == null) continue;
       final image = await _toImage(page);
-      setState(() => _image = image);
+      if (mounted) {
+        setState(() => _show(image));
+      } else {
+        image.dispose();
+      }
     }
     _drawing = false;
+  }
+
+  /// Images are not in the memory that Dart cleans up by itself.
+  void _show(ui.Image? image) {
+    _image?.dispose();
+    _image = image;
+  }
+
+  @override
+  void dispose() {
+    _show(null);
+    super.dispose();
   }
 
   @override
