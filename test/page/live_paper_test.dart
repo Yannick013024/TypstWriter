@@ -6,16 +6,26 @@ import 'fake_paper.dart';
 void main() {
   late FakePaper typst;
   late LivePaper paper;
+  var text = '';
+  var reads = 0;
   setUp(() {
     typst = FakePaper();
-    paper = LivePaper(typst);
+    reads = 0;
+    paper = LivePaper(typst, () {
+      reads++;
+      return text;
+    });
   });
+  void type(String newText) {
+    text = newText;
+    paper.update();
+  }
 
   test('R-006: a new text gives new pages', () async {
     var changes = 0;
     paper.addListener(() => changes++);
 
-    paper.update('one');
+    type('one');
     typst.compiling.single.answer.complete(compiled(const [a4, a4, a4]));
     await pumpEventQueue();
 
@@ -25,9 +35,9 @@ void main() {
   });
 
   test('B1: Typst gets one text at a time, and then only the newest', () async {
-    paper.update('one');
-    paper.update('two');
-    paper.update('three');
+    type('one');
+    type('two');
+    type('three');
     expect(typst.texts, ['one']);
 
     typst.compiling.last.answer.complete(compiled(const [a4]));
@@ -39,10 +49,12 @@ void main() {
     await pumpEventQueue();
     expect(typst.texts, ['one', 'three']);
     expect(paper.pages, hasLength(3));
+    // The text of a long paper is large, so typing does not read it.
+    expect(reads, 2);
   });
 
   test('B5: an error at the start gives a message', () async {
-    paper.update('#');
+    type('#');
     typst.compiling.last.answer.complete(
       compiled(const [], error: 'expected x'),
     );
@@ -51,7 +63,7 @@ void main() {
     expect(paper.pages, isEmpty);
     expect(paper.problems.single.message, 'expected x');
 
-    paper.update('');
+    type('');
     typst.compiling.last.answer.complete(compiled(const [a4]));
     await pumpEventQueue();
     expect(paper.pages, hasLength(1));
@@ -62,17 +74,17 @@ void main() {
   test(
     'R-009: an exception keeps the pages and does not stop the next text',
     () async {
-      paper.update('good');
+      type('good');
       typst.compiling.last.answer.complete(compiled(const [a4, a4, a4]));
       await pumpEventQueue();
 
-      paper.update('two');
+      type('two');
       typst.compiling.last.answer.completeError(StateError('no thread'));
       await pumpEventQueue();
       expect(paper.pages, hasLength(3));
       expect(paper.problems, hasLength(1));
 
-      paper.update('three');
+      type('three');
       expect(typst.texts, ['good', 'two', 'three']);
       typst.compiling.last.answer.complete(compiled(const [a4]));
       await pumpEventQueue();
@@ -83,15 +95,15 @@ void main() {
 
   // testWidgets has its own clock, so nobody waits for these 10 seconds.
   testWidgets('B3: after 10 seconds the paper takes long', (tester) async {
-    paper.update('good');
+    type('good');
     typst.compiling.last.answer.complete(compiled(const [a4, a4, a4]));
     await tester.pump();
     var changes = 0;
     paper.addListener(() => changes++);
 
-    paper.update('endless');
+    type('endless');
     await tester.pump(const Duration(seconds: 9));
-    paper.update('typing goes on'); // Does not start the 10 seconds again.
+    type('typing goes on'); // Does not start the 10 seconds again.
     expect(paper.takesLong, false);
     await tester.pump(const Duration(seconds: 1));
     expect(paper.takesLong, true);
@@ -113,8 +125,8 @@ void main() {
   });
 
   testWidgets('B3: closing a paper while Typst is busy', (tester) async {
-    paper.update('slow');
-    paper.update('next');
+    type('slow');
+    type('next');
     paper.dispose();
 
     await tester.pump(const Duration(seconds: 10));

@@ -402,14 +402,14 @@ class ViewTester {
 
   final WidgetTester tester;
   final typst = FakePaper();
-  late final paper = LivePaper(typst);
+  late final paper = LivePaper(typst, () => '');
 
   /// Gives a new text to Typst, which answers with this many pages.
   Future<void> compile(int pages, {String? error}) =>
       compileSizes(List.filled(pages, a4), error: error);
 
   Future<void> compileSizes(List<PageSize> pages, {String? error}) async {
-    paper.update('text');
+    paper.update();
     typst.compiling.last.answer.complete(compiled(pages, error: error));
     await tester.pump();
     await tester.pump();

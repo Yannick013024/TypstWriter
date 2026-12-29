@@ -7,9 +7,13 @@ import '../src/rust/api.dart';
 /// Keeps the pages of one paper up to date with the text in the editor.
 /// Widgets listen to it, like to an event target in JavaScript.
 class LivePaper extends ChangeNotifier {
-  LivePaper(this._paper);
+  LivePaper(this._paper, this._readText);
 
   final Paper _paper;
+
+  /// Gives the text in the editor. A function, because the text of a long paper
+  /// is large: it is only read when Typst is ready for it.
+  final String Function() _readText;
 
   /// The sizes of the pages of the last correct version.
   List<PageSize> get pages => _pages;
@@ -27,27 +31,26 @@ class LivePaper extends ChangeNotifier {
   bool get takesLong => _takesLong;
   bool _takesLong = false;
 
-  /// The newest text, if Typst does not have it yet.
-  String? _next;
+  /// The text changed since Typst got it.
+  bool _outdated = false;
   bool _compiling = false;
   Timer? _timer;
   bool _closed = false;
 
-  /// Shows the pages of this text, unless a newer text comes first. Typst gets
-  /// one text at a time, so an old result can never replace a newer one.
-  Future<void> update(String text) async {
-    _next = text;
+  /// Shows the pages of the newest text. Call this after every change. Typst
+  /// gets one text at a time, so an old result can never replace a newer one.
+  Future<void> update() async {
+    _outdated = true;
     if (_compiling) return;
     _compiling = true;
-    while (_next != null) {
-      final newest = _next!;
-      _next = null;
+    while (_outdated) {
+      _outdated = false;
       _timer = Timer(const Duration(seconds: 10), () {
         _takesLong = true;
         notifyListeners();
       });
       try {
-        final result = await _paper.compile(text: newest);
+        final result = await _paper.compile(text: _readText());
         _pages = result.pages;
         _problems = result.problems;
         if (_problems.isEmpty) _version++;
