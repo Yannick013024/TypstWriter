@@ -322,6 +322,23 @@ void main() {
       }
     }
 
+    testEditor('holding a key after ^', '', (e) async {
+      await e.keyboard.typeOnMac('^');
+      const two = LogicalKeyboardKey.numpad2;
+      await e.keyboard.pressDown(two, [insert('ˆ'), insert('2')]);
+      for (var i = 0; i < 3; i++) {
+        await e.tester.pump(const Duration(milliseconds: 400));
+        await e.tester.sendKeyRepeatEvent(two, platform: 'macos');
+        await e.keyboard.insertWithoutKey('2');
+      }
+      await e.tester.sendKeyUpEvent(two, platform: 'macos');
+      await e.tester.pump();
+      expect(e.text, '^2222');
+      expect(e.keyboard.line, '^2222');
+      await e.undo();
+      expect(e.text, '');
+    });
+
     // Keys that never give text. macOS only ends the waiting accent.
     <LogicalKeyboardKey, String>{
       LogicalKeyboardKey.enter: 'x^\n|y',

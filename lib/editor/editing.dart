@@ -183,6 +183,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
       if (_signs.containsKey(text[at])) _looseSigns.add(at);
     }
     _run(() => super.edit(newValue), keys: Keys.typing);
+    if (hasLooseSigns) _useSignsWithoutKey();
     if (isComposing || baseLine.text != _lineWithAccent) return;
     if (const EditorShortcuts().take(_droppedKey!)) _useSignsOfTypst();
     _repeatKey();
@@ -224,6 +225,16 @@ class Editing extends re.CodeLineEditingControllerDelegate {
   }
 
   bool _isCorrection = false;
+
+  /// Text can also come without a key: from the list of symbols of macOS, from
+  /// dictation, or if the user chooses another keyboard layout. Then no key event
+  /// follows. The next frame, because this too can come in two messages.
+  void _useSignsWithoutKey() => WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      final byKey = HardwareKeyboard.instance.physicalKeysPressed.isNotEmpty;
+      if (!isComposing && !byKey) _useSignsOfTypst();
+    })
+    ..ensureVisualUpdate();
 
   /// A click or another window ends the waiting, without a message of macOS.
   @override
@@ -469,6 +480,7 @@ class Editing extends re.CodeLineEditingControllerDelegate {
 
   @override
   void dispose() {
+    _looseSigns.clear(); // The next frame can still come.
     _undoSteps.dispose();
     focusNode.dispose();
     super.dispose();
