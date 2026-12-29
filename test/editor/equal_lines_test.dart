@@ -118,6 +118,23 @@ void main() {
       }
     });
   }
+  testEditor(
+    'undo one of two steps, move an equal line, redo',
+    'fout\nfout\nx',
+    (e) async {
+      await e.place('fout\nfout\nx');
+      await e.keyboard.type('y');
+      await e.pause();
+      await e.keyboard.type('z');
+      await e.pause();
+      e.underlineWord('fout');
+      await e.undo();
+      await e.place('');
+      await e.shortcut(down, alt);
+      await e.redo();
+      expect(e.drawn, 'fout\n<fout>\nxyz');
+    },
+  );
 }
 
 class _Line {
