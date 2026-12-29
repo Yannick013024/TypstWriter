@@ -14,7 +14,8 @@ class LivePaper extends ChangeNotifier {
   List<PageSize> _pages = const [];
 
   /// Why the newest text has no pages. Empty if it is correct.
-  List<Problem> get problems => const [];
+  List<Problem> get problems => _problems;
+  List<Problem> _problems = const [];
 
   /// The newest text, if Typst does not have it yet.
   String? _next;
@@ -31,6 +32,7 @@ class LivePaper extends ChangeNotifier {
       _next = null;
       final result = await _paper.compile(text: newest);
       _pages = result.pages;
+      _problems = result.problems;
       notifyListeners();
     }
     _compiling = false;
