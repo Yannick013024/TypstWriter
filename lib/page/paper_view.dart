@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
@@ -112,8 +113,19 @@ class _Sizes {
   /// Smaller pages have the scale of A4, and wider pages are made to fit.
   double scale(PageSize page) => _a4Scale * min(1, _a4Width / page.width);
 
-  Size of(PageSize page) =>
-      Size(whole(page.width * scale(page)), whole(page.height * scale(page)));
+  /// As large as the image that `draw` in rust/src/api.rs makes. That calculates
+  /// with numbers of 32 bits, which can round to another number of pixels.
+  Size of(PageSize page) {
+    double side(double points) {
+      final length = _in32Bits(scale(page) * pixels) * _in32Bits(points);
+      return max(1, _in32Bits(length).round()) / pixels;
+    }
+
+    return Size(side(page.width), side(page.height));
+  }
+
+  /// Math.fround in JavaScript.
+  static double _in32Bits(double number) => (Float32List(1)..[0] = number)[0];
 
   /// Whole pixels, because letters are less sharp between two pixels.
   double whole(double size) => (size * pixels).round() / pixels;
