@@ -1084,6 +1084,17 @@ void main() {
       expect(e.text, 'een\ntwee');
     });
 
+    testEditor('Backspace at the start, then pasting', 'a', (e) async {
+      await e.place('a');
+      await e.keyboard.press(LogicalKeyboardKey.backspace);
+      await e.keyboard.press(LogicalKeyboardKey.backspace); // Nothing left.
+      await e.paste('x');
+      await e.undo();
+      expect(e.text, '');
+      await e.undo();
+      expect(e.text, 'a');
+    });
+
     testEditor('pasting the same text keeps redo', 'een', (e) async {
       await e.place('een');
       await e.keyboard.type('x');
