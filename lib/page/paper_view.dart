@@ -53,6 +53,8 @@ class _PageView extends StatefulWidget {
 
 class _PageViewState extends State<_PageView> {
   ui.Image? _image;
+  bool _drawing = false;
+  bool _outdated = false;
 
   @override
   void initState() {
@@ -67,11 +69,19 @@ class _PageViewState extends State<_PageView> {
     _draw();
   }
 
+  /// Draws one image at a time, so an old one can never replace a newer one.
   Future<void> _draw() async {
-    final page = await widget.paper.draw(widget.page, widget.pixelsPerPoint);
-    if (page == null) return;
-    final image = await _toImage(page);
-    setState(() => _image = image);
+    _outdated = true;
+    if (_drawing) return;
+    _drawing = true;
+    while (_outdated) {
+      _outdated = false;
+      final page = await widget.paper.draw(widget.page, widget.pixelsPerPoint);
+      if (page == null) continue;
+      final image = await _toImage(page);
+      setState(() => _image = image);
+    }
+    _drawing = false;
   }
 
   @override
