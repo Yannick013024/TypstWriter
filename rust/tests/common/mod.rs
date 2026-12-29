@@ -4,7 +4,7 @@
 #![allow(dead_code)]
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{MAIN_SEPARATOR_STR, Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use rust_lib_typst_writer::api::{Compiled, Paper};
@@ -65,9 +65,17 @@ impl Drop for TestFolder {
     }
 }
 
+/// Windows cannot follow a link with `/` in its target, and does not correct it
+/// when the link is made. So there it becomes a backslash.
+fn for_this_system(target: impl AsRef<Path>) -> String {
+    let target = target.as_ref().to_str().unwrap();
+    target.replace('/', MAIN_SEPARATOR_STR)
+}
+
 /// Makes a link to a file. On Windows this needs administrator rights or
 /// developer mode. Without them the test fails, it is not skipped.
 pub fn link_file(target: impl AsRef<Path>, link: PathBuf) {
+    let target = for_this_system(target);
     #[cfg(unix)]
     let result = std::os::unix::fs::symlink(target, link);
     #[cfg(windows)]
@@ -77,6 +85,7 @@ pub fn link_file(target: impl AsRef<Path>, link: PathBuf) {
 
 /// Makes a link to a folder, for which Windows has its own function.
 pub fn link_dir(target: impl AsRef<Path>, link: PathBuf) {
+    let target = for_this_system(target);
     #[cfg(unix)]
     let result = std::os::unix::fs::symlink(target, link);
     #[cfg(windows)]

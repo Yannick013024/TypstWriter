@@ -497,6 +497,21 @@ fn a_link_to_a_server_is_refused() {
     }
 }
 
+/// Windows cannot follow a link with `/`, but the guard of the app can. So it
+/// must also see that such a link leaves the folder. `link_file` would replace
+/// the `/`.
+#[cfg(windows)]
+#[test]
+fn a_link_with_slashes_to_outside_is_refused_on_windows() {
+    let folder = folder_with_secret();
+    for (name, target) in [("up.txt", "../secret.x"), ("sub.txt", "sub/../../secret.x")] {
+        let link = folder.path(&format!("paper/{name}"));
+        std::os::windows::fs::symlink_file(target, link).unwrap();
+        let result = folder.compile(&format!("#read(\"{name}\")"));
+        assert_eq!(messages(&result), [LINK_REFUSED], "{name}");
+    }
+}
+
 /// `secret.x` lies next to the folder `paper`, which has valid files for the
 /// functions that need two.
 fn folder_with_secret() -> TestFolder {
