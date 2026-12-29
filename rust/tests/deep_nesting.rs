@@ -38,6 +38,36 @@ fn a_deeply_nested_text_does_not_end_the_app() {
     }
 }
 
+/// Typst splits a paper where the settings of the page change, and makes the
+/// parts at the same time on threads of its own. The official program can make
+/// all of these.
+#[test]
+fn a_deeply_nested_text_after_a_title_page_does_not_end_the_app() {
+    let folder = TestFolder::new();
+    for (name, nested) in [
+        ("fractions", format!("${}x$", "x/".repeat(230))),
+        (
+            "roots",
+            format!("${}x{}$", "sqrt(".repeat(250), ")".repeat(250)),
+        ),
+        (
+            "matrices",
+            format!("${}x{}$", "mat(".repeat(250), ")".repeat(250)),
+        ),
+        ("powers", format!("${}x$", "x^".repeat(235))),
+    ] {
+        println!("{name}");
+        let paper = folder.open_paper();
+
+        let result = paper.compile(format!(
+            "#page(margin: 5cm)[Title]\n{nested}\n#page(margin: 1cm)[End]"
+        ));
+
+        assert_eq!(result.problems, [], "{name}");
+        assert_eq!(result.pages.len(), 3, "{name}");
+    }
+}
+
 /// Rust clears a closed paper level by level, on the thread that closes it.
 #[test]
 fn closing_a_deeply_nested_paper_does_not_end_the_app() {
