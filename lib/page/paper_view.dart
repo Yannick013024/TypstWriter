@@ -231,8 +231,44 @@ class _PageViewState extends State<_PageView> {
             // Never mixes pixels. A trackpad often stops between two of them.
             filterQuality: FilterQuality.none,
           )
-        : Text(_message!, style: const TextStyle(color: Color(0xFF000000))),
+        : Flow(
+            delegate: _InSight(page: context, view: Scrollable.of(context)),
+            children: [
+              Text(_message!, style: const TextStyle(color: Color(0xFF000000))),
+            ],
+          ),
   );
+}
+
+/// Puts a message at the top of the part of the page that is in sight, because a
+/// page that is too large is often much higher than the window. Flutter asks for
+/// the place again whenever the user scrolls.
+class _InSight extends FlowDelegate {
+  _InSight({required this.page, required this.view})
+    : super(repaint: view.position);
+
+  final BuildContext page;
+  final ScrollableState view;
+
+  @override
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
+      constraints.loosen();
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    final page = this.page.findRenderObject()! as RenderBox;
+    final top = page.localToGlobal(
+      Offset.zero,
+      ancestor: view.context.findRenderObject(),
+    );
+    final lowest = context.size.height - context.getChildSize(0)!.height;
+    final y = min(max(0.0, -top.dy), max(0.0, lowest));
+    context.paintChild(0, transform: Matrix4.translationValues(0, y, 0));
+  }
+
+  /// The size of the window or of the page may have changed.
+  @override
+  bool shouldRepaint(_InSight old) => true;
 }
 
 /// Hands the pixels to the graphics card.

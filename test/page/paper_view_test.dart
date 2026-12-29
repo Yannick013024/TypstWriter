@@ -201,13 +201,13 @@ void main() {
         isInSight('at $part of the paper');
       }
 
-      await view.resize(const Size(400, 600));
-      isInSight('in a narrow window');
-      await view.resize(const Size(800, 300));
-      isInSight('in a low window');
-      await view.tester.pump(const Duration(milliseconds: 200));
-      await fail();
-      isInSight('after drawing again');
+      for (final size in const [Size(400, 600), Size(800, 300)]) {
+        await view.resize(size);
+        isInSight('at $size');
+        await view.tester.pump(const Duration(milliseconds: 200));
+        await fail();
+        isInSight('at $size, drawn again');
+      }
 
       // Shorter, but still too large. The view moves back to its end.
       await view.compileSizes([a4, long(4000)]);
