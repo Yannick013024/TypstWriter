@@ -166,3 +166,23 @@ fn the_next_edit_works_after_a_crash_in_typst() {
     assert_eq!(result.problems, []);
     assert_eq!(result.pages.len(), 2);
 }
+
+/// The parts of a paper with other margins are made at the same time, each on
+/// its own thread. `context` makes the crash happen there.
+#[test]
+fn a_crash_in_the_parallel_work_of_typst_is_shown_too() {
+    let folder = TestFolder::new();
+    let paper = folder.open_paper();
+    let title = "#page(margin: 5cm)[Title] Text #page(margin: 1cm)";
+    let crash = CRASHES_TYPST.trim_start_matches('#');
+
+    let crashed = paper.compile(format!("{title}[#context {crash}]"));
+    let next = paper.compile(format!("{title}[End]"));
+
+    assert_eq!(
+        crashed.problems[0].message,
+        "Typst stopped unexpectedly on this text."
+    );
+    assert_eq!(next.problems, []);
+    assert_eq!(next.pages.len(), 3);
+}
