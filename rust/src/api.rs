@@ -1,5 +1,6 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use typst::diag::SourceDiagnostic;
 use typst::layout::Abs;
@@ -23,6 +24,11 @@ pub fn page_count(source: String) -> u32 {
 /// Graphics cards cannot show an image that is wider or higher than this.
 const MAX_PIXELS: u32 = 8192;
 
+/// The work on wrong edits after which Typst forgets old results. The memory
+/// grows with the work, so this is also a limit for the memory: 200 errors at
+/// the end of a paper of 200 pages need as much as 200 correct edits.
+const MAX_WORK: Duration = Duration::from_millis(50);
+
 const TYPST_CRASHED: &str = "Typst stopped unexpectedly on this text.";
 
 /// One open paper: a folder and the main file in it.
@@ -33,6 +39,8 @@ pub struct Paper {
     /// The last correct version. `Arc` is a shared reference: drawing keeps the
     /// version it started with, and does not wait until compiling is ready.
     document: Mutex<Option<Arc<Deep<PagedDocument>>>>,
+    /// How long Typst worked since it last had to forget old results.
+    work: Mutex<Duration>,
 }
 
 /// The result of compiling the newest text.
@@ -76,6 +84,7 @@ impl Paper {
         Ok(Paper {
             world: Mutex::new(Deep::new(world)),
             document: Mutex::new(None),
+            work: Mutex::new(Duration::ZERO),
         })
     }
 
@@ -95,6 +104,7 @@ impl Paper {
         world.update(text);
         // `catch_unwind` is like `catch` for a crash in Typst itself.
         let compile = AssertUnwindSafe(|| typst::compile::<PagedDocument>(&**world).output);
+        let start = Instant::now();
         let problems = match catch_unwind(compile) {
             Ok(Ok(document)) => {
                 *self.document.lock().unwrap() = Some(Arc::new(Deep::new(document)));
@@ -104,9 +114,16 @@ impl Paper {
             Err(_) => vec![Problem::from(TYPST_CRASHED.to_owned())],
         };
         // Typst remembers the result of every step. In a paper of 187 pages that
-        // is 165 MB per edit, so the memory would be full after a few minutes.
-        // This forgets what was not used in the last 3 edits.
-        typst::comemo::evict(3);
+        // is up to 190 MB per edit, so the memory would be full after a few minutes.
+        // This forgets what was not used in the last 3 rounds. An edit is a
+        // round, but quick mistakes, such as an open bracket, are one together:
+        // they need little memory, and the next correct edit needs the results.
+        let mut work = self.work.lock().unwrap();
+        *work += start.elapsed();
+        if problems.is_empty() || *work > MAX_WORK {
+            *work = Duration::ZERO;
+            typst::comemo::evict(3);
+        }
         let document = self.document.lock().unwrap().clone();
         Compiled {
             pages: document.map_or(vec![], |document| page_sizes(&document)),
