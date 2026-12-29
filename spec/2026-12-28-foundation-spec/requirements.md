@@ -76,7 +76,8 @@ Facts the builder needs:
 | The message after 10 seconds leaves out "The page shows an older version." if there is no page yet (2026-12-29) | It would not be true | The same text every time |
 | Memory while only resizing the window is released at later edits: up to about 2.3 GB in the 200-page paper (2026-12-29) | Releasing it sooner makes the next edit slower | Forgetting old photos at every new width |
 | The first correct version after an error may use old results of Typst longer, if the memory has a limit (2026-12-29) | In the 200-page paper it takes about 0.6 instead of 1 second | Leaving it |
-| The undo, Backspace and Delete of `re_editor`, with only a new undo step after a pause of 1 second and scrolling to the change (2026-12-29) | Less code of our own to maintain. The pause prevents that one undo removes a whole paragraph, because a paragraph is often one line | Our own undo history and rules for Backspace, as first built |
+| Backspace and Delete with the rules of `re_editor` (2026-12-29) | Less code of our own to maintain | Our own rules, as first built |
+| A small undo history of our own, without underlines (2026-12-29) | The undo of `re_editor` was tried: it could lose text that was typed over, freeze the app, and scroll away from the change | The undo of `re_editor` with exceptions around it. Our own history that also remembers underlines, as first built |
 | Underlines follow edits with a simple estimate (2026-12-29) | From phase 3 on, Typst gives the places of errors again after every edit | Every command reports exactly what it changed, as first built |
 | The underline grows only when typing inside the word | That is what users know from error underlining | Growing at the edges |
 | The macOS sandbox is off | Otherwise the app may not read the photos next to a paper. It is only mandatory in the App Store | Sandbox on |
