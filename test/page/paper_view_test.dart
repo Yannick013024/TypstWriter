@@ -238,8 +238,40 @@ void main() {
       );
 
       final shown = await view.pixelsOf(view.pageRect(0));
-      expect(shown.toSet(), {0, 255}, reason: 'grey at $offset');
+      final first = shown[0][0];
+      for (final (y, row) in shown.indexed) {
+        for (final (x, pixel) in row.indexed) {
+          final expected = (x + y).isEven ? first : 255 - first;
+          if (pixel != expected) fail('Pixel $x, $y at offset $offset: $pixel');
+        }
+      }
     }
+  });
+
+  testView('R-006: a page goes out of sight while its image is made', (
+    view,
+  ) async {
+    await view.compile(200);
+    final image = PageImage(width: 1, height: 1, rgba: Uint8List(4));
+    view.typst.drawing[0].answer.complete(image);
+    await view.tester.pump();
+    await view.scrollTo(100);
+    for (var i = 0; i < 20; i++) {
+      await view.tester.runAsync(() => Future.delayed(_millisecond));
+      await view.tester.pump();
+    }
+    expect(view.images, 0);
+  });
+
+  testView('R-009: a page is out of sight when its drawing fails', (
+    view,
+  ) async {
+    await view.compile(200);
+    await view.scrollTo(100);
+    view.typst.drawing[0].answer.completeError(StateError('no memory'));
+    await view.tester.pump();
+    await view.tester.pump();
+    expect(view.typst.drawn.where((page) => page == 0), hasLength(1));
   });
 }
 
@@ -311,8 +343,8 @@ class ViewTester {
     await tester.pump();
   }
 
-  /// The red parts of the pixels on the screen inside [area].
-  Future<List<int>> pixelsOf(Rect area) async {
+  /// The red parts of the pixels on the screen inside [area], row by row.
+  Future<List<List<int>>> pixelsOf(Rect area) async {
     final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
     final scale = tester.view.devicePixelRatio;
     final inside = Rect.fromLTRB(
@@ -324,10 +356,15 @@ class ViewTester {
     return (await tester.runAsync(() async {
       final image = await layer.toImage(inside);
       final bytes = (await image.toByteData())!;
-      image.dispose();
-      return [
-        for (var i = 0; i < bytes.lengthInBytes; i += 4) bytes.getUint8(i),
+      final rows = [
+        for (var y = 0; y < image.height; y++)
+          [
+            for (var x = 0; x < image.width; x++)
+              bytes.getUint8(4 * (y * image.width + x)),
+          ],
       ];
+      image.dispose();
+      return rows;
     }))!;
   }
 
