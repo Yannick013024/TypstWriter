@@ -50,10 +50,8 @@ class UndoSteps {
     return _done > 0 ? _steps[--_done].before : null;
   }
 
-  re.CodeLineEditingValue? redo() {
-    _busy = null;
-    return _done < _steps.length ? _steps[_done++].after : null;
-  }
+  re.CodeLineEditingValue? redo() =>
+      _done < _steps.length ? _steps[_done++].after : null;
 
   void dispose() => _pause?.cancel();
 }
