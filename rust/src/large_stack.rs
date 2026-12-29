@@ -6,7 +6,7 @@
 
 use std::ops::{Deref, DerefMut};
 
-use rayon::ThreadPoolBuilder;
+use rayon::{ThreadPool, ThreadPoolBuildError, ThreadPoolBuilder};
 
 /// Memory for the stack that is not used costs nothing.
 const STACK_SIZE: usize = 256 * 1024 * 1024;
@@ -18,8 +18,12 @@ const STACK_SIZE: usize = 256 * 1024 * 1024;
 /// the meantime. That could be another paper that never finishes, or the same
 /// paper again, which then waits for itself.
 pub fn with_large_stack<T: Send>(work: impl FnOnce() -> T + Send) -> T {
-    let pool = ThreadPoolBuilder::new().stack_size(STACK_SIZE).build();
-    pool.unwrap().install(work)
+    new_pool().unwrap().install(work)
+}
+
+/// Fails if the system cannot make another thread.
+fn new_pool() -> Result<ThreadPool, ThreadPoolBuildError> {
+    ThreadPoolBuilder::new().stack_size(STACK_SIZE).build()
 }
 
 /// Holds something that can be deeply nested. Rust clears a value when its last
@@ -36,7 +40,12 @@ impl<T: Send> Deep<T> {
 impl<T: Send> Drop for Deep<T> {
     fn drop(&mut self) {
         let value = self.0.take();
-        with_large_stack(|| drop(value));
+        match new_pool() {
+            Ok(pool) => pool.install(|| drop(value)),
+            // An exception here would end the app. The stack of this thread is
+            // enough, unless the text is very deep.
+            Err(_) => drop(value),
+        }
     }
 }
 
