@@ -407,6 +407,56 @@ void main() {
     }
   }
 
+  group(
+    'R-014: the dialog stays open while the key that opened it is held:',
+    () {
+      const enter = LogicalKeyboardKey.enter;
+      const esc = LogicalKeyboardKey.escape;
+      <String, (LogicalKeyboardKey, LogicalKeyboardKey)>{
+        'Enter, and Enter closes it': (enter, enter),
+        'Enter, and Esc closes it': (enter, esc),
+        'the numeric Enter, and the same key closes it': (
+          LogicalKeyboardKey.numpadEnter,
+          LogicalKeyboardKey.numpadEnter,
+        ),
+        'Space, and Space closes it': (
+          LogicalKeyboardKey.space,
+          LogicalKeyboardKey.space,
+        ),
+      }.forEach((name, keys) {
+        final (held, close) = keys;
+        testWindow(name, (window) async {
+          final dialog = find.byType(M3EDialog);
+          await window.type('a');
+          await window.click(window.button('Settings'));
+          // About is the last line, so up goes to it.
+          await window.press(LogicalKeyboardKey.arrowUp);
+
+          await window.tester.sendKeyDownEvent(held, platform: 'macos');
+          for (var i = 0; i < 20; i++) {
+            await window.waitFrames(2);
+            // Handled: macOS does not make text from it either.
+            expect(
+              await window.tester.sendKeyRepeatEvent(held, platform: 'macos'),
+              true,
+            );
+          }
+          await window.tester.sendKeyUpEvent(held, platform: 'macos');
+          await window.waitFrames(60);
+          expect(dialog, findsOneWidget);
+          expect(window.text, 'astart');
+
+          // A new press is a normal one.
+          await window.press(close);
+          await window.waitFrames(60);
+          expect(dialog, findsNothing);
+          expect(find.byType(EditorView), findsOneWidget);
+          expect(window.text, 'astart');
+        });
+      });
+    },
+  );
+
   testWindow('an open menu survives a minimised window', (window) async {
     await window.type('a');
     await window.click(window.button('Settings'));
