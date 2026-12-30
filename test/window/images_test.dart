@@ -61,7 +61,7 @@ void main() {
           .controller
           .underline(TextRange(start: start, end: start + 4));
       // A double click selects a word.
-      final word = window.tester.getTopLeft(editor) + const Offset(20, 12);
+      final word = window.tester.getTopLeft(editor) + const Offset(50, 12);
       await window.tester.tapAt(word);
       await window.wait(milliseconds: 100);
       await window.tester.tapAt(word);
