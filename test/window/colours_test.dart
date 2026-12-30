@@ -44,6 +44,20 @@ void main() {
     await window.expectDark(true);
   });
 
+  for (final dark in const [false, true]) {
+    testWindow(
+      'R-017: the editor is readable after a switch to '
+      '${dark ? 'dark' : 'light'}',
+      dark: !dark,
+      (window) async {
+        await window.expectReadableEditor();
+        setComputer(window.tester, dark: dark);
+        await window.wait(milliseconds: 1000);
+        await window.expectReadableEditor();
+      },
+    );
+  }
+
   const green = Color(0xFF34C759);
   bool isGreen(Color colour) =>
       HSVColor.fromColor(colour).hue > 85 &&
