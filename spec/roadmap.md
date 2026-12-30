@@ -123,7 +123,7 @@ Notes: spec/notes/typing-in-the-page.md
 Goal: you edit your own text directly in the page on the right.
 
 Features:
-1. Click in the page and see a typed letter immediately
+1. Click in the page and see a typed letter immediately, and let the page scroll along with the cursor in the editor
 2. Type, delete, and make text bold or italic in the page, with one undo history for both sides (depends on: 1)
 3. Safe behaviour at references, maths, quotation marks and generated text (depends on: 1)
 
@@ -144,6 +144,8 @@ Requirements:
   Accepted when: a click on a page number and on a table of contents entry puts the cursor at the code that makes it.
 - R-043 (W-001, W-019): An edit in the page MUST NOT break the paper.
   Accepted when: after typing at 100 places on references, maths, quotation marks and generated text, the paper still compiles every time.
+- R-123 (W-026): The page SHOULD scroll along with the cursor in the editor.
+  Accepted when: after placing the cursor in a paragraph on page 50 of the 200-page paper, that paragraph is visible in the page.
 
 ## Phase 5: Inserting
 Status: todo
