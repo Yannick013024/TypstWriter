@@ -107,6 +107,27 @@ void main() {
     );
   }
 
+  for (final dark in const [false, true]) {
+    testWindow(
+      'R-128: grey buttons on a ${dark ? 'dark' : 'light'} computer with '
+      'graphite',
+      dark: dark,
+      accent: const Color(0xFF989898),
+      (window) async {
+        final isGrey = predicate(
+          (Color colour) => HSVColor.fromColor(colour).saturation < 0.2,
+          'is grey',
+        );
+        final gear = window.button('Settings');
+        await window.wait(milliseconds: 1000);
+        expect(await window.colourOf(gear), isGrey);
+        await window.click(gear);
+        await window.click(find.text('About TypstWriter'));
+        expect(await window.colourOf(find.byType(M3EButton)), isGrey);
+      },
+    );
+  }
+
   testWindow("R-128: the app's own colour instead of the accent colour", (
     window,
   ) async {
