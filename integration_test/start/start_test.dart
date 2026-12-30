@@ -10,6 +10,7 @@ import 'package:typst_writer/src/rust/frb_generated.dart';
 void main() {
   test('the program starts, and shows the sample paper', () async {
     await app.main([]);
+    await WidgetsBinding.instance.endOfFrame;
 
     final end = DateTime.now().add(const Duration(seconds: 30));
     while (!_showsPage()) {

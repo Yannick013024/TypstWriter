@@ -12,6 +12,8 @@ import 'window/texts.dart';
 /// Starts the app. [args] has the folder of a paper, or the path of a `.typ`
 /// file, if the user gave one in the terminal.
 Future<void> main(List<String> args) async {
+  // Otherwise the language of the computer is not known yet.
+  WidgetsFlutterBinding.ensureInitialized();
   await RustLib.init();
   runApp(await openPaper(args.firstOrNull ?? _samplePaper));
 }
