@@ -375,7 +375,7 @@ void main() {
     await _expectSameEditor(window);
   });
 
-  // What comes after the first Enter is for the editor, as line breaks.
+  // A second press is for the editor, as a line break.
   for (final opened in const ['menu', 'dialog']) {
     for (final frames in const [0, 1, 5]) {
       testWindow('Enter twice and a held Enter in the $opened, $frames frames '
@@ -399,11 +399,76 @@ void main() {
           expect(find.byType(EditorView), findsOneWidget);
           expect(find.text('Dark'), findsNothing);
           expect(find.byType(M3EDialog), findsNothing);
-          expect(window.text.replaceAll('\n', ''), 'astart');
+          // From the first round, without held.
+          expect(window.text, 'a\nstart');
         }
       });
     }
   }
+
+  group('R-014: a key that closed something does nothing more while held:', () {
+    const keys = {
+      'Enter': LogicalKeyboardKey.enter,
+      'the numeric Enter': LogicalKeyboardKey.numpadEnter,
+      'Space': LogicalKeyboardKey.space,
+    };
+    for (final MapEntry(key: name, value: key) in keys.entries) {
+      for (final part in const ['the menu', 'the dialog', 'About']) {
+        testWindow('$name in $part', (window) async {
+          await window.type('a');
+          await window.click(window.button('Settings'));
+          if (part == 'the dialog') {
+            await window.click(find.text('About TypstWriter'));
+          }
+          // About is the last line. From there, up goes to it.
+          if (part == 'About') await window.press(LogicalKeyboardKey.arrowUp);
+
+          await window.tester.sendKeyDownEvent(key, platform: 'macos');
+          for (var i = 0; i < 20; i++) {
+            // Handled: macOS does not make text from it either.
+            expect(
+              await window.tester.sendKeyRepeatEvent(key, platform: 'macos'),
+              true,
+            );
+            await window.waitFrames(5);
+          }
+          await window.tester.sendKeyUpEvent(key, platform: 'macos');
+          await window.waitFrames(60);
+          expect(window.text, 'astart');
+          expect(find.text('Dark'), findsNothing);
+          expect(
+            find.byType(M3EDialog),
+            part == 'About' ? findsOneWidget : findsNothing,
+          );
+          if (part == 'About') await window.press(LogicalKeyboardKey.enter);
+          await window.waitFrames(60);
+
+          // The next press is a normal one, also if it is held.
+          const enter = LogicalKeyboardKey.enter;
+          await window.tester.sendKeyDownEvent(enter, platform: 'macos');
+          await window.tester.sendKeyRepeatEvent(enter, platform: 'macos');
+          await window.tester.sendKeyUpEvent(enter, platform: 'macos');
+          expect(window.text, 'a\n\nstart');
+        });
+      }
+    }
+
+    testWindow('until the app comes back', platform: TargetPlatform.linux, (
+      window,
+    ) async {
+      const enter = LogicalKeyboardKey.enter;
+      await window.type('a');
+      await window.click(window.button('Settings'));
+      await window.tester.sendKeyDownEvent(enter, platform: 'linux');
+      await window.waitFrames(60);
+      // The release goes to the other program. Linux then calls the next press a
+      // repeat.
+      await window.leaveAndComeBack();
+      await window.tester.sendKeyRepeatEvent(enter, platform: 'linux');
+      expect(window.text, 'a\nstart');
+      await window.tester.sendKeyUpEvent(enter, platform: 'linux');
+    });
+  });
 
   testWindow('an open menu survives a minimised window', (window) async {
     await window.type('a');
