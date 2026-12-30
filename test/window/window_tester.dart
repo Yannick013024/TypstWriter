@@ -268,9 +268,10 @@ class WindowTester {
     return picture.at(tester.getRect(button).centerLeft + const Offset(8, 0));
   }
 
-  /// The user goes to another program and comes back.
+  /// The user works in the app, goes to another program and comes back.
   Future<void> leaveAndComeBack() async {
     for (final state in const [
+      AppLifecycleState.resumed,
       AppLifecycleState.inactive,
       AppLifecycleState.resumed,
     ]) {

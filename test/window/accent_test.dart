@@ -80,31 +80,44 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('R-128: one question at the start, and one at every return', (
-    tester,
-  ) async {
-    var questions = 0;
-    var accent = 0xFF34C759;
-    _computer(tester, () async {
-      questions++;
-      return accent;
-    });
-    // As in main.
-    final first = await inTime(readAccent());
-    await tester.pumpWidget(WindowApp(accent: first, child: const SizedBox()));
-    await tester.pump();
-    expect((_mainColour(tester), questions), (_green, 1));
+  // On Linux, the window only gets the focus after its first frame. On the Mac, the
+  // app can have it before.
+  for (final focus in const ['before', 'after']) {
+    testWidgets('R-128: one question at the start, with the focus $focus the '
+        'first frame, and one at every return', (tester) async {
+      var questions = 0;
+      var accent = 0xFF34C759;
+      _computer(tester, () async {
+        questions++;
+        return accent;
+      });
+      void change(AppLifecycleState state) =>
+          tester.binding.handleAppLifecycleStateChanged(state);
 
-    accent = 0xFFFF5257;
-    for (final expected in const [2, 3]) {
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      if (focus == 'before') change(AppLifecycleState.resumed);
+      // As in main.
+      final first = await inTime(readAccent());
+      await tester.pumpWidget(
+        WindowApp(accent: first, child: const SizedBox()),
+      );
+      if (focus == 'after') {
+        change(AppLifecycleState.inactive);
+        change(AppLifecycleState.resumed);
+      }
       await tester.pump();
-      await tester.pump();
-      expect((_mainColour(tester), questions), (Color(accent), expected));
-    }
-    await tester.pumpWidget(const SizedBox());
-  });
+      expect((_mainColour(tester), questions), (_green, 1));
+
+      accent = 0xFFFF5257;
+      for (final expected in const [2, 3]) {
+        change(AppLifecycleState.inactive);
+        change(AppLifecycleState.resumed);
+        await tester.pump();
+        await tester.pump();
+        expect((_mainColour(tester), questions), (Color(accent), expected));
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }
 
 void _computer(WidgetTester tester, Future<Object?> Function() answer) => tester
