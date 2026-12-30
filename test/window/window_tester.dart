@@ -41,6 +41,23 @@ void testWindow(
       SystemChannels.menu,
       (call) async => window._menus = call.arguments['0'] as List<dynamic>,
     );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('typstwriter/mac'),
+      (call) async {
+        window.macCommands.add(call.method);
+        return null;
+      },
+    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          window.clipboard = call.arguments['text'] as String;
+        }
+        final asksText = call.method == 'Clipboard.getData';
+        return asksText ? {'text': window.clipboard} : null;
+      },
+    );
     await tester.pumpWidget(
       WindowApp(
         font: roboto ? 'Roboto' : null,
@@ -141,6 +158,27 @@ class WindowTester {
 
   /// What the app asked macOS to show in the menu bar.
   List<dynamic> _menus = [];
+
+  /// What the app asked macOS to do.
+  final macCommands = <String>[];
+
+  String clipboard = '';
+
+  /// The user chooses a line in the menu bar of the Mac.
+  Future<void> chooseInMenuBar(String name) async {
+    final line = [
+      for (final menu in _menus) ...menu['children'] as List<dynamic>,
+    ].singleWhere((line) => line['label'] == name);
+    expect(line['enabled'], true, reason: '$name is grey');
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.menu.name,
+      SystemChannels.menu.codec.encodeMethodCall(
+        MethodCall('Menu.selectedCallback', line['id']),
+      ),
+      (_) {},
+    );
+    await tester.pump();
+  }
 
   /// Every menu in the menu bar of the Mac with its lines, as in macOS.
   Map<String, List<String>> get menuBar => {

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 
 import 'window_tester.dart';
 
@@ -53,5 +54,71 @@ void main() {
     await window.click(window.button('Settings'));
     await window.click(find.text('Nederlands'));
     expect(window.menuBar, dutch);
+  });
+
+  testWindow('R-004: the Edit menu works in the editor', (window) async {
+    await window.type('ab');
+    await window.chooseInMenuBar('Undo');
+    expect(window.text, 'start');
+    await window.chooseInMenuBar('Redo');
+    expect(window.text, 'abstart');
+
+    await window.chooseInMenuBar('Select All');
+    await window.chooseInMenuBar('Copy');
+    expect(window.clipboard, 'abstart');
+    expect(window.text, 'abstart');
+    window.clipboard = '';
+    await window.chooseInMenuBar('Cut');
+    expect(window.clipboard, 'abstart');
+    expect(window.text, '');
+    await window.chooseInMenuBar('Paste');
+    await window.chooseInMenuBar('Paste');
+    expect(window.text, 'abstartabstart');
+
+    // An accent that waits for its letter becomes an ordinary quote.
+    await window.keyboard.typeOnMac("'");
+    await window.chooseInMenuBar('Paste');
+    expect(window.text, "abstartabstart'abstart");
+  });
+
+  testWindow('the Edit menu does nothing in the dialog', (window) async {
+    await window.type('a');
+    await window.click(window.button('Settings'));
+    await window.click(find.text('About TypstWriter'));
+    for (final name in ['Undo', 'Select All', 'Cut', 'Paste']) {
+      await window.chooseInMenuBar(name);
+    }
+    expect(window.text, 'astart');
+  });
+
+  testWindow('macOS does what belongs to the whole app', (window) async {
+    for (final name in [
+      'Hide TypstWriter',
+      'Hide Others',
+      'Show All',
+      'Minimise',
+      'Zoom',
+      'Quit TypstWriter',
+    ]) {
+      await window.chooseInMenuBar(name);
+    }
+    expect(window.macCommands, [
+      'hide:',
+      'hideOtherApplications:',
+      'unhideAllApplications:',
+      'performMiniaturize:',
+      'performZoom:',
+      'terminate:',
+    ]);
+  });
+
+  testWindow('the menu bar opens the dialog about the app once', (
+    window,
+  ) async {
+    await window.chooseInMenuBar('About TypstWriter');
+    await window.wait(milliseconds: 1000);
+    await window.chooseInMenuBar('About TypstWriter');
+    await window.wait(milliseconds: 1000);
+    expect(find.byType(M3EDialog), findsOneWidget);
   });
 }
