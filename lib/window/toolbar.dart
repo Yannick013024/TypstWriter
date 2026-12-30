@@ -30,6 +30,17 @@ class WindowToolbar extends StatelessWidget {
               ],
             ),
             MenuSection(
+              heading: texts.appearance,
+              items: [
+                for (final appearance in Appearance.values)
+                  MenuItem(
+                    texts.appearanceName(appearance),
+                    () => settings.appearance = appearance,
+                    checked: appearance == settings.appearance,
+                  ),
+              ],
+            ),
+            MenuSection(
               items: [MenuItem(texts.about, () => showAbout(context))],
             ),
           ],

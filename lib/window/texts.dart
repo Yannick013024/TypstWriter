@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'settings.dart';
+
 /// Every text of the window in one language. The compiler reports a text that
 /// is missing in one of the classes, as with an interface in Java.
 abstract interface class Texts {
@@ -20,6 +22,8 @@ abstract interface class Texts {
   // The toolbar and its menu.
   String get settings;
   String get languages;
+  String get appearance;
+  String appearanceName(Appearance appearance);
   String get about;
   String get aboutText;
   String get close;
@@ -50,6 +54,14 @@ class EnglishTexts implements Texts {
   String get settings => 'Settings';
   @override
   String get languages => 'Language';
+  @override
+  String get appearance => 'Appearance';
+  @override
+  String appearanceName(Appearance appearance) => switch (appearance) {
+    Appearance.light => 'Light',
+    Appearance.dark => 'Dark',
+    Appearance.computer => 'Follow system settings',
+  };
   @override
   String get about => 'About TypstWriter';
   @override
@@ -97,6 +109,14 @@ class DutchTexts implements Texts {
   String get settings => 'Instellingen';
   @override
   String get languages => 'Taal';
+  @override
+  String get appearance => 'Weergave';
+  @override
+  String appearanceName(Appearance appearance) => switch (appearance) {
+    Appearance.light => 'Licht',
+    Appearance.dark => 'Donker',
+    Appearance.computer => 'Volg systeeminstellingen',
+  };
   @override
   String get about => 'Over TypstWriter';
   @override

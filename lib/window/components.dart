@@ -4,18 +4,34 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 /// The components of the window. The rest of the app only sees this file, never
 /// the package behind it, so that the package can be replaced.
 
-/// Gives the components in [child] their colours.
+/// Gives the components in [child] their colours and their [font]. Without a
+/// font, they use the one of the computer.
 class Design extends StatelessWidget {
-  const Design({super.key, required this.dark, required this.child});
+  const Design({
+    super.key,
+    required this.dark,
+    required this.font,
+    required this.child,
+  });
 
   final bool dark;
+  final String? font;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => M3ETheme(
-    data: dark ? M3EThemeData.dark() : M3EThemeData.light(),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final theme = dark ? M3EThemeData.dark() : M3EThemeData.light();
+    final texts = theme.typography;
+    return M3ETheme(
+      data: theme.copyWith(
+        typography: M3ETypography(
+          baseline: texts.baseline.apply(fontFamily: font),
+          emphasized: texts.emphasized.apply(fontFamily: font),
+        ),
+      ),
+      child: child,
+    );
+  }
 }
 
 /// The colours of what is not a component of the package.
@@ -107,6 +123,9 @@ class SettingsButton extends StatelessWidget {
     await showM3EMenu<Object>(
       context: context,
       anchor: button.localToGlobal(Offset.zero) & button.size,
+      // By default a menu is so small that it scrolls and cuts off long names.
+      themeOverride: const M3EMenuTheme(maxHeight: 800, maxWidth: 300),
+      preferredWidth: 300,
       children: [
         for (final section in menu)
           M3EMenuGroup(

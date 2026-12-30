@@ -2,12 +2,21 @@ import 'package:flutter/widgets.dart';
 
 import 'texts.dart';
 
+enum Appearance { light, dark, computer }
+
 /// What the user chose for the window.
 class WindowSettings extends ChangeNotifier {
   Texts _texts = Texts.ofComputer();
   Texts get texts => _texts;
   set texts(Texts texts) {
     _texts = texts;
+    notifyListeners();
+  }
+
+  Appearance _appearance = Appearance.computer;
+  Appearance get appearance => _appearance;
+  set appearance(Appearance appearance) {
+    _appearance = appearance;
     notifyListeners();
   }
 

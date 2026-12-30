@@ -36,11 +36,9 @@ void testWindow(
     if (roboto) await tester.runAsync(_loadRoboto);
     final window = WindowTester(tester);
     await tester.pumpWidget(
-      DefaultTextStyle(
-        style: TextStyle(fontFamily: roboto ? 'Roboto' : null),
-        child: WindowApp(
-          child: PaperWindow(paper: window.typst, text: 'start'),
-        ),
+      WindowApp(
+        font: roboto ? 'Roboto' : null,
+        child: PaperWindow(paper: window.typst, text: 'start'),
       ),
     );
     await tester.pump();

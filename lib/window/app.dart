@@ -5,8 +5,10 @@ import 'settings.dart';
 
 /// Everything around the content of the window.
 class WindowApp extends StatefulWidget {
-  const WindowApp({super.key, required this.child});
+  const WindowApp({super.key, this.font, required this.child});
 
+  /// The tests use Roboto. The app itself uses the font of the computer.
+  final String? font;
   final Widget child;
 
   @override
@@ -29,9 +31,17 @@ class _WindowAppState extends State<WindowApp> {
     debugShowCheckedModeBanner: false,
     builder: (context, navigator) => SettingsScope(
       settings: _settings,
-      child: Design(
-        dark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
-        child: navigator!,
+      child: Builder(
+        builder: (context) => Design(
+          dark: switch (WindowSettings.of(context).appearance) {
+            Appearance.light => false,
+            Appearance.dark => true,
+            Appearance.computer =>
+              MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+          },
+          font: widget.font,
+          child: navigator!,
+        ),
       ),
     ),
     home: _Background(child: widget.child),
@@ -52,7 +62,7 @@ class _Background extends StatelessWidget {
     final colours = WindowColours.of(context);
     return ColoredBox(
       color: colours.background,
-      child: DefaultTextStyle(
+      child: DefaultTextStyle.merge(
         style: TextStyle(color: colours.text, fontSize: 13),
         child: child,
       ),
