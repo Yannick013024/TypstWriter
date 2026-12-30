@@ -364,6 +364,27 @@ class WindowTester {
     await tester.pump();
   }
 
+  /// Looks at the first letter of every line on the screen. Every letter must be
+  /// a square, so not with Roboto.
+  Future<void> expectNewColourInEveryLine() async {
+    final picture = await takePicture(tester);
+    final editor = find.byType(EditorView);
+    final area = tester.getRect(editor);
+    final rows = [
+      for (var y = area.top; y < area.bottom; y++)
+        picture.at(Offset(area.left + 10, y)),
+    ];
+    final found = {
+      for (var i = 1; i < rows.length; i++)
+        // Not the edge of a letter, which is one mixed row.
+        if (rows[i] == rows[i - 1]) rows[i],
+    };
+    expect(found, {
+      picture.at(area.centerRight - const Offset(20, 0)), // The background.
+      tester.widget<EditorView>(editor).colours.text,
+    });
+  }
+
   ScrollPosition get scroll => tester
       .stateList<ScrollableState>(
         find.descendant(

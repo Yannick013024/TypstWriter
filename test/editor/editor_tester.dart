@@ -122,6 +122,25 @@ class EditorTester {
     return lines.join('\n');
   }
 
+  /// The colour of the text of each line on the screen.
+  List<Color?> get lineColours => [
+    for (final dynamic line in _field.displayParagraphs)
+      (line.paragraph.span as TextSpan).style!.color,
+  ];
+
+  /// The different colours of the underlines on the screen.
+  List<Color> get underlineColours {
+    final colours = <Color>{};
+    for (final dynamic line in _field.displayParagraphs) {
+      (line.paragraph.span as TextSpan).visitChildren((piece) {
+        final colour = piece.style?.decorationColor;
+        if (colour != null) colours.add(colour);
+        return true;
+      });
+    }
+    return colours.toList();
+  }
+
   ScrollPosition get scroll =>
       tester.state<ScrollableState>(find.byType(Scrollable)).position;
 

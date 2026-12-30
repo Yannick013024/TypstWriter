@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
+import '../editor/mac_keyboard.dart';
 import 'window_tester.dart';
 
 void main() {
@@ -57,6 +58,62 @@ void main() {
       },
     );
   }
+
+  testWindow(
+    'R-017: every line in the editor follows the menu',
+    text: 'line\n' * 40,
+    accent: const Color(0xFF34C759),
+    (window) async {
+      Future<void> choose(String name) async {
+        await window.click(window.button('Settings'));
+        await window.click(find.text(name));
+        await window.expectNewColourInEveryLine();
+      }
+
+      await window.expectNewColourInEveryLine(); // The accent came just now.
+      for (final clicked in const [false, true]) {
+        if (clicked) await window.type('a');
+        await choose('Dark');
+        await choose('Light');
+        await choose('Light');
+        await choose('Dark');
+        await choose('Follow system settings');
+        await choose("Computer's accent colour");
+        await choose("Computer's accent colour");
+      }
+    },
+  );
+
+  testWindow(
+    'a switch keeps the selection, the undo history and a waiting accent',
+    (window) async {
+      final keyboard = window.keyboard;
+      await window.type('ab');
+      await window.wait(milliseconds: 1100);
+      await window.press(
+        LogicalKeyboardKey.arrowLeft,
+        LogicalKeyboardKey.shift,
+      );
+      setComputer(window.tester, dark: true);
+      await window.wait(milliseconds: 1000);
+      await window.type('x');
+      expect(window.text, 'axstart');
+
+      await keyboard.press(null, [mark("'")]);
+      setComputer(window.tester, dark: false);
+      await window.wait(milliseconds: 1000);
+      await keyboard.press(null, [insert('é')]);
+      expect(window.text, 'axéstart');
+
+      await window.wait(milliseconds: 1100);
+      setComputer(window.tester, dark: true);
+      await window.wait(milliseconds: 1000);
+      for (var i = 0; i < 5; i++) {
+        await window.press(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.meta);
+      }
+      expect(window.text, 'start');
+    },
+  );
 
   testWindow(
     'the text stays in its place at a switch',
