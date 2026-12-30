@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 
 import 'window_tester.dart';
 
@@ -40,5 +41,67 @@ void main() {
     window.expectCheckedInMenu(['Nederlands']);
     await window.click(find.text('English'));
     expect(find.text(english), findsOneWidget);
+  });
+
+  group('R-015: all texts, also for a screen reader, in', () {
+    // From Typst, and the names of the languages themselves.
+    const same = {'TypstWriter', 'an error', 'English', 'Nederlands'};
+    <String, (Locale, Set<String>)>{
+      'English': (
+        const Locale('en'),
+        {
+          'Settings',
+          'Language',
+          'About TypstWriter',
+          'A Typst editor for papers. '
+              'Free software under the Apache 2.0 licence.',
+          'Close',
+          english,
+          'Hint: try b',
+          'and 2 more',
+          'Typst has been busy for more than 10 seconds. '
+              'The page shows an older version. If this does not stop, copy '
+              'your text and restart TypstWriter.',
+        },
+      ),
+      'Dutch': (
+        const Locale('nl'),
+        {
+          'Instellingen',
+          'Taal',
+          'Over TypstWriter',
+          'Een Typst-editor voor papers. '
+              'Vrije software onder de Apache 2.0-licentie.',
+          'Sluiten',
+          dutch,
+          'Tip: try b',
+          'en nog 2',
+          'Typst is al meer dan 10 seconden bezig. '
+              'De pagina toont een oudere versie. Als dit niet stopt, kopieer '
+              'dan je tekst en start TypstWriter opnieuw.',
+        },
+      ),
+    }.forEach((name, language) {
+      final (locale, own) = language;
+      testWindow(name, languages: [locale], (window) async {
+        final screenReader = window.tester.ensureSemantics();
+        final found = <String>{};
+        await window.answer(pages: 1);
+        await window.type('a');
+        await window.answer(errors: ['an error', '2', '3'], hints: ['try b']);
+        await window.wait(milliseconds: 1000);
+        found.addAll(window.allTexts);
+        await window.type('b');
+        await window.wait(milliseconds: 10000);
+        found.addAll(window.allTexts);
+
+        await window.click(find.byType(M3EIconButton));
+        found.addAll(window.allTexts);
+        await window.click(find.textContaining(' TypstWriter').last);
+        found.addAll(window.allTexts);
+        expect(found, {...same, ...own});
+        screenReader.dispose();
+      });
+    });
   });
 }

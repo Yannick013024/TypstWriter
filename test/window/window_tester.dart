@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,6 +83,40 @@ class WindowTester {
       for (final name in names) tester.getCenter(find.text(name)).dy,
     ];
     expect(checks..sort(), lines..sort());
+  }
+
+  /// Everything that the user can see or hear at this moment, except the text in
+  /// the editor: also tooltips, and what a screen reader says.
+  Set<String> get allTexts {
+    final found = <String>{
+      for (final text in tester.widgetList<Text>(find.byType(Text)))
+        text.data ?? '${text.textSpan}',
+      for (final tooltip in tester.widgetList<M3ETooltip>(
+        find.byType(M3ETooltip),
+      ))
+        '${tooltip.message}',
+    };
+    void listen(SemanticsNode node) {
+      final said = node.getSemanticsData();
+      for (final text in [said.label, said.value, said.hint, said.tooltip]) {
+        found.addAll(text.split('\n'));
+      }
+      node.visitChildren((child) {
+        listen(child);
+        return true;
+      });
+    }
+
+    listen(
+      tester
+          .binding
+          .renderViews
+          .first
+          .owner!
+          .semanticsOwner!
+          .rootSemanticsNode!,
+    );
+    return found..remove('');
   }
 
   String get text =>
