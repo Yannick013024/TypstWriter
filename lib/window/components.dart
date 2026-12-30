@@ -266,18 +266,23 @@ Future<void> showMessage(
   context: context,
   barrierDismissible: true,
   barrierLabel: close,
-  pageBuilder: (context, _, _) => Center(
-    child: M3EDialog(
-      title: title,
-      content: Text(text),
-      actions: [
-        M3EButton(
-          style: M3EButtonStyle.filled,
-          autofocus: true, // For Enter.
-          onPressed: () => _close(context),
-          child: Text(close),
-        ),
-      ],
+  pageBuilder: (context, _, _) => Focus(
+    canRequestFocus: false,
+    // The key that opened the dialog can still be down. It must not close it.
+    onKeyEvent: (_, key) => key is KeyRepeatEvent ? .handled : .ignored,
+    child: Center(
+      child: M3EDialog(
+        title: title,
+        content: Text(text),
+        actions: [
+          M3EButton(
+            style: M3EButtonStyle.filled,
+            autofocus: true, // For Enter.
+            onPressed: () => _close(context),
+            child: Text(close),
+          ),
+        ],
+      ),
     ),
   ),
 );
