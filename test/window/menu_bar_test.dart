@@ -84,6 +84,26 @@ void main() {
     expect(window.text, "abstartabstart'abstart");
   });
 
+  group('R-004: an accent that waits for its letter ends with', () {
+    // The text after the command and then an e, which must not become é.
+    for (final (name, text) in const [
+      ('Cut', 'e'),
+      ('Copy', "'estart"),
+      ('Paste', "'estart"),
+      ('Undo', 'estart'),
+      ('Redo', "'estart"),
+      ('Select All', 'e'),
+    ]) {
+      testWindow(name, (window) async {
+        await window.type('');
+        await window.keyboard.typeOnMac("'");
+        await window.chooseInMenuBar(name);
+        await window.keyboard.typeOnMac('e');
+        expect(window.text, text);
+      });
+    }
+  });
+
   testWindow('the Edit menu does nothing in the dialog', (window) async {
     await window.type('a');
     await window.click(window.button('Settings'));
