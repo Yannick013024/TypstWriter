@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:typst_writer/editor/editor.dart';
 
 import 'window_tester.dart';
 
@@ -126,4 +127,34 @@ void main() {
       });
     });
   });
+
+  // Windows says 0 x 0 when the user minimises the window.
+  for (final size in const [Size.zero, Size(120, 80), Size(30, 600)]) {
+    testWindow(
+      'the window survives ${size.width.round()} x ${size.height.round()}',
+      text: 'line\n' * 200,
+      (window) async {
+        await window.type('a');
+        final editor = find.byType(EditorView);
+        final scroll = window.tester
+            .stateList<ScrollableState>(
+              find.descendant(of: editor, matching: find.byType(Scrollable)),
+            )
+            .first
+            .position;
+        scroll.jumpTo(500);
+        await window.wait(milliseconds: 100);
+
+        final view = window.tester.view;
+        final normal = view.physicalSize;
+        view.physicalSize = size * view.devicePixelRatio;
+        await window.wait(milliseconds: 100);
+        view.physicalSize = normal;
+        await window.wait(milliseconds: 100);
+        expect(scroll.pixels, 500, reason: 'the place in the text');
+        await window.type('b');
+        expect(window.text, startsWith('abline'));
+      },
+    );
+  }
 }
