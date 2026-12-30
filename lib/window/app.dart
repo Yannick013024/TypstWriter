@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/widgets.dart';
 
@@ -60,7 +62,7 @@ class _WindowAppState extends State<WindowApp> {
             },
             mainColour: settings.mainColour,
             font: widget.font,
-            child: navigator!,
+            child: _AtLeast(400, 300, child: navigator!),
           );
         },
       ),
@@ -69,6 +71,27 @@ class _WindowAppState extends State<WindowApp> {
     pageRouteBuilder: <T>(settings, page) => PageRouteBuilder<T>(
       settings: settings,
       pageBuilder: (context, _, _) => page(context),
+    ),
+  );
+}
+
+/// Draws [child] at this size or larger. What does not fit falls off the right
+/// and the bottom. Windows says that a minimised window is 0 x 0, and the editor
+/// cannot draw that.
+class _AtLeast extends StatelessWidget {
+  const _AtLeast(this.width, this.height, {required this.child});
+
+  final double width;
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, window) => OverflowBox(
+      alignment: Alignment.topLeft,
+      maxWidth: max(width, window.maxWidth),
+      maxHeight: max(height, window.maxHeight),
+      child: SizedBox.expand(child: child),
     ),
   );
 }
