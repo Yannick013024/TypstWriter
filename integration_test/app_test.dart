@@ -83,6 +83,8 @@ void main() {
 
   // An accent key on a Mac with the U.S. International layout. Every text before
   // the last $ is an error, so a page with letters is the page of the formula.
+  // The app replaces the look-alike ˆ only on macOS (D17). What a real Windows
+  // or Linux keyboard sends still has to be tried: R-097, phase 11.
   testWidgets('R-004, D17: Shift+6 in a formula', (tester) async {
     final keyboard = await _openEmptyPaper(tester);
     await keyboard.type(r'$x');
@@ -91,7 +93,7 @@ void main() {
     await keyboard.type(r'$');
     await _pageUntil(tester, (page) => page.count(_isDark) > 0);
     await _close(tester);
-  });
+  }, skip: !Platform.isMacOS);
 
   testWidgets('R-004, D17: a quote right after Shift+6 in a formula', (
     tester,
@@ -100,7 +102,7 @@ void main() {
     await keyboard.typeOnMac(r'$x^"max" $');
     await _pageUntil(tester, (page) => page.count(_isDark) > 0);
     await _close(tester);
-  });
+  }, skip: !Platform.isMacOS); // See the test above.
 }
 
 /// The app with an empty page, and the cursor in the editor.

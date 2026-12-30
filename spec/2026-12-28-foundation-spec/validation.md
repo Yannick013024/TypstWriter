@@ -411,7 +411,7 @@ Merged on 2026-12-29 as `2db95d1`, after 3 rounds with two independent reviewers
 
 Merged on 2026-12-30 as `2e8b347`, after 2 rounds with two independent reviewers. The programmer approved the merge after the reading guide, on the condition that the speed test passed.
 
-**Tests on the spec branch, on the Mac:** `cargo test` 65 passed, `flutter analyze` no issues, `flutter test` 561 passed. The 10 integration tests passed on `6763ad2`, which has the same code. GitHub, `e8ddbe0` in pull request #8: red on Windows and Linux. The app does what D17 asks, but two tests in `integration_test/app_test.dart` ("R-004, D17") still expect `^` instead of `ˆ` on every system. The builder, both reviewers and the coordinator missed this. All other tests passed there.
+**Tests on the spec branch, on the Mac:** `cargo test` 65 passed, `flutter analyze` no issues, `flutter test` 561 passed. The 10 integration tests passed on `6763ad2`, which has the same code. GitHub, `e8ddbe0` in pull request #8: red on Windows and Linux. The app does what D17 asks, but two tests in `integration_test/app_test.dart` ("R-004, D17") still expect `^` instead of `ˆ` on every system. The builder, both reviewers and the coordinator missed this. All other tests passed there. With approval of the programmer, these two tests now run only on macOS. `windows_linux_test.dart` checks that the signs stay unchanged on the other systems.
 
 **R-003, R-007 and R-008, speed (task 5.6):** measured on `6763ad2` with `tool/test_macos.sh`, in a debug build, unlocked and on battery power.
 
@@ -456,4 +456,4 @@ Merged on 2026-12-30 as `2e8b347`, after 2 rounds with two independent reviewers
 - Phase 2: undo buttons need `canUndo` and `canRedo` of our own, because those of `re_editor` answer for its own history. Measure the memory of undo in a release build.
 - `tool/test_macos.sh` measures the speed without a warning if the screen is locked or the Mac is in use.
 
-**Not tested:** Delete in front of more than 2 spaces, and this feature by hand on Windows or Linux.
+**Not tested:** Delete in front of more than 2 spaces, and this feature by hand on Windows or Linux. What a real keyboard sends there for `^` and `~` is unknown: R-097 in phase 11 tests it.
