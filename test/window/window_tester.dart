@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
@@ -315,6 +316,18 @@ class WindowTester {
       for (final name in names) tester.getCenter(find.text(name)).dy,
     ];
     expect(checks..sort(), lines..sort());
+
+    // A screen reader says it as well.
+    expect([
+      for (final line in find.byType(Text).hitTestable().evaluate())
+        if (tester
+                .getSemantics(find.byWidget(line.widget))
+                .getSemanticsData()
+                .flagsCollection
+                .isSelected ==
+            Tristate.isTrue)
+          (line.widget as Text).data,
+    ], unorderedEquals(names));
   }
 
   /// Everything that the user can see or hear at this moment, except the text in
