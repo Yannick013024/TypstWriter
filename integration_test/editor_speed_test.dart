@@ -10,6 +10,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:typst_writer/editor/editor.dart';
+import 'package:typst_writer/main.dart';
+import 'package:typst_writer/src/rust/frb_generated.dart';
 
 import '../test/editor/mac_keyboard.dart';
 import '../test/make_papers.dart';
@@ -19,18 +21,21 @@ const places = 50, lettersPerPlace = 20;
 /// Measured: from the moment the letter arrives in the app, as a key press and
 /// a text message, until the computer finished drawing the frame with it.
 /// Not measured: the keyboard, macOS before the app, and the screen itself.
+///
+/// The editor is in the window of the app. So during the typing, Typst is busy
+/// too, and the page next to the editor is drawn again and again.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized()
           // Draw a frame whenever the app asks for one, as in normal use.
           .framePolicy =
       LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+  setUpAll(RustLib.init);
 
   testWidgets('R-003: a letter is visible within 50 ms in the 200-page paper', (
     tester,
   ) async {
     final folder = makeLongPaper();
     addTearDown(() => folder.deleteSync(recursive: true));
-    final text = File('${folder.path}/main.typ').readAsStringSync();
 
     final timings = <int, FrameTiming>{};
     void remember(List<FrameTiming> frames) =>
@@ -43,17 +48,15 @@ void main() {
     keepKeyboard();
 
     tester.testTextInput.register();
-    final controller = EditorController(text: text);
+    await tester.pumpWidget(await openPaper(folder.path));
+    final controller = tester
+        .widget<EditorView>(find.byType(EditorView))
+        .controller;
+    final text = controller.text;
     for (var i = 0; i < places; i++) {
       final start = text.length * i ~/ places;
       controller.underline(TextRange(start: start, end: start + 8));
     }
-    await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFFFFFFFF),
-        builder: (context, _) => EditorView(controller: controller),
-      ),
-    );
     final keyboard = MacKeyboard(tester);
     final random = Random(1);
 
@@ -122,21 +125,26 @@ void main() {
     if (Platform.isMacOS) expect(limit, lessThan(50));
 
     await tester.pumpWidget(const SizedBox());
-    controller.dispose();
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
 
 /// Scrolls to a part of the paper and clicks somewhere in the text.
 Future<void> _click(WidgetTester tester, double part, Random random) async {
-  final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+  final scroll = tester.state<ScrollableState>(
+    find.descendant(
+      of: find.byType(EditorView),
+      matching: find.byType(Scrollable),
+    ),
+  );
   scroll.position.jumpTo(scroll.position.maxScrollExtent * part);
   await tester.pump();
-  final editor = tester.getSize(find.byType(EditorView));
+  final editor = tester.getRect(find.byType(EditorView));
   await tester.tapAt(
-    Offset(
-      editor.width * (0.1 + 0.8 * random.nextDouble()),
-      editor.height * (0.1 + 0.8 * random.nextDouble()),
-    ),
+    editor.topLeft +
+        Offset(
+          editor.width * (0.1 + 0.8 * random.nextDouble()),
+          editor.height * (0.1 + 0.8 * random.nextDouble()),
+        ),
   );
   // Longer than a double click, which would select a word.
   await Future<void>.delayed(const Duration(milliseconds: 400));

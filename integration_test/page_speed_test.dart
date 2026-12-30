@@ -13,6 +13,7 @@ import 'package:typst_writer/page/paper_view.dart';
 import 'package:typst_writer/page/paper_window.dart';
 import 'package:typst_writer/src/rust/api.dart';
 import 'package:typst_writer/src/rust/frb_generated.dart';
+import 'package:typst_writer/window/app.dart';
 
 import '../test/editor/editor_tester.dart';
 import '../test/editor/mac_keyboard.dart';
@@ -120,9 +121,9 @@ class _LongPaper {
     tester.testTextInput.register();
     final paper = _LongPaper._(tester, _MarkedPaper(real, text.length));
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFFFFFFFF),
-        builder: (context, _) => PaperWindow(paper: paper._paper, text: text),
+      // The same window as in the app, see `openPaper` in lib/main.dart.
+      WindowApp(
+        child: PaperWindow(paper: paper._paper, text: text),
       ),
     );
     tester.binding
