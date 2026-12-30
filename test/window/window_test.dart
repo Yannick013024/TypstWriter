@@ -172,6 +172,77 @@ void main() {
     });
   });
 
+  for (final (platform, held) in const [
+    (TargetPlatform.macOS, LogicalKeyboardKey.metaLeft),
+    (TargetPlatform.windows, LogicalKeyboardKey.controlLeft),
+    (TargetPlatform.linux, LogicalKeyboardKey.controlLeft),
+  ]) {
+    group('R-014: the menu with only the keyboard,', () {
+      const comma = LogicalKeyboardKey.comma;
+      final menu = find.text('Dark');
+
+      testWindow('from the editor and back', platform: platform, (
+        window,
+      ) async {
+        final editor = window.tester.getTopLeft(find.byType(EditorView));
+        await window.tester.tapAt(editor + const Offset(2, 12));
+        await window.tester.pump();
+        await window.press(comma, held);
+        await window.waitFrames(60);
+        expect(menu, findsOneWidget);
+
+        // From English over Nederlands and Light to Dark.
+        for (var i = 0; i < 3; i++) {
+          await window.press(LogicalKeyboardKey.arrowDown);
+        }
+        await window.press(LogicalKeyboardKey.enter);
+        await window.waitFrames(60);
+        expect(menu, findsNothing);
+        await window.expectDark(true);
+
+        // The same keys again do nothing while the menu is open.
+        await window.press(comma, held);
+        await window.press(comma, held);
+        await window.waitFrames(60);
+        expect(menu, findsOneWidget);
+        await window.press(LogicalKeyboardKey.escape);
+        await window.waitFrames(60);
+        expect(menu, findsNothing);
+        expect(window.text, 'start');
+
+        // The editor has the keyboard again, and Tab still indents there.
+        await window.press(LogicalKeyboardKey.tab);
+        expect(window.text, '  start');
+      });
+
+      testWindow('before a click in the window', platform: platform, (
+        window,
+      ) async {
+        await window.press(comma, held);
+        await window.waitFrames(60);
+        expect(menu, findsOneWidget);
+      });
+
+      testWindow('not over the dialog', platform: platform, (window) async {
+        await window.click(window.button('Settings'));
+        await window.click(find.text('About TypstWriter'));
+        await window.press(comma, held);
+        await window.waitFrames(60);
+        expect(menu, findsNothing);
+        expect(find.byType(M3EDialog), findsOneWidget);
+      });
+
+      testWindow('Enter closes the dialog', platform: platform, (window) async {
+        await window.click(window.button('Settings'));
+        await window.click(find.text('About TypstWriter'));
+        await window.press(LogicalKeyboardKey.enter);
+        await window.waitFrames(60);
+        expect(find.byType(M3EDialog), findsNothing);
+        expect(window.text, 'start');
+      });
+    });
+  }
+
   // Two clicks can come before the app draws again.
   group('a quick second click leaves no invisible menu, after', () {
     for (final frames in const [0, 1, 2, 3, 12]) {
@@ -315,8 +386,6 @@ void main() {
           await window.click(window.button('Settings'));
           if (opened == 'dialog') {
             await window.click(find.text('About TypstWriter'));
-            await window.keyboard.press(LogicalKeyboardKey.tab);
-            await window.waitFrames(1);
           }
           await window.tester.sendKeyDownEvent(enter, platform: 'macos');
           for (var i = 0; i < 10 && held; i++) {

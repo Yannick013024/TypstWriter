@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -353,10 +354,11 @@ class WindowTester {
   String get text =>
       tester.widget<EditorView>(find.byType(EditorView)).controller.text;
 
-  Future<void> press(LogicalKeyboardKey key, LogicalKeyboardKey held) async {
-    await tester.sendKeyDownEvent(held, platform: 'macos');
-    await tester.sendKeyEvent(key, platform: 'macos');
-    await tester.sendKeyUpEvent(held, platform: 'macos');
+  Future<void> press(LogicalKeyboardKey key, [LogicalKeyboardKey? held]) async {
+    final platform = defaultTargetPlatform.name.toLowerCase();
+    if (held != null) await tester.sendKeyDownEvent(held, platform: platform);
+    await tester.sendKeyEvent(key, platform: platform);
+    if (held != null) await tester.sendKeyUpEvent(held, platform: platform);
     await tester.pump();
   }
 
