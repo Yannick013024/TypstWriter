@@ -58,4 +58,6 @@ Facts the builder needs:
 | On the Mac, the title bar follows the chosen light or dark mode | A dark title bar on a light window looks broken | On Windows and Linux too: later |
 | The menu grows with the text size of the computer, up to 200% | From about 130%, lines were cut off | A fixed size |
 | Cmd+, or Ctrl+, opens the menu, and Enter closes the About dialog | Tab is indent in the editor, so the menu could not be reached with the keyboard | Only the mouse |
+| A held Enter that closes the menu or the dialog does nothing more until it is released | Otherwise it types empty lines in the paper. A separate second press does type a line break | Leaving it as it is |
+| A screen reader says which menu line is chosen, but reads each name twice | The double names come from the package. Solving that moves the check marks | Solving both, or neither |
 | `material_3_expressive` stays behind our own layer in `lib/window/` | If it fails, `material_ui` replaces it in one place | Using it directly everywhere |
