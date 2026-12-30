@@ -18,7 +18,8 @@ import '../page/fake_paper.dart';
 /// The window on a simulated Mac, with a stand-in for Rust. [languages] is what
 /// the user chose in the settings of the computer, the first choice first, and
 /// [dark] and [accent] the colours of the computer. With [roboto], the texts have
-/// their real width and look. Otherwise every letter is a square.
+/// their real width and look. Otherwise every letter is a square. [text] is the
+/// text in the editor.
 void testWindow(
   String name,
   Future<void> Function(WindowTester window) test, {
@@ -26,6 +27,7 @@ void testWindow(
   bool dark = false,
   Color? accent,
   bool roboto = false,
+  String text = 'start',
 }) {
   testWidgets(name, (tester) async {
     tester.platformDispatcher.localesTestValue = languages;
@@ -61,7 +63,7 @@ void testWindow(
     await tester.pumpWidget(
       WindowApp(
         font: roboto ? 'Roboto' : null,
-        child: PaperWindow(paper: window.typst, text: 'start'),
+        child: PaperWindow(paper: window.typst, text: text),
       ),
     );
     await tester.pump();
