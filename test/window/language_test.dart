@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
@@ -103,5 +105,23 @@ void main() {
         screenReader.dispose();
       });
     });
+  });
+
+  test('R-015: no text for the user outside texts.dart', () {
+    // Two known gaps. These files change in feature 2, which translates them.
+    const later = {
+      'Typst stopped unexpectedly on this text.',
+      'This page cannot be shown.',
+    };
+    // A capital letter, and at least one more word.
+    final sentence = RegExp(r'''['"]([A-Z][a-z]*( [^'"]+)+)['"]''');
+    final found = [
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File && !file.path.endsWith('texts.dart'))
+          for (final line in file.readAsLinesSync())
+            if (!line.trimLeft().startsWith('//'))
+              for (final match in sentence.allMatches(line)) match[1],
+    ];
+    expect(found.toSet(), {...later, 'Courier New'}, reason: 'also a font');
   });
 }

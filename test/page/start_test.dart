@@ -15,4 +15,17 @@ void main() {
     expect(find.byType(Text), findsOneWidget);
     expect(find.byType(EditorView), findsNothing);
   });
+
+  testWidgets('R-015: the message is in the language of the computer', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('nl')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    await tester.pumpWidget(await openPaper('does/not/exist'));
+
+    expect(
+      find.text('Deze map of dit bestand bestaat niet.\ndoes/not/exist'),
+      findsOneWidget,
+    );
+  });
 }
