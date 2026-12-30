@@ -183,6 +183,12 @@ class SettingsButton extends StatelessWidget {
   }
 }
 
+/// Closes the menu of a [SettingsButton] if it is open. A dialog stays open.
+void closeMenu(BuildContext context) => Navigator.popUntil(
+  context,
+  (route) => route.isFirst || route is PopupRoute,
+);
+
 /// Shows a message in the middle of the window until the user closes it.
 Future<void> showMessage(
   BuildContext context, {

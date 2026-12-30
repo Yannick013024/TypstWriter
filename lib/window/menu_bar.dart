@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'components.dart';
 import 'settings.dart';
 import 'toolbar.dart';
 
@@ -23,6 +24,7 @@ class MacMenuBar extends StatelessWidget {
             PlatformMenuItem(
               label: texts.about,
               onSelected: () {
+                closeMenu(context);
                 // Not if the dialog is already open.
                 if (ModalRoute.of(context)!.isCurrent) showAbout(context);
               },

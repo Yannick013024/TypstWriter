@@ -87,12 +87,22 @@ class _AtLeast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, window) => OverflowBox(
-      alignment: Alignment.topLeft,
-      maxWidth: max(width, window.maxWidth),
-      maxHeight: max(height, window.maxHeight),
-      child: SizedBox.expand(child: child),
-    ),
+    builder: (context, window) {
+      final size = Size(
+        max(width, window.maxWidth),
+        max(height, window.maxHeight),
+      );
+      return OverflowBox(
+        alignment: Alignment.topLeft,
+        maxWidth: size.width,
+        maxHeight: size.height,
+        child: MediaQuery(
+          // The menu looks here how much room there is.
+          data: MediaQuery.of(context).copyWith(size: size),
+          child: SizedBox.expand(child: child),
+        ),
+      );
+    },
   );
 }
 
