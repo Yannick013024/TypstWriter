@@ -1,0 +1,91 @@
+name: test
+
+on:
+  pull_request:
+    branches: [developer, main]
+    # "edited" is for a pull request that gets another target branch. It also
+    # gives an extra run after a new title or description. Do not skip that run
+    # with a condition: a skipped check counts as passed and can hide a red one.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+env:
+  # A tag can be moved, a commit cannot. Change both together.
+  FLUTTER_VERSION: 3.50.4
+  FLUTTER_COMMIT: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+
+jobs:
+  test:
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      # One failing system must not stop the other.
+      fail-fast: false
+      matrix:
+        # macOS is tested on the programmer's Mac, by tool/test_macos.sh.
+        include:
+          - system: Windows
+            runner: windows-2025
+            device: windows
+          - system: Linux
+            runner: ubuntu-24.04
+            device: linux
+            # Linux machines have no screen. xvfb-run gives the app a virtual one.
+            screen: xvfb-run --auto-servernum
+
+    # Steps with more than one command use bash, which stops at the first error.
+    # PowerShell, the default on Windows, only looks at the last command.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the Linux packages that Flutter needs
+        if: matrix.device == 'linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev xvfb
+
+      - name: Install Flutter
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      # rustup is on every GitHub machine and reads rust-toolchain.toml only
+      # inside rust/. The default makes `cargo test` in the root use it as well.
+      - name: Install Rust
+        shell: bash
+        working-directory: rust
+        run: |
+          rustup toolchain install
+          rustup default "$(sed -n 's/^channel = "\([^"]*\)".*/\1/p' rust-toolchain.toml)"
+
+      - name: Install Typst
+        uses: typst-community/setup-typst@fbac17edf51dfb2f55acc53e0519c58fc4c9f597 # v5.3.3
+        with:
+          typst-version: 0.15.1
+
+      # Fails if Cargo.lock does not match. cargo test would silently update it.
+      - name: Install Rust packages
+        run: cargo fetch --locked --manifest-path rust/Cargo.toml
+
+      - name: Install Dart packages
+        run: flutter pub get --enforce-lockfile
+
+      - name: Test the Rust part
+        run: cargo test --manifest-path rust/Cargo.toml
+
+      - name: Analyze the Dart code
+        run: flutter analyze
+
+      - name: Test the Dart part
+        run: flutter test
+
+      - name: Test the whole app
+        run: ${{ matrix.screen }} flutter test integration_test -d ${{ matrix.device }}

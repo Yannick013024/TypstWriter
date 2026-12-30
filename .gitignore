@@ -9,3 +9,11 @@ Thumbs.db
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Build output
+.dart_tool/
+.flutter-plugins-dependencies
+/build/
+/rust/target/
+*.iml
+.idea/
