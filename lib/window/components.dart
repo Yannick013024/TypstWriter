@@ -130,7 +130,14 @@ class MenuItem {
 /// The button with a gear in the toolbar. It opens a menu below itself, also with
 /// Cmd+, on a Mac and Ctrl+, on Windows and Linux.
 class SettingsButton extends StatefulWidget {
-  const SettingsButton({super.key, required this.name, required this.menu});
+  SettingsButton({required this.name, required this.menu})
+    : super(key: _button);
+
+  /// There is one such button, in the toolbar.
+  static final _button = GlobalKey<_SettingsButtonState>();
+
+  /// Does the same as a click on the button.
+  static void open() => _button.currentState?._open();
 
   /// In the tooltip, and for screen readers.
   final String name;

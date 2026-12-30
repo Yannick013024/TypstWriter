@@ -30,6 +30,17 @@ class MacMenuBar extends StatelessWidget {
                 if (ModalRoute.of(context)!.isCurrent) showAbout(context);
               },
             ),
+            // The app itself gets these keys first, and then macOS does not use them
+            // for the menu bar. So the menu opens once.
+            PlatformMenuItemGroup(
+              members: [
+                PlatformMenuItem(
+                  label: '${texts.settings}…',
+                  shortcut: _command(_Key.comma),
+                  onSelected: SettingsButton.open,
+                ),
+              ],
+            ),
             PlatformMenuItemGroup(
               members: [
                 _forMacOS(texts.hideApp, 'hide:', _command(_Key.keyH)),
