@@ -92,6 +92,10 @@ void main() {
         await window.wait(milliseconds: 1000);
         expect(await window.colourOf(gear), predicate(isGreen));
         await window.click(gear);
+        // Left of the check mark of a chosen line.
+        final chosen = window.tester.getTopLeft(find.text('English'));
+        final menu = await takePicture(window.tester);
+        expect(menu.at(chosen - const Offset(30, 0)), predicate(isGreen));
         await window.click(find.text('About TypstWriter'));
         final close = find.byType(M3EButton);
         expect(await window.colourOf(close), predicate(isGreen));
