@@ -36,27 +36,29 @@ void main() {
     tester,
   ) async {
     final answer = Completer<Object?>();
-    _computer(tester, () => answer.future);
-    Color? accent = _green;
-    var ready = false;
+    var questions = 0;
+    _computer(tester, () {
+      questions++;
+      return answer.future;
+    });
+    WindowApp? window;
     unawaited(
-      inTime(readAccent()).then((colour) {
-        accent = colour;
-        ready = true;
+      inTime(readAccent()).then((accent) {
+        window = WindowApp(accent: accent, child: const SizedBox());
       }),
     );
     await tester.pump(const Duration(milliseconds: 90));
-    expect(ready, false);
+    expect(window, null);
     await tester.pump(const Duration(milliseconds: 20));
-    expect((ready, accent), (true, null));
 
-    // The window still gets the colour when it comes.
-    await tester.pumpWidget(const WindowApp(child: SizedBox()));
+    // The window still gets the colour when it comes, from the same question.
+    await tester.pumpWidget(window!);
     expect(_mainColour(tester), ownColour);
     answer.complete(0xFF34C759);
     await tester.pump();
     await tester.pump();
     expect(_mainColour(tester), _green);
+    expect(questions, 1);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -74,6 +76,32 @@ void main() {
     _computer(tester, () => Completer<Object?>().future);
     await tester.pumpWidget(const WindowApp(accent: _green, child: SizedBox()));
     expect(_mainColour(tester), _green);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('R-128: one question at the start, and one at every return', (
+    tester,
+  ) async {
+    var questions = 0;
+    var accent = 0xFF34C759;
+    _computer(tester, () async {
+      questions++;
+      return accent;
+    });
+    // As in main.
+    final first = await inTime(readAccent());
+    await tester.pumpWidget(WindowApp(accent: first, child: const SizedBox()));
+    await tester.pump();
+    expect((_mainColour(tester), questions), (_green, 1));
+
+    accent = 0xFFFF5257;
+    for (final expected in const [2, 3]) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump();
+      expect((_mainColour(tester), questions), (Color(accent), expected));
+    }
     await tester.pumpWidget(const SizedBox());
   });
 }
