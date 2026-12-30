@@ -94,24 +94,39 @@ void main() {
   });
 
   group('R-017: every text has enough contrast in', () {
-    for (final dark in const [false, true]) {
-      testWindow(dark ? 'dark' : 'light', dark: dark, (window) async {
-        await window.answer();
-        await window.expectReadableEditor();
-        await window.type('a');
-        await window.answer(errors: ['an error', '2'], hints: ['try b']);
-        await window.wait(milliseconds: 1000);
-        expect(find.text('and 1 more'), findsOneWidget);
-        await window.expectReadable();
-        await window.press(LogicalKeyboardKey.keyA, LogicalKeyboardKey.meta);
-        await window.expectReadableEditor();
+    // The accent colours that macOS offers.
+    const accents = {
+      'our own colour': null,
+      'blue': Color(0xFF007AFF),
+      'purple': Color(0xFFA550A7),
+      'pink': Color(0xFFF74F9E),
+      'red': Color(0xFFFF5257),
+      'orange': Color(0xFFF7821B),
+      'yellow': Color(0xFFFFC600),
+      'green': Color(0xFF62BA46),
+      'graphite': Color(0xFF989898),
+    };
+    for (final MapEntry(key: name, value: accent) in accents.entries) {
+      for (final dark in const [false, true]) {
+        final mode = dark ? 'dark' : 'light';
+        testWindow('$name, $mode', dark: dark, accent: accent, (window) async {
+          await window.answer();
+          await window.expectReadableEditor();
+          await window.type('a');
+          await window.answer(errors: ['an error', '2'], hints: ['try b']);
+          await window.wait(milliseconds: 1000);
+          expect(find.text('and 1 more'), findsOneWidget);
+          await window.expectReadable();
+          await window.press(LogicalKeyboardKey.keyA, LogicalKeyboardKey.meta);
+          await window.expectReadableEditor();
 
-        await window.click(window.button('Settings'));
-        await window.expectReadable();
-        await window.click(find.text('About TypstWriter'));
-        expect(find.text('Close').hitTestable(), findsOneWidget);
-        await window.expectReadable();
-      });
+          await window.click(window.button('Settings'));
+          await window.expectReadable();
+          await window.click(find.text('About TypstWriter'));
+          expect(find.text('Close').hitTestable(), findsOneWidget);
+          await window.expectReadable();
+        });
+      }
     }
   });
 }
