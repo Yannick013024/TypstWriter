@@ -71,6 +71,19 @@ class WindowTester {
     }
   }
 
+  /// The lines of the open menu with a check mark in front of them.
+  void expectCheckedInMenu(List<String> names) {
+    final checks = [
+      for (final icon in [M3EIcons.check_rounded, M3EIcons.check_box_rounded])
+        for (final check in find.byIcon(icon).evaluate())
+          tester.getCenter(find.byWidget(check.widget)).dy,
+    ];
+    final lines = [
+      for (final name in names) tester.getCenter(find.text(name)).dy,
+    ];
+    expect(checks..sort(), lines..sort());
+  }
+
   String get text =>
       tester.widget<EditorView>(find.byType(EditorView)).controller.text;
 

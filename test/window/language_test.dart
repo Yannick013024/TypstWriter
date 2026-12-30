@@ -22,4 +22,23 @@ void main() {
       });
     });
   });
+
+  testWindow('R-015: the user chooses a language in the menu', (window) async {
+    await window.type('a');
+    await window.click(window.button('Settings'));
+    window.expectCheckedInMenu(['English']);
+
+    await window.tester.tap(find.text('Nederlands'));
+    await window.tester.pump();
+    expect(find.text(dutch), findsOneWidget);
+    await window.type('b');
+    expect(window.text, 'abstart');
+    await window.wait(milliseconds: 1000);
+    expect(find.text('Nederlands'), findsNothing, reason: 'the menu closes');
+
+    await window.click(window.button('Instellingen'));
+    window.expectCheckedInMenu(['Nederlands']);
+    await window.click(find.text('English'));
+    expect(find.text(english), findsOneWidget);
+  });
 }
