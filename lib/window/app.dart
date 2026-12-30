@@ -7,9 +7,14 @@ import 'components.dart';
 import 'menu_bar.dart';
 import 'settings.dart';
 
+Future<Color?> readAccent() => DynamicColorPlugin.getAccentColor();
+Future<Color?> accentAtStart() => readAccent();
+
 /// Everything around the content of the window.
 class WindowApp extends StatefulWidget {
-  const WindowApp({super.key, this.font, required this.child});
+  const WindowApp({super.key, this.font, this.accent, required this.child});
+
+  final Color? accent;
 
   /// The tests use Roboto. The app itself uses the font of the computer.
   final String? font;

@@ -12,6 +12,7 @@ import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/main.dart' as app;
 import 'package:typst_writer/page/paper_view.dart';
 import 'package:typst_writer/src/rust/frb_generated.dart';
+import 'package:typst_writer/window/settings.dart';
 
 import '../test/editor/mac_keyboard.dart';
 import 'native_window.dart';
@@ -81,6 +82,26 @@ void main() {
     await zoom();
     expect(tester.view.physicalSize, normal);
   }, skip: !Platform.isMacOS);
+
+  testWidgets('R-128: the app starts in the accent colour of the computer', (
+    tester,
+  ) async {
+    const accent = 0xFF34C759;
+    final messages = tester.binding.defaultBinaryMessenger;
+    const channel = MethodChannel('io.material.plugins/dynamic_color');
+    messages.setMockMethodCallHandler(
+      channel,
+      // As slow as the real answer on a Mac.
+      (_) => Future.delayed(const Duration(milliseconds: 20), () => accent),
+    );
+    addTearDown(() => messages.setMockMethodCallHandler(channel, null));
+
+    await _start(tester, []);
+    await tester.pump(); // The first image.
+    final scope = tester.widget<SettingsScope>(find.byType(SettingsScope));
+    expect(scope.notifier!.mainColour, const Color(accent));
+    await _close(tester);
+  });
 
   testWidgets('without a folder, the app shows the sample paper', (
     tester,
