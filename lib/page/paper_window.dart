@@ -6,8 +6,8 @@ import 'package:flutter/widgets.dart';
 
 import '../editor/editor.dart';
 import '../src/rust/api.dart';
-import '../window/components.dart';
 import '../window/settings.dart';
+import '../window/toolbar.dart';
 import 'live_paper.dart';
 import 'paper_view.dart';
 
@@ -54,27 +54,7 @@ class _PaperWindowState extends State<PaperWindow> {
   Widget _content() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Toolbar(
-        title: 'TypstWriter',
-        buttons: [
-          SettingsButton(
-            name: 'Settings',
-            items: [
-              MenuItem(
-                'About TypstWriter',
-                () => showMessage(
-                  context,
-                  title: 'About TypstWriter',
-                  text:
-                      'A Typst editor for papers. '
-                      'Free software under the Apache 2.0 licence.',
-                  close: 'Close',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      const WindowToolbar(),
       _Bar(
         color: const Color(0xFFFFF3C4),
         child: Text(WindowSettings.of(context).texts.nothingIsSaved),

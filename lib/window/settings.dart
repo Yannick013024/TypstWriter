@@ -4,7 +4,12 @@ import 'texts.dart';
 
 /// What the user chose for the window.
 class WindowSettings extends ChangeNotifier {
-  final Texts texts = Texts.ofComputer();
+  Texts _texts = Texts.ofComputer();
+  Texts get texts => _texts;
+  set texts(Texts texts) {
+    _texts = texts;
+    notifyListeners();
+  }
 
   /// The settings of this window. [context] is built again after a change, as
   /// with useContext in React.

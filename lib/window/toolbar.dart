@@ -1,0 +1,49 @@
+import 'package:flutter/widgets.dart';
+
+import 'components.dart';
+import 'settings.dart';
+import 'texts.dart';
+
+/// The bar at the top of the window, with the menu of the settings.
+class WindowToolbar extends StatelessWidget {
+  const WindowToolbar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = WindowSettings.of(context);
+    final texts = settings.texts;
+    return Toolbar(
+      title: 'TypstWriter',
+      buttons: [
+        SettingsButton(
+          name: texts.settings,
+          menu: [
+            MenuSection(
+              heading: 'Language',
+              items: [
+                for (final language in Texts.all)
+                  MenuItem(
+                    language.language,
+                    () => settings.texts = language,
+                    checked: language == texts,
+                  ),
+              ],
+            ),
+            MenuSection(
+              items: [MenuItem('About TypstWriter', () => _showAbout(context))],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _showAbout(BuildContext context) => showMessage(
+    context,
+    title: 'About TypstWriter',
+    text:
+        'A Typst editor for papers. '
+        'Free software under the Apache 2.0 licence.',
+    close: 'Close',
+  );
+}

@@ -33,21 +33,32 @@ class Toolbar extends StatelessWidget {
   );
 }
 
+/// A part of a menu, with a heading above it.
+class MenuSection {
+  const MenuSection({this.heading, required this.items});
+
+  final String? heading;
+  final List<MenuItem> items;
+}
+
 /// One line of a menu.
 class MenuItem {
-  const MenuItem(this.name, this.onChosen);
+  const MenuItem(this.name, this.onChosen, {this.checked = false});
 
   final String name;
   final VoidCallback onChosen;
+
+  /// Whether this is the choice of this moment.
+  final bool checked;
 }
 
 /// The button with a gear in the toolbar. It opens a menu below itself.
 class SettingsButton extends StatelessWidget {
-  const SettingsButton({super.key, required this.name, required this.items});
+  const SettingsButton({super.key, required this.name, required this.menu});
 
   /// In the tooltip, and for screen readers.
   final String name;
-  final List<MenuItem> items;
+  final List<MenuSection> menu;
 
   @override
   Widget build(BuildContext context) => M3EIconButton(
@@ -57,13 +68,28 @@ class SettingsButton extends StatelessWidget {
     onPressed: () => _open(context),
   );
 
+  /// The choice only has effect once the menu is closing. The keyboard is then
+  /// back in the editor, and can go on to a dialog.
   Future<void> _open(BuildContext context) async {
     final button = context.findRenderObject()! as RenderBox;
-    final chosen = await showM3EMenu<MenuItem>(
+    MenuItem? chosen;
+    await showM3EMenu<Object>(
       context: context,
       anchor: button.localToGlobal(Offset.zero) & button.size,
       children: [
-        for (final item in items) M3EMenuEntry(label: item.name, value: item),
+        for (final section in menu)
+          M3EMenuGroup(
+            label: section.heading,
+            children: [
+              for (final item in section.items)
+                M3EMenuSelectable(
+                  label: item.name,
+                  value: item,
+                  selected: item.checked,
+                  onPressed: () => chosen = item,
+                ),
+            ],
+          ),
       ],
     );
     chosen?.onChosen();

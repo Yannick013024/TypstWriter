@@ -11,11 +11,25 @@ abstract interface class Texts {
         : const EnglishTexts();
   }
 
+  /// Every language, in the order of the menu.
+  static const all = [EnglishTexts(), DutchTexts()];
+
+  /// The name of the language, in that language.
+  String get language;
+
+  String get settings;
+
   String get nothingIsSaved;
 }
 
 class EnglishTexts implements Texts {
   const EnglishTexts();
+
+  @override
+  String get language => 'English';
+
+  @override
+  String get settings => 'Settings';
 
   @override
   String get nothingIsSaved =>
@@ -24,6 +38,12 @@ class EnglishTexts implements Texts {
 
 class DutchTexts implements Texts {
   const DutchTexts();
+
+  @override
+  String get language => 'Nederlands';
+
+  @override
+  String get settings => 'Instellingen';
 
   @override
   String get nothingIsSaved =>
