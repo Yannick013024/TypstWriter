@@ -17,6 +17,8 @@ class MainFlutterWindow: NSWindow {
       windowFrame.origin.y = screen.midY - windowFrame.height / 2
     }
     self.setFrame(windowFrame, display: true)
+    // Also in windows/runner/win32_window.cpp and linux/runner/my_application.cc.
+    self.contentMinSize = NSSize(width: 400, height: 300)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 

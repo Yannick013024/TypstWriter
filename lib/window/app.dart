@@ -76,8 +76,8 @@ class _WindowAppState extends State<WindowApp> {
 }
 
 /// Draws [child] at this size or larger. What does not fit falls off the right
-/// and the bottom. Windows says that a minimised window is 0 x 0, and the editor
-/// cannot draw that.
+/// and the bottom. The user cannot make the window smaller than this, but Windows
+/// says that a minimised window is 0 x 0, and the editor cannot draw that.
 class _AtLeast extends StatelessWidget {
   const _AtLeast(this.width, this.height, {required this.child});
 
