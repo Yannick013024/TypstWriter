@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
@@ -33,5 +34,38 @@ void main() {
     // A click next to the menu closes it, and does nothing else.
     await window.clickAt(const Offset(20, 300));
     expect(find.text('About TypstWriter'), findsNothing);
+  });
+
+  group('the keyboard is back in the editor at once after', () {
+    <String, Future<void> Function(WindowTester)>{
+      'a click next to the menu': (window) =>
+          window.tester.tapAt(const Offset(20, 300)),
+      'Esc': (window) => window.keyboard.press(LogicalKeyboardKey.escape),
+      'a choice': (window) => window.tester.tap(find.text('About TypstWriter')),
+    }.forEach((name, close) {
+      testWindow(name, (window) async {
+        await window.type('a');
+        await window.click(window.button('Settings'));
+        await window.type('x');
+        expect(window.text, 'astart', reason: 'the menu has the keyboard');
+
+        // Without waiting until the menu has faded away.
+        await close(window);
+        await window.tester.pump();
+        await window.type('b');
+        expect(window.text, 'abstart');
+        await window.wait(milliseconds: 1000);
+        await window.type('c');
+        expect(window.text, 'abcstart');
+
+        // An accent that waits for its letter becomes an ordinary quote.
+        await window.keyboard.typeOnMac("'");
+        await window.click(window.button('Settings'));
+        await close(window);
+        await window.tester.pump();
+        await window.keyboard.typeOnMac('e');
+        expect(window.text, "abc'estart");
+      });
+    });
   });
 }
