@@ -34,6 +34,8 @@
 | W-030 | "The app should not be based around the [original name] styleguide in any way, it should be a component that is swapped out"; it "should be called Chicago-anthropology" | Yannick | high |
 | W-031 | "the user can select chicago, APA etc for citation style" | Yannick | high |
 | W-032 | "there must be no references of [original names] in the project" | Yannick | high |
+| W-033 | Find and replace in the search bar (chosen from a list) | Yannick | medium |
+| W-034 | The accent colour of the computer as the main colour of the app, "but there is an option to turn it off" | Yannick | medium |
 
 ## What students do today
 
@@ -42,7 +44,7 @@ They write in Word and type their references and bibliography by hand.
 ## Decisions about wishes
 
 - W-004 and W-020: a violated rule is shown with its name and its place in the guide, without an explanation.
-- W-018: the page turns dark together with the app, and one button shows the real colours. Photos, the PDF and the Typst code do not change.
+- W-018: the page turns dark together with the app, and one button shows the real colours. Photos, the PDF and the Typst code do not change. "The only thing you have to do is invert colors on the page for text, background. For the code editor you follow the theme of the app" (2026-12-30). So text, lines, shapes and background follow one rule, on a dark grey page. SVG and PDF pictures, such as logos, are inverted too.
 - W-029: a style guide is one Typst file with its settings at the top, and the window is built from those settings. A new kind of automatic check still needs a change to the app. Until then, that rule can go on the checklist.
 - W-031: the list has the styles built into Typst. Every other style is imported as a CSL file. The app cannot design a citation style.
 - W-032: the names are removed from the current files. They stay in two old commits, because rewriting the history changes nearly all commit IDs.

@@ -1,4 +1,4 @@
-# Notes for phase 4: Typing in the page
+# Notes for phase 5: Typing in the page
 
 Found on 2026-12-28 in a trial with `re_editor` 0.10.0, while preparing phase 1.
 

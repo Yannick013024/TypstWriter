@@ -2,7 +2,7 @@
 
 Statuses: todo, in progress, in review, done
 
-Phase numbers changed on 2026-12-30: Style checks was 8, Versions 9, Convenience 10 and Release 11. The spec of phase 1 still uses the old numbers.
+Phase numbers changed twice on 2026-12-30. The spec of phase 1 still uses the old ones: Files was a part of 2, Help with Typst code was 3, Typing in the page 4, Inserting 5, Sources 6, Style guides 7, Style checks 8, Versions 9, Convenience 10 and Release 11.
 
 ## Phase 1: Foundation
 Status: done
@@ -43,15 +43,14 @@ Requirements:
 - R-013 (technical): A paper MUST NOT be able to read files outside its own folder.
   Accepted when: a paper that reads `../secret.txt` gives an error and does not show the content, also when it reads that file through a link in its own folder.
 
-## Phase 2: Window and files
-Status: todo
-Notes: spec/notes/window-and-files.md
-Goal: you open, write, save and export a real document, in light or dark mode.
+## Phase 2: Window
+Status: in progress
+Goal: you write in a real window with menus, in light or dark mode, and search your paper.
 
 Features:
-1. Material 3 Expressive window in light and dark mode, with menus in Dutch and English, and a search bar
-2. Open, save, recover after a crash, and PDF export (depends on: 1)
-3. Dark page with a button for the real colours (depends on: 1)
+1. Material 3 Expressive window in light and dark mode, with menus in Dutch and English
+2. Dark page with a button for the real colours (depends on: 1)
+3. Search bar with replace, undo and redo buttons, and Page Up and Page Down (depends on: 1)
 
 Requirements:
 - R-014 (W-013): The window MUST use Material 3 Expressive components on all three platforms.
@@ -70,6 +69,28 @@ Requirements:
   Accepted when: after one click in dark mode, the page is identical to the page in light mode.
 - R-021 (W-018): The dark page MUST NOT change the colours of photos.
   Accepted when: a photo has the same pixels in the dark and the light page.
+- R-120 (W-025): The program MUST find text in the paper with Cmd+F, or Ctrl+F on Windows and Linux.
+  Accepted when: for a word that occurs 5 times, the search bar shows 5, and Enter jumps to each one in turn.
+- R-125 (W-033): The program MUST replace found text, one at a time or all at once.
+  Accepted when: "Replace all" changes a word that occurs 5 times, and one undo brings all 5 back.
+- R-126 (W-010): The editor MUST move one screen with Page Up and Page Down.
+  Accepted when: in the 200-page paper, Page Down shows the next screen of text, and Page Up goes back.
+- R-127 (W-023): The program MUST offer undo and redo as buttons, and redo with Ctrl+Y on Windows.
+  Accepted when: both buttons work, and are grey when there is nothing to undo or redo. Ctrl+Y brings back an undone edit.
+- R-128 (W-034): The app MUST use the accent colour of the computer until the user turns that off.
+  Accepted when: with a green test accent the buttons are green, and after turning it off they have the app's own colour.
+
+## Phase 3: Files
+Status: todo
+Notes: spec/notes/files.md
+Goal: you open, save and export a real document.
+
+Features:
+1. Open and save, with questions before closing or overwriting
+2. Recovery after a crash, and a log file (depends on: 1)
+3. PDF export (depends on: 1)
+
+Requirements:
 - R-022 (W-001, W-018): Dark mode MUST NOT change the paper.
   Accepted when: the `.typ` file and the pages of the exported PDF are the same in both modes.
 - R-023 (W-006): The program MUST save a paper as an ordinary local `.typ` file.
@@ -84,10 +105,8 @@ Requirements:
   Accepted when: after changing the open file elsewhere, saving asks first, and cancel keeps both texts.
 - R-028 (technical): The log file MUST NOT contain text from a paper.
   Accepted when: a test opens, edits, saves and breaks a paper with a unique word, and the log does not contain that word.
-- R-120 (W-025): The program MUST find text in the paper with Cmd+F, or Ctrl+F on Windows and Linux.
-  Accepted when: for a word that occurs 5 times, the search bar shows 5, and Enter jumps to each one in turn.
 
-## Phase 3: Help with Typst code
+## Phase 4: Help with Typst code
 Status: todo
 Notes: spec/notes/help-with-typst-code.md
 Goal: you can use TypstWriter as an ordinary Typst editor.
@@ -117,7 +136,7 @@ Requirements:
 - R-035 (technical): The program MUST NOT connect to the internet unless the user asks for it or agrees.
   Accepted when: a test refuses the download, and the test server receives 0 requests.
 
-## Phase 4: Typing in the page
+## Phase 5: Typing in the page
 Status: todo
 Notes: spec/notes/typing-in-the-page.md
 Goal: you edit your own text directly in the page on the right.
@@ -149,7 +168,7 @@ Requirements:
 - R-124 (W-026): The user MUST be able to turn scrolling along off.
   Accepted when: after turning it off, the page stays in place when the cursor moves, also after a restart.
 
-## Phase 5: Inserting
+## Phase 6: Inserting
 Status: todo
 Goal: you build a paper with photos, tables and headings without typing Typst code.
 
@@ -178,7 +197,7 @@ Requirements:
 - R-052 (W-019): Inserting a photo MUST NOT overwrite a file in the paper's folder.
   Accepted when: inserting two different photos with the same file name keeps both.
 
-## Phase 6: Sources
+## Phase 7: Sources
 Status: todo
 Goal: you add a source once and cite it with a button, in the right format.
 
@@ -209,7 +228,7 @@ Requirements:
 - R-061 (W-019): An import MUST NOT overwrite an existing source.
   Accepted when: importing a different source with the same key keeps both.
 
-## Phase 7: Style guides
+## Phase 8: Style guides
 Status: todo
 Goal: you pick a style guide, change it in a small window or in its file, and start a paper that has the right layout from the first letter.
 
@@ -246,7 +265,7 @@ Requirements:
 - R-070 (W-015): The program MUST use the fallback font of the style guide, with a warning, when its font is missing.
   Accepted when: a paper with a test guide compiles in the fallback font, and the warning names both fonts.
 
-## Phase 8: Chicago-anthropology
+## Phase 9: Chicago-anthropology
 Status: todo
 Goal: the first real style guide works, as a folder that can be swapped.
 
@@ -281,7 +300,7 @@ Requirements:
 - R-115 (W-032): The project MUST NOT name the department or university behind the guide.
   Accepted when: the programmer's search for those names in all current files gives 0 results.
 
-## Phase 9: Style checks
+## Phase 10: Style checks
 Status: todo
 Goal: you see which rules of the style guide your paper violates.
 
@@ -304,7 +323,7 @@ Requirements:
 - R-116 (W-030): The style guide MUST decide which checks run.
   Accepted when: a guide with only the line spacing check gives only that message in a paper with several violations.
 
-## Phase 10: Versions
+## Phase 11: Versions
 Status: todo
 Goal: you go back to an earlier version and keep your paper in sync with GitHub.
 
@@ -332,7 +351,7 @@ Requirements:
 - R-087 (technical): The program MUST NOT store a login token in a file.
   Accepted when: after login with a test token, the token is not in the settings, the log or the paper's folder.
 
-## Phase 11: Convenience
+## Phase 12: Convenience
 Status: todo
 Goal: you find your way in the app and in a long paper, and see spelling mistakes.
 
@@ -356,10 +375,10 @@ Requirements:
   Accepted when: it offers a new paper, open, recent papers, style guides and settings.
 - R-118 (W-027): The start screen MUST list recent papers.
   Accepted when: after opening 3 papers and restarting, all 3 are listed, the latest first.
-- R-119 (W-027): The settings MUST keep the chosen language and light or dark mode.
-  Accepted when: both are still active after a restart.
+- R-119 (W-027, W-034): The settings MUST keep the chosen language, light or dark mode, and the choice for the accent colour.
+  Accepted when: all three are still active after a restart.
 
-## Phase 12: Release
+## Phase 13: Release
 Status: todo
 Goal: others can install TypstWriter and make a paper with the Chicago-anthropology style guide.
 

@@ -1,0 +1,56 @@
+# Requirements: Window
+
+## Context
+
+Phase 1 proved the editor and the live page, in a plain English window with fixed colours. This phase turns it into a real window: a toolbar and menus in Dutch and English, light and dark mode, a dark page, and a search bar. Opening, saving and exporting come in phase 3, so the window keeps its notice that nothing is saved.
+
+Facts the builder needs:
+
+- `material_3_expressive` 1.2.5 has fixed English texts, such as "More options" in the overflow menu of its toolbar, and "Close", "Cancel" and "OK" in dialogs. Pass our own texts everywhere, and do not use that overflow menu.
+- `Page`, `Frame` and `FrameItem` of Typst keep text, shapes and pictures apart. A copy of the compiled page can be changed before `typst-render` draws it.
+- A pattern fill (`tiling`) in Typst cannot be changed from outside.
+- The search of `re_editor` 0.10.0 makes mistakes: replacing `fiets` by `stadsfiets` three times gives `stadsstadsstadsfiets`, quick clicks are lost, and the cursor moves back while typing the search word. It also has a hidden shortcut for patterns (Cmd+Alt+R).
+- `canUndo` and `canRedo` of `re_editor` answer for its own history, which the app does not use.
+- Page Up and Page Down do nothing in `re_editor`.
+- macOS can send `ˆ` instead of `^` for a dead key. The correction works only in the editor, not in a search field.
+
+## In scope
+
+| ID | Requirement | Details for this phase |
+|---|---|---|
+| R-014 | Material 3 Expressive components on all three platforms | Toolbar, menu and dialog |
+| R-015 | All own text in Dutch and English | Also tooltips, names for screen readers, the Mac menu bar and our own messages from the Rust part. The app starts in the language of the computer: Dutch, or else English. Typst's own error messages stay in English |
+| R-016 | Dark mode for the window and the editor | The editor follows the theme of the app |
+| R-017 | Text is readable in light and dark mode | At least 4.5:1, also with every accent colour that macOS offers |
+| R-018 | Follows the light or dark setting of the computer until the user chooses | Choices in the menu: light, dark, as the computer |
+| R-019 | The page turns dark together with the app | Text, lines, shapes and background are inverted by one rule |
+| R-020 | One button shows the real colours of the page | Only visible in dark mode. Stays on until the next click, for every page |
+| R-021 | The dark page does not change photos | PNG, JPG, GIF and WebP. SVG and PDF pictures are inverted |
+| R-120 | Find text with Cmd+F, or Ctrl+F on Windows and Linux | "2 of 5", a button for upper and lower case, Enter and Shift+Enter, Esc |
+| R-125 | Replace found text, one at a time or all at once | One undo brings back everything after "Replace all" |
+| R-126 | Page Up and Page Down | Moves the cursor and the view by one screen |
+| R-127 | Undo and redo as buttons, and Ctrl+Y on Windows | Grey when there is nothing to undo or redo |
+| R-128 | The accent colour of the computer as the main colour | A switch in the menu turns it off. The app then uses its own colour |
+
+## Out of scope
+
+- Opening, saving, recovery and PDF export: phase 3. So is R-022: dark mode does not change the file or the PDF.
+- Colours for Typst code, and underlined errors: phase 4.
+- Keeping the chosen language, mode and accent colour after a restart (R-119), and a settings page: phase 12.
+- Searching with patterns (regular expressions), and searching in the page on the right.
+
+## Decisions
+
+| Decision | Why | Rejected alternative |
+|---|---|---|
+| "Window and files" is split in two phases | Together they had about 1,500 lines and more than 4 features | One large phase |
+| One rule for the dark page: everything is inverted, and each colour keeps its contrast with the page | Decision of the programmer. Readable text stays readable, and a cell and its text change together | Exceptions for light cells and for text on photos: complicated |
+| The page is dark grey (`#1f1f1f`) and black becomes light grey (`#ececec`) | As in the example of the programmer. The exact shades are judged in task 2.5 | Pure black |
+| The hue stays the same | A red line stays reddish | Plain inversion: red becomes cyan |
+| SVG and PDF pictures are inverted, photos never | Logos and graphs are usually SVG or PDF, and black lines would disappear on a dark page | Recognising logos inside PNG files: guessing |
+| Our own search in Dart, behind the editor layer | The search of `re_editor` makes mistakes when replacing | Using the search of `re_editor` |
+| The search treats every sign as ordinary text | `$x^2$` and `(` are common in Typst | Patterns: unknown to Word users |
+| Toolbar and menu in the window on all platforms, with a short Mac menu bar: TypstWriter, Edit and Window | The same app everywhere, without every command in two places | A full Mac menu bar |
+| The texts are a Dart class per language with the same members, like two Java classes that implement one interface | The compiler reports a text that is missing in one language | Translation files with a generator |
+| Approved images are made on the Mac. On Windows and Linux at most 0.5% of the pixels may differ | Letters are drawn slightly differently per platform | Three sets of images to approve |
+| `material_3_expressive` stays behind our own layer in `lib/window/` | If it fails, `material_ui` replaces it in one place | Using it directly everywhere |
