@@ -159,7 +159,13 @@ class EditorView extends StatelessWidget {
         TargetPlatform.windows => 'Consolas',
         _ => 'DejaVu Sans Mono',
       },
-      fontFamilyFallback: const ['Courier New', 'monospace'],
+      fontFamilyFallback: [
+        'Courier New',
+        'monospace',
+        // Not a font. re_editor draws its lines in new colours only once
+        // something about the font also changes.
+        '${colours.text} ${colours.underline}',
+      ],
     ),
     focusNode: controller._editor.focusNode,
     shortcutsActivatorsBuilder: const EditorShortcuts(),

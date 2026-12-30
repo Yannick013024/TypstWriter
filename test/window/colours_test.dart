@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:typst_writer/editor/editor.dart';
 
 import 'window_tester.dart';
 
@@ -57,6 +58,31 @@ void main() {
       },
     );
   }
+
+  testWindow(
+    'the text stays in its place at a switch',
+    // Lines that do not fit, so that re_editor cannot calculate their place.
+    text: '${'word ' * 40}\n' * 300,
+    (window) async {
+      final editor = find.byType(EditorView);
+      final scroll = window.tester
+          .stateList<ScrollableState>(
+            find.descendant(of: editor, matching: find.byType(Scrollable)),
+          )
+          .first
+          .position;
+      for (var i = 0; i < 40; i++) {
+        scroll.jumpTo(scroll.pixels + 200);
+        await window.tester.pump();
+      }
+      final before = scroll.pixels;
+      expect(before, greaterThan(1000));
+      setComputer(window.tester, dark: true);
+      await window.wait(milliseconds: 1000);
+      await window.wait(milliseconds: 1000);
+      expect(scroll.pixels, before);
+    },
+  );
 
   const green = Color(0xFF34C759);
   bool isGreen(Color colour) =>
