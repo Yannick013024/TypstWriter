@@ -72,8 +72,8 @@ void main() {
   }
 }
 
-/// The images come from a Mac. Windows and Linux draw the edges of letters
-/// slightly differently, so there 0.5% of the pixels may differ.
+/// The images come from a Mac, and there they must be exactly the same. Windows
+/// and Linux draw the edges of letters slightly differently.
 class _AlmostEqual extends LocalFileComparator {
   _AlmostEqual(Uri folder) : super(folder.resolve('images_test.dart'));
 
@@ -81,11 +81,10 @@ class _AlmostEqual extends LocalFileComparator {
   Future<bool> compare(Uint8List image, Uri golden) async {
     final approved = Uint8List.fromList(await getGoldenBytes(golden));
     final result = await GoldenFileComparator.compareLists(image, approved);
-    final limit = Platform.isMacOS ? 0 : 0.005;
-    if (result.passed || result.diffPercent <= limit) return true;
-    throw FlutterError(
-      '${await generateFailureOutput(result, golden, basedir)}\n'
-      '${await describeDifference(image, approved)}',
-    );
+    if (result.passed) return true;
+    final difference = await findDifference(image, approved);
+    if (!Platform.isMacOS && difference == null) return true;
+    final files = await generateFailureOutput(result, golden, basedir);
+    throw FlutterError('$files\n${difference ?? ''}');
   }
 }
