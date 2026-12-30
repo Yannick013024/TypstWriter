@@ -14,8 +14,12 @@ import 'window/texts.dart';
 Future<void> main(List<String> args) async {
   // Otherwise the language of the computer is not known yet.
   WidgetsFlutterBinding.ensureInitialized();
+  // Asked now, so that the answer comes while the rest starts.
+  final accent = accentAtStart();
   await RustLib.init();
-  runApp(await openPaper(args.firstOrNull ?? _samplePaper));
+  runApp(
+    await openPaper(args.firstOrNull ?? _samplePaper, accent: await accent),
+  );
 }
 
 /// The folder in which Flutter puts `assets/sample/` next to the program.
@@ -28,15 +32,17 @@ String get _samplePaper {
 }
 
 /// The window with this paper, or with the reason why it cannot be opened.
-Future<Widget> openPaper(String path) async {
+Future<Widget> openPaper(String path, {Color? accent}) async {
   try {
     final (:folder, :mainFile) = findPaper(path, Texts.ofComputer());
     final paper = await Paper.open(folder: folder, mainFile: mainFile);
     return WindowApp(
+      accent: accent,
       child: PaperWindow(paper: paper, text: await paper.text()),
     );
   } on Problem catch (problem) {
     return WindowApp(
+      accent: accent,
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),

@@ -7,13 +7,32 @@ import 'components.dart';
 import 'menu_bar.dart';
 import 'settings.dart';
 
-Future<Color?> readAccent() => DynamicColorPlugin.getAccentColor();
-Future<Color?> accentAtStart() => readAccent();
+/// The accent colour in the settings of the computer. Null if there is none, or if
+/// the computer cannot tell.
+Future<Color?> readAccent() async {
+  // Linux answers -1, -1, -1 for "none", and the package makes this yellow of it.
+  const none = Color(0xFFFFFF01);
+  try {
+    final accent = await DynamicColorPlugin.getAccentColor();
+    return accent == none ? null : accent;
+  } catch (_) {
+    // Also for a wrong type: a colour must never stop the app.
+    return null;
+  }
+}
+
+/// The same for the first image, which must not wait for a slow computer. Without
+/// this, the app starts in its own colour and changes right after that.
+Future<Color?> accentAtStart() => readAccent().timeout(
+  const Duration(milliseconds: 100),
+  onTimeout: () => null,
+);
 
 /// Everything around the content of the window.
 class WindowApp extends StatefulWidget {
   const WindowApp({super.key, this.font, this.accent, required this.child});
 
+  /// The accent colour of the computer, if it is known already.
   final Color? accent;
 
   /// The tests use Roboto. The app itself uses the font of the computer.
@@ -31,13 +50,14 @@ class _WindowAppState extends State<WindowApp> {
   @override
   void initState() {
     super.initState();
+    _settings.accent = widget.accent;
     // The user can change the accent colour while the app is open.
     _window = AppLifecycleListener(onResume: _readAccent);
     _readAccent();
   }
 
   Future<void> _readAccent() async {
-    final accent = await DynamicColorPlugin.getAccentColor();
+    final accent = await readAccent();
     if (mounted) _settings.accent = accent;
   }
 
