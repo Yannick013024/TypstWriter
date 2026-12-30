@@ -11,6 +11,7 @@ Features:
 2. Code editor with `re_editor` behind our own layer: 200-page paper, accents, underlining (depends on: 1)
 3. Typst part in Rust: compile, draw pages, report errors, guard the paper's folder (depends on: 1)
 4. Live page in the app (depends on: 2, 3)
+5. Simpler editor: the rules of `re_editor` where possible, and a small undo of our own (depends on: 4)
 
 Requirements:
 - R-001 (technical): The project MUST run the full test suite on every pull request into developer and main.
@@ -316,8 +317,8 @@ Requirements:
   Accepted when: 95% of 100 single edits in the 200-page paper meet the limit on both computers.
 - R-096 (W-002, W-007): The page MUST follow continuous typing within 1 second on an ordinary laptop.
   Accepted when: 95% of the updates during 1 minute of typing in the 200-page paper meet the limit on both computers.
-- R-097 (W-002, W-014): The editor MUST accept accents typed with dead keys on Windows and Linux.
-  Accepted when: `é`, `ë`, `à` and `ç` each appear as one letter on a real keyboard on both computers.
+- R-097 (W-002, W-014): The editor MUST accept accents, `^` and `~` typed with dead keys on Windows and Linux.
+  Accepted when: `é`, `ë`, `à` and `ç` each appear as one letter on a real keyboard on both computers, and `x^2` and `~x` contain the ordinary signs that Typst knows.
 - R-098 (W-008, W-009): Someone who knows Word but not Typst MUST be able to make a CAOS paper.
   Accepted when: a tester makes the paper from the definition of done and exports it to PDF within 45 minutes, without help and without typing Typst code.
 - R-099 (technical): A user MUST be able to install the app with only the written instructions.

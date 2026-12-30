@@ -12,7 +12,7 @@ Versions checked on 2026-12-28.
 | Design | `material_3_expressive`, behind our own layer | 1.2.5 | Has the Expressive components on all three platforms | Flutter's own Material 3, which is the fallback |
 | Page display | The Rust part renders pages to images with `typst-render` | 0.15.1 | Exactly the output of Typst | PDF viewer: slower and no link to the source |
 | Dark page | The Rust part recolours text and shapes in the compiled page before rendering, and leaves photos alone | – | Typst keeps photos separate from text and shapes, so the compiler stays unaltered | Inverting the whole image: also inverts photos. Changing colours in the paper: alters the PDF |
-| Undo | The history of `re_editor`, also for edits made in the page | 0.10.0 | Every edit in the page is an edit of the source | A history per side: undoes in the wrong order |
+| Undo | Our own small undo history, also for edits made in the page | – | Every edit in the page is an edit of the source | The history of `re_editor`: loses typed-over text and can freeze the app. A history per side: undoes in the wrong order |
 | Crash recovery | A recovery file per open paper, in the app's own data folder | – | Stays out of the paper's folder and git | Saving over the paper automatically: overwrites without asking |
 | Backend and API | Not needed | – | Everything runs on the user's computer | – |
 | Database and migrations | Not needed | – | Papers are `.typ` files, sources are `.bib` files, settings are a local file | SQLite: makes papers less portable |

@@ -140,7 +140,7 @@ Other input:
 
 - [x] Every MUST and MUST NOT has a passing test
 - [x] Every SHOULD and SHOULD NOT is met, or the deviation is explained
-- [x] The full test suite passes
+- [ ] The full test suite passes
 - [ ] The automated test run on the pull request is green
 - [x] The review has no blocking findings
 - [x] The programmer reviewed each feature before it was merged into the spec branch
@@ -411,7 +411,7 @@ Merged on 2026-12-29 as `2db95d1`, after 3 rounds with two independent reviewers
 
 Merged on 2026-12-30 as `2e8b347`, after 2 rounds with two independent reviewers. The programmer approved the merge after the reading guide, on the condition that the speed test passed.
 
-**Tests on the spec branch, on the Mac:** `cargo test` 65 passed, `flutter analyze` no issues, `flutter test` 561 passed. The 10 integration tests passed on `6763ad2`, which has the same code. GitHub has not tested this feature yet: that happens in pull request #8.
+**Tests on the spec branch, on the Mac:** `cargo test` 65 passed, `flutter analyze` no issues, `flutter test` 561 passed. The 10 integration tests passed on `6763ad2`, which has the same code. GitHub, `e8ddbe0` in pull request #8: red on Windows and Linux. The app does what D17 asks, but two tests in `integration_test/app_test.dart` ("R-004, D17") still expect `^` instead of `ˆ` on every system. The builder, both reviewers and the coordinator missed this. All other tests passed there.
 
 **R-003, R-007 and R-008, speed (task 5.6):** measured on `6763ad2` with `tool/test_macos.sh`, in a debug build, unlocked and on battery power.
 
