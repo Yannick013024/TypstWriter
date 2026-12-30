@@ -146,6 +146,8 @@ Requirements:
   Accepted when: after typing at 100 places on references, maths, quotation marks and generated text, the paper still compiles every time.
 - R-123 (W-026): The page SHOULD scroll along with the cursor in the editor.
   Accepted when: after placing the cursor in a paragraph on page 50 of the 200-page paper, that paragraph is visible in the page.
+- R-124 (W-026): The user MUST be able to turn scrolling along off.
+  Accepted when: after turning it off, the page stays in place when the cursor moves, also after a restart.
 
 ## Phase 5: Inserting
 Status: todo

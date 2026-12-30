@@ -27,7 +27,7 @@
 | W-023 | "a shared undo": one undo history for the page and the editor | Suggested by Claude, accepted by Yannick | high |
 | W-024 | Closing `$`, `(` and `"` automatically, with the cursor in the middle: "$ only prints $ and not $$ with the cursor in the middle, same goes for ( and "" | Yannick | medium |
 | W-025 | Searching in the text with Cmd+F | Yannick | high |
-| W-026 | The page scrolls along with the cursor in the editor | Yannick | medium |
+| W-026 | The page scrolls along with the cursor in the editor; "There should also be an option to turn this off" | Yannick | medium |
 | W-027 | "a menu screen [...] can be added in later phases of the project": a start screen with new, open and recent papers, style guides and settings (chosen from a list) | Yannick | medium |
 | W-028 | "check whether the styleguides are portable" | Yannick | high |
 | W-029 | "people who have little knowledge of typst should be able to specify their styleguide in some kind of menu"; "The main things (everything in [original name] style guide) has to be editable via a small window. The file that results from this can be edited in typst"; "The new options resulting from the styleguide are then visible in the edit styleguide window" | Yannick | high |
