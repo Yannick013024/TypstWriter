@@ -28,15 +28,20 @@ class Design extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isGrey = HSVColor.fromColor(mainColour).saturation < 0.1;
+    final scheme = ColorScheme.fromSeed(
+      seedColor: mainColour,
+      brightness: dark ? Brightness.dark : Brightness.light,
+      // tonalSpot is the usual one. It would make grey teal.
+      dynamicSchemeVariant: isGrey
+          ? DynamicSchemeVariant.neutral
+          : DynamicSchemeVariant.tonalSpot,
+    );
     final theme = M3EThemeData(
       colorScheme: M3EColorScheme.fromColorScheme(
-        ColorScheme.fromSeed(
-          seedColor: mainColour,
-          brightness: dark ? Brightness.dark : Brightness.light,
-          // tonalSpot is the usual one. It would make grey teal.
-          dynamicSchemeVariant: isGrey
-              ? DynamicSchemeVariant.neutral
-              : DynamicSchemeVariant.tonalSpot,
+        scheme.copyWith(
+          // The chosen lines of a menu, which are otherwise pink next to blue.
+          tertiaryContainer: scheme.secondaryContainer,
+          onTertiaryContainer: scheme.onSecondaryContainer,
         ),
       ),
     );
