@@ -377,6 +377,13 @@ class WindowTester {
   Future<void> wait({required int milliseconds}) =>
       tester.pump(Duration(milliseconds: milliseconds));
 
+  /// As on a real screen, with 60 frames per second.
+  Future<void> waitFrames(int count) async {
+    for (var i = 0; i < count; i++) {
+      await wait(milliseconds: 16);
+    }
+  }
+
   /// The cursor of re_editor keeps blinking until the editor is gone.
   Future<void> close() async {
     await tester.pumpWidget(const SizedBox());

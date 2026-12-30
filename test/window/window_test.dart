@@ -127,6 +127,55 @@ void main() {
     });
   });
 
+  // Two clicks can come before the app draws again.
+  group('a quick second click leaves no invisible menu, after', () {
+    for (final frames in const [0, 1, 2, 3, 12]) {
+      testWindow('$frames frames on the button', (window) async {
+        await window.type('a');
+        final button = window.tester.getCenter(window.button('Settings'));
+        await window.tester.tapAt(button);
+        await window.waitFrames(frames);
+        await window.tester.tapAt(button);
+        await window.waitFrames(60);
+
+        // At 0 frames the menu is still open.
+        await window.tester.tapAt(const Offset(20, 300));
+        await window.waitFrames(60);
+        expect(find.text('About TypstWriter'), findsNothing);
+        await window.keyboard.type('b');
+        expect(window.text, contains('b'));
+      });
+
+      testWindow('$frames frames next to the menu', (window) async {
+        await window.type('a');
+        await window.tester.tap(window.button('Settings'));
+        await window.waitFrames(frames);
+        await window.tester.tapAt(const Offset(700, 580));
+        await window.waitFrames(60);
+
+        await window.tester.tapAt(const Offset(700, 580));
+        await window.waitFrames(60);
+        expect(find.text('About TypstWriter'), findsNothing);
+        await window.keyboard.type('b');
+        expect(window.text, 'abstart');
+      });
+
+      testWindow('$frames frames on a line of the menu', (window) async {
+        await window.type('a');
+        await window.click(window.button('Settings'));
+        final line = window.tester.getCenter(find.text('Dark'));
+        await window.tester.tapAt(line);
+        await window.waitFrames(frames);
+        await window.tester.tapAt(line);
+        await window.waitFrames(60);
+
+        await window.expectDark(true);
+        await window.keyboard.type('b');
+        expect(window.text, 'abstart');
+      });
+    }
+  });
+
   // Windows says 0 x 0 when the user minimises the window.
   for (final size in const [Size.zero, Size(120, 80), Size(30, 600)]) {
     testWindow(
