@@ -139,33 +139,46 @@ class SettingsButton extends StatelessWidget {
     onPressed: () => _open(context),
   );
 
-  /// The choice only has effect once the menu is closing. The keyboard is then
-  /// back in the editor, and can go on to a dialog.
+  /// The menu lies in its own layer, as a dialog does. Not showM3EMenu: after a
+  /// quick second click, that leaves an invisible menu that takes every click.
   Future<void> _open(BuildContext context) async {
+    // A click can come before the app has drawn the open menu.
+    if (!ModalRoute.of(context)!.isCurrent) return;
     final button = context.findRenderObject()! as RenderBox;
-    MenuItem? chosen;
-    await showM3EMenu<Object>(
-      context: context,
-      anchor: button.localToGlobal(Offset.zero) & button.size,
-      // By default a menu is so small that it scrolls and cuts off long names.
-      themeOverride: const M3EMenuTheme(maxHeight: 800, maxWidth: 300),
-      preferredWidth: 300,
-      children: [
-        for (final section in menu)
-          M3EMenuGroup(
-            label: section.heading,
-            children: [
-              for (final item in section.items)
-                M3EMenuSelectable(
-                  label: item.name,
-                  value: item,
-                  selected: item.checked,
-                  onPressed: () => chosen = item,
-                ),
-            ],
-          ),
-      ],
+    final place = button.localToGlobal(Offset.zero) & button.size;
+    final chosen = await Navigator.push(
+      context,
+      PageRouteBuilder<MenuItem>(
+        opaque: false,
+        // The package moves the menu itself. This is the time to disappear.
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (context, _, _) => M3EMenuPopup<Object>(
+          anchor: place,
+          // By default a menu is so small that it scrolls and cuts off names.
+          themeOverride: const M3EMenuTheme(maxHeight: 800, maxWidth: 300),
+          preferredWidth: 300,
+          onSelected: (item) => Navigator.pop(context, item),
+          onDismiss: () => Navigator.pop(context),
+          onRemove: () {},
+          children: [
+            for (final section in menu)
+              M3EMenuGroup(
+                label: section.heading,
+                children: [
+                  for (final item in section.items)
+                    M3EMenuSelectable(
+                      label: item.name,
+                      value: item,
+                      selected: item.checked,
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
+    // The keyboard is back in the editor, and can go on to a dialog.
     chosen?.onChosen();
   }
 }
