@@ -26,6 +26,8 @@
 | W-022 | Unsaved text is back after a crash | Suggested by Claude, accepted by Yannick | high |
 | W-023 | "a shared undo": one undo history for the page and the editor | Suggested by Claude, accepted by Yannick | high |
 | W-024 | Closing `$`, `(` and `"` automatically, with the cursor in the middle: "$ only prints $ and not $$ with the cursor in the middle, same goes for ( and "" | Yannick | to be decided |
+| W-025 | Searching in the text with Cmd+F | Yannick | to be decided |
+| W-026 | The page scrolls along with the cursor in the editor | Yannick | to be decided |
 
 ## What students do today
 

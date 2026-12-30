@@ -13,3 +13,5 @@ Found while building phase 1.
   - macOS can send an accent and the next letter in one message or in two.
   - `UCKeyTranslate` in macOS tells for every installed layout what each key gives. A test tool can use that to try many layouts without a person at the keyboard. It does not replace a check with real key events.
   - Not looked at yet: on Windows, AltGr counts as Ctrl+Alt, and many European layouts need it for `[`, `]`, `{`, `}`, `@`, `#` or `\`. A shortcut with Ctrl+Alt can then block a character that Typst needs.
+- **Error message:** let the user copy its text (found in phase 1, feature 4).
+- **Real Windows or Linux computer:** the programmer does not have one, at least not during phase 2 (2026-12-30). Ask again while preparing this phase: speed and keyboard are not tried there yet.
