@@ -73,6 +73,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.8"
+  cupertino_ui:
+    dependency: transitive
+    description:
+      name: cupertino_ui
+      sha256: "97e193a476a8aae209594f9378dfffe4912ab9a4fe9616a8caacdcb788a8133f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.8"
+  dynamic_color:
+    dependency: "direct main"
+    description:
+      name: dynamic_color
+      sha256: "869b3bce0100eb519768ecd71c0111f0b5ea679f5f62e1f59c49d80067e730c5"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.1.0"
   fake_async:
     dependency: transitive
     description:
@@ -89,6 +105,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.1"
+  fixed_ticker:
+    dependency: transitive
+    description:
+      name: fixed_ticker
+      sha256: "9811644dd4a04d1a2a8da22e72ae69d7e5b2b7e763f67d90c78ab1fba72f830a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.1"
   flutter:
     dependency: "direct main"
     description: flutter
@@ -107,6 +131,11 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.0.0"
+  flutter_localizations:
+    dependency: transitive
+    description: flutter
+    source: sdk
+    version: "0.0.0"
   flutter_rust_bridge:
     dependency: "direct main"
     description:
@@ -146,6 +175,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  intl:
+    dependency: transitive
+    description:
+      name: intl
+      sha256: "1ca20c894b1717686a2319b8548763d812bc0aabdac580420a44c5178c57a867"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.20.3"
   isolate_contactor:
     dependency: transitive
     description:
@@ -218,6 +255,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.12.20"
+  material_3_expressive:
+    dependency: "direct main"
+    description:
+      name: material_3_expressive
+      sha256: "85703edd8991178a333b07de62697b99ab8837fc3dad3aeac4d9065eaa2687a2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.5"
   material_color_utilities:
     dependency: transitive
     description:
@@ -226,6 +271,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.0"
+  material_new_shapes:
+    dependency: transitive
+    description:
+      name: material_new_shapes
+      sha256: e4bc375205e187e8fb232573387112dd8c0dd45b03af8aa2b3c79eb4b9e3e0dc
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0"
+  material_ui:
+    dependency: transitive
+    description:
+      name: material_ui
+      sha256: "78e38fa3f51c5210da9f4880a5ced6104286d03bec9852bc36339f204e80c626"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.14.0"
   meta:
     dependency: transitive
     description:
@@ -234,6 +295,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.19.0"
+  motor:
+    dependency: transitive
+    description:
+      name: motor
+      sha256: "73add75d2e418b5edb1e6638703974524be1e262445aa88904ab4455e1db6dbf"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.0"
   native_toolchain_rust:
     dependency: transitive
     description:
@@ -417,4 +486,4 @@ packages:
     version: "3.1.4"
 sdks:
   dart: ">=3.14.4 <4.0.0"
-  flutter: ">=3.18.0-18.0.pre.54"
+  flutter: ">=3.47.0"

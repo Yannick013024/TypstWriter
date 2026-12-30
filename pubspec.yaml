@@ -14,6 +14,10 @@ dependencies:
   flutter_rust_bridge_hooks: 2.13.0
   # Only lib/editor may use it, so that another editor could replace it.
   re_editor: 0.10.0
+  # Only lib/window/components.dart may use it, for the same reason.
+  material_3_expressive: 1.2.5
+  # The accent colour of the computer.
+  dynamic_color: 2.1.0
 
 dev_dependencies:
   flutter_test:
@@ -23,6 +27,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
 flutter:
+  # The icons of Material.
+  uses-material-design: true
   assets:
     # The paper that the app starts with.
     - assets/sample/
