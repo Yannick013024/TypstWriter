@@ -1,5 +1,8 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:typst_writer/window/app.dart';
 
 import 'window_tester.dart';
 
@@ -121,4 +124,42 @@ void main() {
     await window.wait(milliseconds: 1000);
     expect(find.byType(M3EDialog), findsOneWidget);
   });
+
+  testWindow('R-004: the keys and accents work with the menu bar', (
+    window,
+  ) async {
+    const command = LogicalKeyboardKey.meta;
+    await window.type('ab');
+    await window.press(LogicalKeyboardKey.keyZ, command);
+    expect(window.text, 'start');
+    await window.press(LogicalKeyboardKey.keyA, command);
+    await window.press(LogicalKeyboardKey.keyC, command);
+    expect(window.clipboard, 'start');
+    await window.press(LogicalKeyboardKey.keyV, command);
+    await window.press(LogicalKeyboardKey.keyV, command);
+    expect(window.text, 'startstart');
+    await window.keyboard.typeOnMac("'e");
+    expect(window.text, 'startstarté');
+  });
+
+  testWidgets(
+    'no menu bar on Windows and Linux',
+    (tester) async {
+      final messages = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.menu,
+        (call) async {
+          messages.add(call);
+          return null;
+        },
+      );
+      await tester.pumpWidget(const WindowApp(child: SizedBox()));
+      await tester.pump();
+      expect(messages, isEmpty);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+    }),
+  );
 }
