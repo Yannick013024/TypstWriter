@@ -141,20 +141,30 @@ class SettingsButton extends StatefulWidget {
 }
 
 class _SettingsButtonState extends State<SettingsButton> {
+  /// The release of a key can go to another program. So coming back frees all.
+  late final AppLifecycleListener _back;
+
   // Before the editor or anything else gets the key.
   @override
   void initState() {
     super.initState();
+    _back = AppLifecycleListener(onResume: _usedKeys.clear);
     FocusManager.instance.addEarlyKeyEventHandler(_onKey);
   }
 
   @override
   void dispose() {
     FocusManager.instance.removeEarlyKeyEventHandler(_onKey);
+    _back.dispose();
     super.dispose();
   }
 
   KeyEventResult _onKey(KeyEvent key) {
+    if (key is! KeyRepeatEvent) {
+      _usedKeys.remove(key.physicalKey);
+    } else if (_usedKeys.contains(key.physicalKey)) {
+      return KeyEventResult.handled;
+    }
     final onMac = defaultTargetPlatform == TargetPlatform.macOS;
     final keys = SingleActivator(
       LogicalKeyboardKey.comma,
@@ -232,11 +242,17 @@ class _SettingsButtonState extends State<SettingsButton> {
   }
 }
 
+/// The keys that were down when a menu or dialog closed. Until the user releases
+/// them, they do nothing more: a held Enter would type line breaks in the paper.
+final _usedKeys = <PhysicalKeyboardKey>{};
+
 /// Closes the menu or dialog of [context], with the line that the user chose. A
 /// second command can come before the app draws again, for example from a screen
 /// reader. Without the check, that would close the window itself.
 void _close(BuildContext context, [Object? chosen]) {
-  if (ModalRoute.of(context)!.isCurrent) Navigator.pop(context, chosen);
+  if (!ModalRoute.of(context)!.isCurrent) return;
+  _usedKeys.addAll(HardwareKeyboard.instance.physicalKeysPressed);
+  Navigator.pop(context, chosen);
 }
 
 /// Closes the menu of a [SettingsButton] if it is open. A dialog stays open.
