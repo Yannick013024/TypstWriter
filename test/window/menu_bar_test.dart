@@ -11,6 +11,8 @@ void main() {
     'TypstWriter': [
       'About TypstWriter',
       '-',
+      'Settings… ⌘,',
+      '-',
       'Hide TypstWriter ⌘H',
       'Hide Others ⌥⌘H',
       'Show All',
@@ -31,6 +33,8 @@ void main() {
   const dutch = {
     'TypstWriter': [
       'Over TypstWriter',
+      '-',
+      'Instellingen… ⌘,',
       '-',
       'Verberg TypstWriter ⌘H',
       'Verberg andere ⌥⌘H',
@@ -156,6 +160,76 @@ void main() {
     expect(find.byType(M3EDialog), findsNothing);
     await window.keyboard.type('b');
     expect(window.text, 'abstart');
+  });
+
+  group('R-014: Settings… in the menu bar', () {
+    const command = LogicalKeyboardKey.metaLeft;
+    const comma = LogicalKeyboardKey.comma;
+    final menu = find.text('Dark');
+
+    testWindow('opens the menu of the gear, and Esc goes back to the text', (
+      window,
+    ) async {
+      await window.type('a');
+      await window.chooseInMenuBar('Settings…');
+      await window.waitFrames(60);
+      expect(menu, findsOneWidget);
+      await window.press(LogicalKeyboardKey.escape);
+      await window.waitFrames(60);
+      expect(menu, findsNothing);
+      await window.keyboard.type('b');
+      expect(window.text, 'abstart');
+    });
+
+    // macOS only gives the keys to the menu bar if the app does not use them.
+    testWindow('and its keys open the menu once', (window) async {
+      await window.type('a');
+      await window.press(comma, command);
+      await window.chooseInMenuBar('Settings…');
+      await window.waitFrames(60);
+      await window.chooseInMenuBar('Settings…');
+      await window.press(comma, command);
+      await window.waitFrames(60);
+      expect(menu, findsOneWidget);
+      await window.press(LogicalKeyboardKey.escape);
+      await window.waitFrames(60);
+      expect(menu, findsNothing);
+      expect(window.text, 'astart');
+    });
+
+    testWindow('does nothing over the dialog', (window) async {
+      await window.chooseInMenuBar('About TypstWriter');
+      await window.waitFrames(60);
+      await window.chooseInMenuBar('Settings…');
+      await window.waitFrames(60);
+      expect(menu, findsNothing);
+      expect(find.byType(M3EDialog), findsOneWidget);
+    });
+
+    testWindow('ends an accent that waits for its letter', (window) async {
+      await window.type('');
+      await window.keyboard.typeOnMac("'");
+      await window.chooseInMenuBar('Settings…');
+      await window.waitFrames(60);
+      await window.press(LogicalKeyboardKey.escape);
+      await window.waitFrames(60);
+      await window.keyboard.typeOnMac('e');
+      expect(window.text, "'estart");
+    });
+
+    testWindow('works with a minimised window', (window) async {
+      final view = window.tester.view;
+      final normal = view.physicalSize;
+      view.physicalSize = Size.zero;
+      await window.waitFrames(10);
+      await window.chooseInMenuBar('Settings…');
+      await window.waitFrames(60);
+      view.physicalSize = normal;
+      await window.waitFrames(10);
+      expect(menu, findsOneWidget);
+      await window.click(menu);
+      await window.expectDark(true);
+    });
   });
 
   testWindow('R-004: the keys and accents work with the menu bar', (
