@@ -29,6 +29,22 @@ abstract interface class Texts {
   String get aboutText;
   String get close;
 
+  // The menu bar of the Mac.
+  String get hideApp;
+  String get hideOthers;
+  String get showAll;
+  String get quit;
+  String get edit;
+  String get undo;
+  String get redo;
+  String get cut;
+  String get copy;
+  String get paste;
+  String get selectAll;
+  String get window;
+  String get minimise;
+  String get zoom;
+
   // The messages in the window.
   String get nothingIsSaved;
   String get busy;
@@ -72,6 +88,35 @@ class EnglishTexts implements Texts {
       'A Typst editor for papers. Free software under the Apache 2.0 licence.';
   @override
   String get close => 'Close';
+
+  @override
+  String get hideApp => 'Hide TypstWriter';
+  @override
+  String get hideOthers => 'Hide Others';
+  @override
+  String get showAll => 'Show All';
+  @override
+  String get quit => 'Quit TypstWriter';
+  @override
+  String get edit => 'Edit';
+  @override
+  String get undo => 'Undo';
+  @override
+  String get redo => 'Redo';
+  @override
+  String get cut => 'Cut';
+  @override
+  String get copy => 'Copy';
+  @override
+  String get paste => 'Paste';
+  @override
+  String get selectAll => 'Select All';
+  @override
+  String get window => 'Window';
+  @override
+  String get minimise => 'Minimise';
+  @override
+  String get zoom => 'Zoom';
 
   @override
   String get nothingIsSaved =>
@@ -130,6 +175,35 @@ class DutchTexts implements Texts {
       'Vrije software onder de Apache 2.0-licentie.';
   @override
   String get close => 'Sluiten';
+
+  @override
+  String get hideApp => 'Verberg TypstWriter';
+  @override
+  String get hideOthers => 'Verberg andere';
+  @override
+  String get showAll => 'Toon alles';
+  @override
+  String get quit => 'Stop TypstWriter';
+  @override
+  String get edit => 'Wijzig';
+  @override
+  String get undo => 'Herstel';
+  @override
+  String get redo => 'Opnieuw';
+  @override
+  String get cut => 'Knip';
+  @override
+  String get copy => 'Kopieer';
+  @override
+  String get paste => 'Plak';
+  @override
+  String get selectAll => 'Selecteer alles';
+  @override
+  String get window => 'Venster';
+  @override
+  String get minimise => 'Minimaliseer';
+  @override
+  String get zoom => 'Zoom';
 
   @override
   String get nothingIsSaved =>

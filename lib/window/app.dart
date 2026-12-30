@@ -2,6 +2,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/widgets.dart';
 
 import 'components.dart';
+import 'menu_bar.dart';
 import 'settings.dart';
 
 /// Everything around the content of the window.
@@ -64,7 +65,7 @@ class _WindowAppState extends State<WindowApp> {
         },
       ),
     ),
-    home: _Background(child: widget.child),
+    home: _Background(child: MacMenuBar(child: widget.child)),
     pageRouteBuilder: <T>(settings, page) => PageRouteBuilder<T>(
       settings: settings,
       pageBuilder: (context, _, _) => page(context),
