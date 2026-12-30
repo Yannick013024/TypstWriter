@@ -1,4 +1,6 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 
@@ -34,6 +36,28 @@ void main() {
     // A click next to the menu closes it, and does nothing else.
     await window.clickAt(const Offset(20, 300));
     expect(find.text('About TypstWriter'), findsNothing);
+  });
+
+  group('R-014: the whole menu is visible, without a text cut off, in', () {
+    for (final language in const [Locale('en'), Locale('nl')]) {
+      testWindow('$language', languages: [language], roboto: true, (
+        window,
+      ) async {
+        await window.click(find.byType(M3EIconButton));
+        final lines = find.descendant(
+          of: find.byWidgetPredicate((widget) => widget is M3EMenuPopup),
+          matching: find.byType(RichText),
+        );
+        expect(lines, findsAtLeast(8));
+        expect(lines.hitTestable(), findsExactly(lines.evaluate().length));
+        for (final line in window.tester.renderObjectList<RenderParagraph>(
+          lines,
+        )) {
+          final text = line.text.toPlainText();
+          expect(line.didExceedMaxLines, false, reason: text);
+        }
+      });
+    }
   });
 
   group('R-014: the dialog about the app closes with', () {

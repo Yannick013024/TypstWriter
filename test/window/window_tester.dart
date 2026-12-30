@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -14,12 +16,14 @@ import '../page/fake_paper.dart';
 
 /// The window on a simulated Mac, with a stand-in for Rust. [languages] is what
 /// the user chose in the settings of the computer, the first choice first, and
-/// [dark] whether the computer is in dark mode.
+/// [dark] whether the computer is in dark mode. With [roboto], the texts have
+/// their real width and look. Otherwise every letter is a square.
 void testWindow(
   String name,
   Future<void> Function(WindowTester window) test, {
   List<Locale> languages = const [Locale('en', 'US')],
   bool dark = false,
+  bool roboto = false,
 }) {
   testWidgets(name, (tester) async {
     tester.platformDispatcher.localesTestValue = languages;
@@ -29,16 +33,40 @@ void testWindow(
       ..physicalSize = const Size(1000, 600)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    if (roboto) await tester.runAsync(_loadRoboto);
     final window = WindowTester(tester);
     await tester.pumpWidget(
-      WindowApp(
-        child: PaperWindow(paper: window.typst, text: 'start'),
+      DefaultTextStyle(
+        style: TextStyle(fontFamily: roboto ? 'Roboto' : null),
+        child: WindowApp(
+          child: PaperWindow(paper: window.typst, text: 'start'),
+        ),
       ),
     );
     await tester.pump();
     await test(window);
     await window.close();
   }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
+}
+
+/// Tests cannot use the font of the computer. Flutter itself comes with Roboto,
+/// so this needs no font in the project.
+Future<void> _loadRoboto() async {
+  final fonts =
+      '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+  Future<void> load(String name, List<String> files) {
+    final loader = FontLoader(name);
+    for (final file in files) {
+      final bytes = File('$fonts/$file').readAsBytesSync();
+      loader.addFont(Future.value(ByteData.sublistView(bytes)));
+    }
+    return loader.load();
+  }
+
+  const roboto = ['Roboto-Regular.ttf', 'Roboto-Medium.ttf'];
+  await load('Roboto', roboto);
+  await load('Menlo', roboto); // The editor.
+  await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
 }
 
 /// Puts the simulated computer in dark or light mode.
