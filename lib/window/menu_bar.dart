@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'settings.dart';
+import 'toolbar.dart';
 
 /// The menu bar at the top of the screen of a Mac. Windows and Linux have none.
 class MacMenuBar extends StatelessWidget {
@@ -19,24 +20,25 @@ class MacMenuBar extends StatelessWidget {
         PlatformMenu(
           label: 'TypstWriter',
           menus: [
-            PlatformMenuItem(label: texts.about),
+            PlatformMenuItem(
+              label: texts.about,
+              onSelected: () {
+                // Not if the dialog is already open.
+                if (ModalRoute.of(context)!.isCurrent) showAbout(context);
+              },
+            ),
             PlatformMenuItemGroup(
               members: [
-                PlatformMenuItem(
-                  label: texts.hideApp,
-                  shortcut: _command(LogicalKeyboardKey.keyH),
+                _forMacOS(texts.hideApp, 'hide:', _command(_Key.keyH)),
+                _forMacOS(
+                  texts.hideOthers,
+                  'hideOtherApplications:',
+                  _command(_Key.keyH, alt: true),
                 ),
-                PlatformMenuItem(
-                  label: texts.hideOthers,
-                  shortcut: _command(LogicalKeyboardKey.keyH, alt: true),
-                ),
-                PlatformMenuItem(label: texts.showAll),
+                _forMacOS(texts.showAll, 'unhideAllApplications:'),
               ],
             ),
-            PlatformMenuItem(
-              label: texts.quit,
-              shortcut: _command(LogicalKeyboardKey.keyQ),
-            ),
+            _forMacOS(texts.quit, 'terminate:', _command(_Key.keyQ)),
           ],
         ),
         PlatformMenu(
@@ -44,42 +46,29 @@ class MacMenuBar extends StatelessWidget {
           menus: [
             PlatformMenuItemGroup(
               members: [
-                PlatformMenuItem(
-                  label: texts.undo,
-                  shortcut: _command(LogicalKeyboardKey.keyZ),
-                ),
-                PlatformMenuItem(
-                  label: texts.redo,
-                  shortcut: _command(LogicalKeyboardKey.keyZ, shift: true),
-                ),
+                _forEditor(texts.undo, _undo, _command(_Key.keyZ)),
+                _forEditor(texts.redo, _redo, _command(_Key.keyZ, shift: true)),
               ],
             ),
-            PlatformMenuItem(
-              label: texts.cut,
-              shortcut: _command(LogicalKeyboardKey.keyX),
+            _forEditor(texts.cut, _cut, _command(_Key.keyX)),
+            _forEditor(
+              texts.copy,
+              CopySelectionTextIntent.copy,
+              _command(_Key.keyC),
             ),
-            PlatformMenuItem(
-              label: texts.copy,
-              shortcut: _command(LogicalKeyboardKey.keyC),
-            ),
-            PlatformMenuItem(
-              label: texts.paste,
-              shortcut: _command(LogicalKeyboardKey.keyV),
-            ),
-            PlatformMenuItem(
-              label: texts.selectAll,
-              shortcut: _command(LogicalKeyboardKey.keyA),
-            ),
+            _forEditor(texts.paste, _paste, _command(_Key.keyV)),
+            _forEditor(texts.selectAll, _selectAll, _command(_Key.keyA)),
           ],
         ),
         PlatformMenu(
           label: texts.window,
           menus: [
-            PlatformMenuItem(
-              label: texts.minimise,
-              shortcut: _command(LogicalKeyboardKey.keyM),
+            _forMacOS(
+              texts.minimise,
+              'performMiniaturize:',
+              _command(_Key.keyM),
             ),
-            PlatformMenuItem(label: texts.zoom),
+            _forMacOS(texts.zoom, 'performZoom:'),
           ],
         ),
       ],
@@ -87,9 +76,45 @@ class MacMenuBar extends StatelessWidget {
     );
   }
 
+  static const _byMenu = SelectionChangedCause.toolbar;
+  static const _undo = UndoTextIntent(_byMenu);
+  static const _redo = RedoTextIntent(_byMenu);
+  static const _cut = CopySelectionTextIntent.cut(_byMenu);
+  static const _paste = PasteTextIntent(_byMenu);
+  static const _selectAll = SelectAllTextIntent(_byMenu);
+
   static SingleActivator _command(
     LogicalKeyboardKey key, {
     bool shift = false,
     bool alt = false,
   }) => SingleActivator(key, meta: true, shift: shift, alt: alt);
+
+  /// A line for what has the keyboard: the editor, or nothing in a dialog.
+  static PlatformMenuItem _forEditor(
+    String name,
+    Intent command,
+    SingleActivator keys,
+  ) => PlatformMenuItem(
+    label: name,
+    shortcut: keys,
+    onSelected: () {
+      final place = FocusManager.instance.primaryFocus?.context;
+      if (place != null) Actions.maybeInvoke(place, command);
+    },
+  );
+
+  /// A line for macOS itself. [command] is the name that macOS has for it, and
+  /// macos/Runner/MainFlutterWindow.swift passes it on.
+  static PlatformMenuItem _forMacOS(
+    String name,
+    String command, [
+    SingleActivator? keys,
+  ]) => PlatformMenuItem(
+    label: name,
+    shortcut: keys,
+    onSelected: () => _macOS.invokeMethod<void>(command),
+  );
+  static const _macOS = MethodChannel('typstwriter/mac');
 }
+
+typedef _Key = LogicalKeyboardKey;

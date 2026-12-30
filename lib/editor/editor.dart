@@ -112,7 +112,7 @@ class EditorView extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.passthrough,
     children: [
-      _editor(),
+      Actions(actions: _actions, child: _editor()),
       // re_editor ignores the mouse while an accent waits for its letter. This
       // layer lies on top, gets every click first, and ends the waiting.
       Positioned.fill(
@@ -123,6 +123,29 @@ class EditorView extends StatelessWidget {
       ),
     ],
   );
+
+  /// The commands of Flutter that also come from outside the editor, such as from
+  /// the menu bar of the Mac. A key does not come here: re_editor takes it.
+  Map<Type, Action<Intent>> get _actions {
+    final editor = controller._editor;
+    Action<T> run<T extends Intent>(void Function(T intent) command) =>
+        CallbackAction<T>(
+          onInvoke: (intent) {
+            editor.clearComposing(); // As at a click.
+            command(intent);
+            return null;
+          },
+        );
+    return {
+      UndoTextIntent: run<UndoTextIntent>((_) => editor.undo()),
+      RedoTextIntent: run<RedoTextIntent>((_) => editor.redo()),
+      CopySelectionTextIntent: run<CopySelectionTextIntent>(
+        (intent) => intent.collapseSelection ? editor.cut() : editor.copy(),
+      ),
+      PasteTextIntent: run<PasteTextIntent>((_) => editor.paste()),
+      SelectAllTextIntent: run<SelectAllTextIntent>((_) => editor.selectAll()),
+    };
+  }
 
   Widget _editor() => re.CodeEditor(
     controller: controller._editor,

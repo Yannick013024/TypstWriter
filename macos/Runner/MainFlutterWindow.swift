@@ -20,6 +20,16 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
+    // The lines of the menu bar for macOS itself, such as "hide:". They come from
+    // lib/window/menu_bar.dart.
+    FlutterMethodChannel(
+      name: "typstwriter/mac",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    ).setMethodCallHandler { call, result in
+      NSApp.sendAction(Selector(call.method), to: nil, from: nil)
+      result(nil)
+    }
+
     super.awakeFromNib()
   }
 }
