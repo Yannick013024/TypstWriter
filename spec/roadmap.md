@@ -3,7 +3,7 @@
 Statuses: todo, in progress, in review, done
 
 ## Phase 1: Foundation
-Status: in progress
+Status: in review
 Goal: you type Typst code on the left and see the real page on the right.
 
 Features:

@@ -109,7 +109,7 @@ Other input:
 | D9 Key right after a waiting accent | U.S. International – PC: `"`+Enter, and `"`+Backspace | The quote and a new line. With Backspace the waiting quote disappears and nothing else | Decision, 2026-12-28 |
 | D10 Whole words with accents | The cursor behind `één`, also with a loose accent: Option+Backspace, or Option+arrow. On Windows and Linux Ctrl instead of Option | The whole word is removed or jumped over | Decision, 2026-12-28 |
 | D11 Font of the editor | `iiii` and `WWWW` | The same width. Menlo on macOS, Consolas on Windows, DejaVu Sans Mono on Linux | Decision, 2026-12-28 |
-| D12 Backspace and Delete | Backspace directly after the opening symbol of `()`, `""`, `( )`, `(a)`, `[]`, `{}` and `''`, Backspace in an indent of 4 spaces, and Delete in front of 2 spaces | The rules of `re_editor`: both symbols disappear with `()`, `""`, `[]`, `{}`, `''` and ` `` `, if nothing is between them, not even a space. Backspace in the indent removes 2 spaces, and Delete in front of 2 spaces removes both. In every other case one character | Decision, changed on 2026-12-29 |
+| D12 Backspace and Delete | Backspace directly after the opening symbol of `()`, `""`, `( )`, `(a)`, `[]`, `{}` and `''`, Backspace in an indent of 4 spaces, and Delete in front of 2 spaces | The rules of `re_editor`: both symbols disappear with `()`, `""`, `[]`, `{}`, `''` and ` `` `, if nothing is between them, not even a space. Backspace in the indent removes 2 spaces, and Delete removes 2 spaces if the number of spaces behind the cursor is even. In every other case one character | Decision, changed on 2026-12-29 |
 | D13 Quotes of two texts | `"a""b"` with the cursor between the two middle quotes, Backspace | Both quotes disappear, as `re_editor` does. Accepted until phase 3 | Decision, changed on 2026-12-29 |
 | D14 Apostrophe in a word | Option+Backspace or Option+arrow behind `foto's`. On Windows and Linux Ctrl | `foto's` is one word | Decision, 2026-12-29 |
 | D15 Undo out of sight | Edit line 1 of a long text, scroll down or click far away, undo | The text scrolls to the change, and the cursor stands there. The same with redo | Decision, 2026-12-29 |
@@ -138,12 +138,12 @@ Other input:
 
 ## Ready to merge when
 
-- [ ] Every MUST and MUST NOT has a passing test
+- [x] Every MUST and MUST NOT has a passing test
 - [x] Every SHOULD and SHOULD NOT is met, or the deviation is explained
-- [ ] The full test suite passes
+- [x] The full test suite passes
 - [ ] The automated test run on the pull request is green
-- [ ] The review has no blocking findings
-- [ ] The programmer reviewed each feature before it was merged into the spec branch
+- [x] The review has no blocking findings
+- [x] The programmer reviewed each feature before it was merged into the spec branch
 - [ ] The programmer did the manual checks
 
 ## Results
@@ -404,3 +404,54 @@ Merged on 2026-12-29 as `2db95d1`, after 3 rounds with two independent reviewers
 - As a wish: the page scrolls along with the cursor in the editor. Zoom buttons are not needed yet.
 
 **Not tested:** a real Windows or Linux computer by hand, a real small screen, and dictation.
+
+### Feature 5: Simpler editor
+
+Merged on 2026-12-30 as `2e8b347`, after 2 rounds with two independent reviewers. The programmer approved the merge after the reading guide, on the condition that the speed test passed.
+
+**Tests on the spec branch, on the Mac:** `cargo test` 65 passed, `flutter analyze` no issues, `flutter test` 561 passed. The 10 integration tests passed on `6763ad2`, which has the same code. GitHub has not tested this feature yet: that happens in pull request #8.
+
+**R-003, R-007 and R-008, speed (task 5.6):** measured on `6763ad2` with `tool/test_macos.sh`, in a debug build, unlocked and on battery power.
+
+| Requirement | Limit | 95% within | Median | Slowest | Before this feature, `77a6ae6` |
+|---|---|---|---|---|---|
+| R-003, a letter in the editor | 50 ms | 17.7 ms | 10.8 | 35.2 | 17.5 ms |
+| R-007, a single edit in the page | 300 ms | 176 ms | 152 | 192 | 175 ms |
+| R-008, 1 minute of typing | 500 ms | 188 ms | 134 | 215 | 169 ms |
+
+- Two other runs were red and do not count as a measurement: one on `77a6ae6` while the programmer used the Mac (118 ms for R-003 and 1,039 ms for R-008), and one on `6763ad2` with a locked screen (219, 849 and 1,803 ms). All their other tests passed.
+
+**TDD:** 9 test commits, of which 7 have a test that failed first. The failures in the message of `899b184` came from code that was not committed: its three new tests pass at that commit. The exceptions:
+
+| Requirement | Test | Why it passed at once | How it was checked | Commit |
+|---|---|---|---|---|
+| R-004, D8 | Another line is a new step | The code already did this | **No planted mistake** | `aa8de2c` |
+| R-004, D8 | Typing after redo; typing, pasting and typing; undo, click, undo | The code already did this | Planted mistakes, all caught | `899b184`, `a557474` |
+| R-004, D9 | Backspace on a waiting `'` and `` ` `` | The rule for `"` covers them | Planted mistake, caught | `c9b8925` |
+| R-005, D4 | Three tests of the new underline function | Written with the refactoring | Planted mistakes, all caught | `22c05db` |
+| R-005, D4 | Typing the last letter of the word again | The code already did this | Planted mistake, caught | `a557474` |
+| R-004, D8 | A short pause around an accent | The code already did this | Planted mistake, caught | `58e6578` |
+| R-004, D8 | 28 of the 40 random series of undo | The other 12 failed first | Planted mistakes, all caught | `d5e3725` |
+
+**Review findings:**
+
+- Round 1: 4 blocking, all caused by the undo of `re_editor`. Text that was typed over could not be brought back, Cmd+X or Cmd+D after undo froze the app next to an emoji or a loose accent, redo scrolled away from the change, and undo with nothing left jumped to the top. The programmer chose a small undo of our own.
+- Round 2: none. The reviewers planted 37 realistic mistakes and the tests caught 36. The missed one was a limit of 100 steps, which the code does not have.
+
+**Accepted or left as it is:**
+
+- Typing the same text over a selection gives a small oddity in undo. No text is lost.
+- Older: a waiting `~` disappears right in front of a loose accent without a letter. Very unlikely.
+- Older: memory grows in a very long session, to about 2.7 GB after 5,000 steps in 575,000 characters in a test build.
+
+**Deviations:** 331 lines of app code less in total, as planned (about 300). The tests became 27 lines shorter. The undo of `re_editor` was built first and then replaced (5.1).
+
+**Decisions of the programmer:** the rows of 2026-12-29 under Decisions in `requirements.md`, D4, D8, D12, D13, D17 and D18. Kept as built: undo after typing over text selects the old text again, typing and deleting are separate steps, Option+Backspace is always its own step, and the rule of Delete in D12.
+
+**For yannick-replanning:**
+
+- `tech-stack.md` still names the history of `re_editor` for undo.
+- Phase 2: undo buttons need `canUndo` and `canRedo` of our own, because those of `re_editor` answer for its own history. Measure the memory of undo in a release build.
+- `tool/test_macos.sh` measures the speed without a warning if the screen is locked or the Mac is in use.
+
+**Not tested:** Delete in front of more than 2 spaces, and this feature by hand on Windows or Linux. The manual checks are still open.
