@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart'
@@ -125,8 +127,9 @@ class MenuItem {
   final bool checked;
 }
 
-/// The button with a gear in the toolbar. It opens a menu below itself.
-class SettingsButton extends StatelessWidget {
+/// The button with a gear in the toolbar. It opens a menu below itself, also with
+/// Cmd+, on a Mac and Ctrl+, on Windows and Linux.
+class SettingsButton extends StatefulWidget {
   const SettingsButton({super.key, required this.name, required this.menu});
 
   /// In the tooltip, and for screen readers.
@@ -134,18 +137,51 @@ class SettingsButton extends StatelessWidget {
   final List<MenuSection> menu;
 
   @override
+  State<SettingsButton> createState() => _SettingsButtonState();
+}
+
+class _SettingsButtonState extends State<SettingsButton> {
+  // Before the editor or anything else gets the key.
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addEarlyKeyEventHandler(_onKey);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_onKey);
+    super.dispose();
+  }
+
+  KeyEventResult _onKey(KeyEvent key) {
+    final onMac = defaultTargetPlatform == TargetPlatform.macOS;
+    final keys = SingleActivator(
+      LogicalKeyboardKey.comma,
+      meta: onMac,
+      control: !onMac,
+      includeRepeats: false,
+    );
+    if (!keys.accepts(key, HardwareKeyboard.instance)) {
+      return KeyEventResult.ignored;
+    }
+    _open();
+    return KeyEventResult.handled;
+  }
+
+  @override
   Widget build(BuildContext context) => M3EIconButton(
     icon: const Icon(M3EIcons.settings),
     variant: M3EIconButtonVariant.tonal,
-    tooltip: name,
-    onPressed: () => _open(context),
+    tooltip: widget.name,
+    onPressed: _open,
   );
 
   /// The menu lies in its own layer, as a dialog does. Not showM3EMenu: after a
   /// quick second click, that leaves an invisible menu that takes every click.
-  Future<void> _open(BuildContext context) async {
-    // A screen reader can press the button again before the app has drawn the
-    // open menu. That would open a second one.
+  Future<void> _open() async {
+    // Not over an open menu or dialog. A screen reader can also press the button
+    // again before the app has drawn the open menu.
     if (!ModalRoute.of(context)!.isCurrent) return;
     // The computer can make texts larger. 260 is for the longest name, 40 for the
     // check mark and the edges, and 32 for a heading. The menu itself stays 12
@@ -175,7 +211,7 @@ class SettingsButton extends StatelessWidget {
           onDismiss: () => _close(context),
           onRemove: () {},
           children: [
-            for (final section in menu)
+            for (final section in widget.menu)
               M3EMenuGroup(
                 label: section.heading,
                 children: [
@@ -228,6 +264,7 @@ Future<void> showMessage(
       actions: [
         M3EButton(
           style: M3EButtonStyle.filled,
+          autofocus: true, // For Enter.
           onPressed: () => _close(context),
           child: Text(close),
         ),
