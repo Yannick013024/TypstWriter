@@ -30,6 +30,21 @@ void main() {
     expect(window.height, screen.height > 900 ? 720 : lessThan(screen.height));
   }, skip: !Platform.isMacOS);
 
+  testWidgets('a line of the menu bar reaches macOS', (tester) async {
+    Future<void> zoom() async {
+      final before = tester.view.physicalSize;
+      await const MethodChannel('typstwriter/mac')
+          .invokeMethod<void>('performZoom:');
+      await _until(tester, () => tester.view.physicalSize != before);
+      await tester.pump(const Duration(seconds: 1)); // The window still grows.
+    }
+
+    final normal = tester.view.physicalSize;
+    await zoom();
+    await zoom();
+    expect(tester.view.physicalSize, normal);
+  }, skip: !Platform.isMacOS);
+
   testWidgets('without a folder, the app shows the sample paper', (
     tester,
   ) async {
