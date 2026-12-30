@@ -14,7 +14,8 @@ import 'window/texts.dart';
 Future<void> main(List<String> args) async {
   // Otherwise the language of the computer is not known yet.
   WidgetsFlutterBinding.ensureInitialized();
-  // Asked now, so that the answer comes while the rest starts.
+  // Asked now, so that the answer can come while Rust starts. The paper only opens
+  // after that.
   final accent = readAccent();
   await RustLib.init();
   runApp(
@@ -35,7 +36,7 @@ String get _samplePaper {
 }
 
 /// The window with this paper, or with the reason why it cannot be opened.
-Future<Widget> openPaper(String path, {Color? accent}) async {
+Future<Widget> openPaper(String path, {StartAccent? accent}) async {
   try {
     final (:folder, :mainFile) = findPaper(path, Texts.ofComputer());
     final paper = await Paper.open(folder: folder, mainFile: mainFile);

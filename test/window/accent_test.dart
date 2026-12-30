@@ -67,14 +67,15 @@ void main() {
     final accent = readAccent();
     // As if Rust takes half a second, which holds up everything.
     await tester.pump(const Duration(milliseconds: 500));
-    expect(await inTime(accent), _green);
+    expect((await inTime(accent)).now, _green);
   });
 
   testWidgets('R-128: the first image already has the accent colour', (
     tester,
   ) async {
     _computer(tester, () => Completer<Object?>().future);
-    await tester.pumpWidget(const WindowApp(accent: _green, child: SizedBox()));
+    final accent = (now: _green, later: Completer<Color?>().future);
+    await tester.pumpWidget(WindowApp(accent: accent, child: const SizedBox()));
     expect(_mainColour(tester), _green);
     await tester.pumpWidget(const SizedBox());
   });

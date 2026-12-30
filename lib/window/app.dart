@@ -21,17 +21,24 @@ Future<Color?> readAccent() async {
   }
 }
 
+/// The accent colour at the start: what is known [now], and the same answer for
+/// [later], if the computer is slow.
+typedef StartAccent = ({Color? now, Future<Color?> later});
+
 /// Waits a moment for the answer of [readAccent]. Without it, the app starts in its
 /// own colour and changes right after that.
-Future<Color?> inTime(Future<Color?> accent) =>
-    accent.timeout(const Duration(milliseconds: 100), onTimeout: () => null);
+Future<StartAccent> inTime(Future<Color?> answer) async {
+  const moment = Duration(milliseconds: 100);
+  final now = await answer.timeout(moment, onTimeout: () => null);
+  return (now: now, later: answer);
+}
 
 /// Everything around the content of the window.
 class WindowApp extends StatefulWidget {
   const WindowApp({super.key, this.font, this.accent, required this.child});
 
-  /// The accent colour of the computer, if it is known already.
-  final Color? accent;
+  /// Without it, the window asks the computer itself.
+  final StartAccent? accent;
 
   /// The tests use Roboto. The app itself uses the font of the computer.
   final String? font;
@@ -48,14 +55,15 @@ class _WindowAppState extends State<WindowApp> {
   @override
   void initState() {
     super.initState();
-    _settings.accent = widget.accent;
+    _settings.accent = widget.accent?.now;
+    // Not a second question: on Linux, each one can hold up the whole app.
+    _useAccent(widget.accent?.later ?? readAccent());
     // The user can change the accent colour while the app is open.
-    _window = AppLifecycleListener(onResume: _readAccent);
-    _readAccent();
+    _window = AppLifecycleListener(onResume: () => _useAccent(readAccent()));
   }
 
-  Future<void> _readAccent() async {
-    final accent = await readAccent();
+  Future<void> _useAccent(Future<Color?> answer) async {
+    final accent = await answer;
     if (mounted) _settings.accent = accent;
   }
 
