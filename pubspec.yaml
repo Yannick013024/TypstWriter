@@ -16,6 +16,8 @@ dependencies:
   re_editor: 0.10.0
   # Only lib/window/components.dart may use it, for the same reason.
   material_3_expressive: 1.2.5
+  # The colour schemes behind it, at the version that it uses.
+  material_ui: 1.14.0
   # The accent colour of the computer.
   dynamic_color: 2.1.0
 

@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:material_ui/material_ui.dart'
+    show ColorScheme, DynamicSchemeVariant;
 
 /// The components of the window. The rest of the app only sees this file, never
 /// the package behind it, so that the package can be replaced.
@@ -25,9 +27,19 @@ class Design extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = dark
-        ? M3EThemeData.dark(seedColor: mainColour)
-        : M3EThemeData.light(seedColor: mainColour);
+    final isGrey = HSVColor.fromColor(mainColour).saturation < 0.1;
+    final theme = M3EThemeData(
+      colorScheme: M3EColorScheme.fromColorScheme(
+        ColorScheme.fromSeed(
+          seedColor: mainColour,
+          brightness: dark ? Brightness.dark : Brightness.light,
+          // tonalSpot is the usual one. It would make grey teal.
+          dynamicSchemeVariant: isGrey
+              ? DynamicSchemeVariant.neutral
+              : DynamicSchemeVariant.tonalSpot,
+        ),
+      ),
+    );
     final texts = theme.typography;
     return M3ETheme(
       data: theme.copyWith(
