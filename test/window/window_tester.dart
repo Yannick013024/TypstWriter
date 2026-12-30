@@ -37,6 +37,10 @@ void testWindow(
     addTearDown(tester.view.reset);
     if (roboto) await tester.runAsync(_loadRoboto);
     final window = WindowTester(tester);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.menu,
+      (call) async => window._menus = call.arguments['0'] as List<dynamic>,
+    );
     await tester.pumpWidget(
       WindowApp(
         font: roboto ? 'Roboto' : null,
@@ -134,6 +138,31 @@ class WindowTester {
   final MacKeyboard keyboard;
   final typst = FakePaper();
   bool _clicked = false;
+
+  /// What the app asked macOS to show in the menu bar.
+  List<dynamic> _menus = [];
+
+  /// Every menu in the menu bar of the Mac with its lines, as in macOS.
+  Map<String, List<String>> get menuBar => {
+    for (final menu in _menus)
+      menu['label'] as String: [
+        for (final line in menu['children'] as List<dynamic>)
+          line['isDivider'] == true ? '-' : '${line['label']}${_keysOf(line)}',
+      ],
+  };
+
+  static String _keysOf(dynamic line) {
+    final key = line['shortcutTrigger'] as int?;
+    if (key == null) return '';
+    final held = line['shortcutModifiers'] as int;
+    return [
+      ' ',
+      if (held & 4 != 0) '⌥',
+      if (held & 2 != 0) '⇧',
+      if (held & 1 != 0) '⌘',
+      String.fromCharCode(key).toUpperCase(),
+    ].join();
+  }
 
   /// Types at the start of the text, or where the last letter was typed.
   Future<void> type(String letters) async {
