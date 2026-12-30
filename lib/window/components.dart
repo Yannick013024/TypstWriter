@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:material_ui/material_ui.dart'
@@ -145,6 +147,12 @@ class SettingsButton extends StatelessWidget {
     // A screen reader can press the button again before the app has drawn the
     // open menu. That would open a second one.
     if (!ModalRoute.of(context)!.isCurrent) return;
+    // The computer can make texts larger. 260 is for the longest name, 40 for the
+    // check mark and the edges, and 32 for a heading. The menu itself stays 12
+    // away from both sides of the window.
+    final texts = MediaQuery.textScalerOf(context);
+    final window = MediaQuery.sizeOf(context);
+    final width = min(texts.scale(260) + 40, window.width - 24);
     final button = context.findRenderObject()! as RenderBox;
     final place = button.localToGlobal(Offset.zero) & button.size;
     final chosen = await Navigator.push(
@@ -157,8 +165,12 @@ class SettingsButton extends StatelessWidget {
         pageBuilder: (context, _, _) => M3EMenuPopup<Object>(
           anchor: place,
           // By default a menu is so small that it scrolls and cuts off names.
-          themeOverride: const M3EMenuTheme(maxHeight: 800, maxWidth: 300),
-          preferredWidth: 300,
+          themeOverride: M3EMenuTheme(
+            maxHeight: 800,
+            maxWidth: width,
+            groupLabelHeight: texts.scale(32),
+          ),
+          preferredWidth: width,
           onSelected: (item) => _close(context, item),
           onDismiss: () => _close(context),
           onRemove: () {},
