@@ -102,3 +102,7 @@ class _Pixels {
     return least;
   }
 }
+
+/// Notices nothing yet.
+Future<String?> findDifference(Uint8List image, Uint8List approved) async =>
+    null;
