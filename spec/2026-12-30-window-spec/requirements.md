@@ -52,5 +52,10 @@ Facts the builder needs:
 | The search treats every sign as ordinary text | `$x^2$` and `(` are common in Typst | Patterns: unknown to Word users |
 | Toolbar and menu in the window on all platforms, with a short Mac menu bar: TypstWriter, Edit and Window | The same app everywhere, without every command in two places | A full Mac menu bar |
 | The texts are a Dart class per language with the same members, like two Java classes that implement one interface | The compiler reports a text that is missing in one language | Translation files with a generator |
-| Approved images are made on the Mac. On Windows and Linux at most 0.5% of the pixels may differ | Letters are drawn slightly differently per platform | Three sets of images to approve |
+| Approved images are made on the Mac, and stay exact there. On Windows and Linux, the average colour of a block of 20 x 20 pixels may differ by at most 24 of 255 | Letters are drawn differently per platform: at most 16 on GitHub. A missing gear button or menu line gives 29 or more | At most 0.5% different pixels: letters already give 0.6 to 1.5%, and a missing button only 0.2%. Three sets of images to approve |
+| The app's own colour is teal (`#00687a`) | Calm, and different from the red errors and the yellow notice | Blue, violet, green, terracotta |
+| The content of the window is at least 400 x 300 | In a narrower window, the button for the menu falls off the right side | No minimum |
+| On the Mac, the title bar follows the chosen light or dark mode | A dark title bar on a light window looks broken | On Windows and Linux too: later |
+| The menu grows with the text size of the computer, up to 200% | From about 130%, lines were cut off | A fixed size |
+| Cmd+, or Ctrl+, opens the menu, and Enter closes the About dialog | Tab is indent in the editor, so the menu could not be reached with the keyboard | Only the mouse |
 | `material_3_expressive` stays behind our own layer in `lib/window/` | If it fails, `material_ui` replaces it in one place | Using it directly everywhere |

@@ -98,7 +98,7 @@ Other input:
 ## Check it yourself
 
 1. Start the app on a computer in dark mode. The window, the editor and the page are dark.
-2. Choose light in the menu, then dark, then "as the computer". Everything changes together.
+2. Choose light in the menu, then dark, then "Follow system settings". Everything changes together.
 3. Switch the language. The toolbar, menus, tooltips and the Mac menu bar change.
 4. Turn the accent colour off and on. The buttons change colour.
 5. Look at the test paper on the dark page. You can read all text, the photos are normal, and the logo is light.
