@@ -132,6 +132,22 @@ void main() {
       expect(e.text, '');
     }, on: windowsAndLinux);
   }
+  // Only macOS sends these look-alikes for ^ and ~. Here the text is what the
+  // system says.
+  for (final (accent, next) in [('ˆ', '2'), ('˜', 'x')]) {
+    testEditor('D17, D18: $accent stays $accent', '', (e) async {
+      await e.keyboard.press(null, [mark(accent)]);
+      await e.keyboard.press(null, [insert('$accent$next')]);
+      await e.keyboard.type('y');
+      expect(e.text, '$accent${next}y');
+    }, on: windowsAndLinux);
+
+    testEditor('D17, D18: $accent, then a click', 'een', (e) async {
+      await e.keyboard.press(null, [mark(accent)]);
+      await e.click(0, 3);
+      expect(e.text, '${accent}een');
+    }, on: windowsAndLinux);
+  }
 }
 
 const windowsAndLinux = {TargetPlatform.windows, TargetPlatform.linux};

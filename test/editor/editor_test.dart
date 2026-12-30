@@ -511,15 +511,22 @@ void main() {
       expect(e.text, 'een"\n');
     });
 
-    testEditor('" then Backspace, in front of a quote', 'x"y', (e) async {
-      await e.place('x');
-      await e.keyboard.press(null, [mark('"')]);
-      await e.keyboard.press(LogicalKeyboardKey.backspace, [
-        insert('"'),
-        command('deleteBackward:'),
-      ]);
-      expect(e.text, 'x"y');
-    });
+    // Only the accent goes, and not both quotes as in D12.
+    for (final quote in ['"', "'", '`']) {
+      testEditor('$quote then Backspace, in front of a $quote', 'x${quote}y', (
+        e,
+      ) async {
+        await e.place('x');
+        await e.keyboard.press(null, [mark(quote)]);
+        await e.keyboard.press(LogicalKeyboardKey.backspace, [
+          insert(quote),
+          command('deleteBackward:'),
+        ]);
+        expect(e.text, 'x${quote}y');
+        await e.keyboard.type('z');
+        expect(e.text, 'xz${quote}y');
+      });
+    }
 
     // The first five are from U.S. International, the last two from Dutch.
     for (final accent in ["'", '"', '`', 'ˆ', '˜', '´', '¨']) {
@@ -671,9 +678,10 @@ void main() {
   testEditor('D12: Delete in front of two spaces', 'x  y', (e) async {
     await e.place('x');
     await e.keyboard.press(LogicalKeyboardKey.delete);
-    expect(e.text, 'x y');
+    expect(e.text, 'xy');
   });
 
+  // The rules of re_editor: it removes an empty pair, or an indent of 2 spaces.
   group('D12: Backspace,', () {
     // The | is the cursor.
     const cases = {
@@ -682,12 +690,12 @@ void main() {
       'x(| )y': 'x )y',
       'x(|a)y': 'xa)y',
       'x"| "y': 'x "y',
-      'x[|]y': 'x]y',
-      'x{|}y': 'x}y',
-      "x'|'y": "x'y",
-      'x`|`y': 'x`y',
+      'x[|]y': 'xy',
+      'x{|}y': 'xy',
+      "x'|'y": 'xy',
+      'x`|`y': 'xy',
       'x(|\n)y': 'x\n)y',
-      '    |y': '   y',
+      '    |y': '  y',
     };
     cases.forEach((before, after) {
       final name = before.replaceAll('\n', '⏎');
@@ -757,6 +765,11 @@ void main() {
     await e.keyboard.type('xy');
   }, gives: 'een <foxyut> woord');
 
+  edit('typing the last letter of the word again', (e) async {
+    await e.place('een fout');
+    await e.keyboard.type('t');
+  }, gives: 'een <fout>t woord');
+
   edit('typing behind the word', (e) async {
     await e.place('een fout');
     await e.keyboard.type('en');
@@ -802,23 +815,6 @@ void main() {
     await e.keyboard.type('nieuw');
   }, gives: 'een nieuw woord');
 
-  edit('undo after deleting the word', (e) async {
-    await e.place('een ');
-    await e.select('fout');
-    await e.keyboard.press(LogicalKeyboardKey.backspace);
-    await e.undo();
-  }, gives: 'een <fout> woord');
-
-  edit('undo after deleting a part of the word, then redo', (e) async {
-    await e.place('een fo');
-    await e.select('ut w');
-    await e.keyboard.press(LogicalKeyboardKey.backspace);
-    expect(e.drawn, 'een <fo>oord');
-    await e.undo();
-    expect(e.drawn, 'een <fout> woord');
-    await e.redo();
-  }, gives: 'een <fo>oord');
-
   testEditor('R-005, D4: undo to before the underline', '', (e) async {
     await e.keyboard.type('fout');
     await e.keyboard.press(LogicalKeyboardKey.enter);
@@ -826,12 +822,6 @@ void main() {
     await e.undo();
     expect(e.drawn, '<fout>');
   });
-
-  edit('moving the line up', (e) async {
-    await e.place('een ');
-    await e.keyboard.press(LogicalKeyboardKey.enter);
-    await e.shortcut(LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.alt);
-  }, gives: '<fout> woord\neen ');
 
   edit('typing over the word', (e) async {
     await e.place('een ');
@@ -844,12 +834,6 @@ void main() {
     await e.select('ut wo');
     await e.keyboard.type('x');
   }, gives: 'een <fo>xord');
-
-  edit('replacing the end of the word by the same letter', (e) async {
-    await e.place('een fo');
-    await e.select('ut wo');
-    await e.keyboard.type('u');
-  }, gives: 'een <fo>uord');
 
   edit('replacing the first and the last letter of the word', (e) async {
     await e.place('een ');
@@ -888,6 +872,18 @@ void main() {
       expect(e.text, '');
     });
 
+    testEditor('a short pause around an accent does not count', '', (e) async {
+      const short = Duration(milliseconds: 900);
+      await e.keyboard.type('caf');
+      await e.tester.pump(short);
+      await e.keyboard.press(null, [mark("'")]);
+      await e.tester.pump(short);
+      await e.keyboard.press(null, [insert('é')]);
+      expect(e.text, 'café');
+      await e.undo();
+      expect(e.text, '');
+    });
+
     testEditor('typing elsewhere is a step of its own', 'a b', (e) async {
       await e.place('a');
       await e.keyboard.type('x');
@@ -901,6 +897,68 @@ void main() {
       await e.keyboard.press(null, [mark("'")]);
       await e.pause();
       await e.keyboard.press(null, [insert('é')]);
+      await e.undo();
+      expect(e.text, '');
+    });
+
+    // The accent joins the lines, so for re_editor its letter is in another line.
+    for (final (accent, calls, result) in <(String, List<MacCall>, String)>[
+      ("'", [insert('é')], 'eeéee'),
+      ('ˆ', [insert('ˆ'), insert('2')], 'ee^2ee'),
+    ]) {
+      testEditor('$result over a selection in two lines', 'een\ntwee', (
+        e,
+      ) async {
+        await e.place('ee');
+        await e.select('n\ntw');
+        await e.keyboard.press(null, [mark(accent)]);
+        await e.keyboard.press(null, calls);
+        expect(e.text, result);
+        await e.undo();
+        expect(e.text, 'een\ntwee');
+        await e.redo();
+        expect(e.text, result);
+      });
+    }
+
+    // macOS shows a list of letters while the user holds the s, and does not
+    // repeat the key. A choice with the mouse comes without a key.
+    testEditor('a letter chosen from a list, long after ^', '', (e) async {
+      await e.keyboard.press(null, [mark('ˆ')]);
+      const key = LogicalKeyboardKey.keyS;
+      await e.keyboard.pressDown(key, [insert('ˆ'), insert('s')]);
+      await e.pause();
+      await e.keyboard.call([replace(1, 'ß')]);
+      await e.tester.sendKeyUpEvent(key, platform: 'macos');
+      await e.tester.pump();
+      expect(e.text, '^ß');
+      await e.undo();
+      expect(e.text, '');
+    });
+
+    testEditor('typing right after redo', '', (e) async {
+      await e.keyboard.type('a');
+      await e.undo();
+      await e.redo();
+      await e.keyboard.type('b');
+      await e.undo();
+      expect(e.text, 'a');
+    });
+
+    testEditor('typing, pasting, typing', '', (e) async {
+      await e.keyboard.type('a');
+      await e.paste('een');
+      await e.keyboard.type('x');
+      await e.undo();
+      expect(e.text, 'aeen');
+    });
+
+    testEditor('undo, click, undo', '', (e) async {
+      await e.keyboard.type('een');
+      await e.pause();
+      await e.keyboard.type(' twee');
+      await e.undo();
+      await e.click(0, 1);
       await e.undo();
       expect(e.text, '');
     });
@@ -926,6 +984,17 @@ void main() {
       expect(e.text, 'een ');
       await e.undo();
       expect(e.text, 'een twee');
+    });
+
+    testEditor('holding Delete is one step', 'een twee', (e) async {
+      await e.place('een');
+      await e.keyboard.type('x');
+      for (var i = 0; i < 4; i++) {
+        await e.keyboard.press(LogicalKeyboardKey.delete);
+      }
+      expect(e.text, 'eenxe');
+      await e.undo();
+      expect(e.text, 'eenx twee');
     });
 
     testEditor('every other edit is one step', 'een twee', (e) async {
@@ -980,6 +1049,72 @@ void main() {
       await e.redo();
       await e.keyboard.type('y');
       expect(e.text, 'eenxy');
+    });
+
+    // The user selects and types on within a second of the last letter.
+    const shift = LogicalKeyboardKey.shift, meta = LogicalKeyboardKey.meta;
+    const left = LogicalKeyboardKey.arrowLeft;
+    for (final (name, holding, kept) in [
+      ('a selected word', LogicalKeyboardKey.alt, 'zes '),
+      ('a selected line', meta, ''),
+    ]) {
+      for (final (typed, calls) in [
+        ('nuttig', [for (final letter in 'nuttig'.split('')) insert(letter)]),
+        ('é', [mark("'"), insert('é')]),
+      ]) {
+        testEditor('$typed over $name', '', (e) async {
+          await e.keyboard.type('zes vissers');
+          await e.tester.sendKeyDownEvent(shift, platform: 'macos');
+          await e.shortcut(left, holding);
+          await e.tester.sendKeyUpEvent(shift, platform: 'macos');
+          for (final call in calls) {
+            await e.keyboard.press(null, [call]);
+          }
+          expect(e.text, '$kept$typed');
+          await e.undo();
+          expect(e.text, 'zes vissers');
+          await e.undo();
+          expect(e.text, '');
+        });
+      }
+    }
+
+    testEditor('typing over everything', '', (e) async {
+      await e.keyboard.type('zes');
+      await e.shortcut(LogicalKeyboardKey.keyA, meta);
+      await e.keyboard.type('x');
+      await e.undo();
+      expect(e.text, 'zes');
+    });
+
+    testEditor('typing over two lines is one step', 'een\ntwee', (e) async {
+      await e.place('ee');
+      await e.select('n\ntw');
+      await e.keyboard.type('xyz');
+      expect(e.text, 'eexyzee');
+      await e.undo();
+      expect(e.text, 'een\ntwee');
+    });
+
+    testEditor('Backspace at the start, then pasting', 'a', (e) async {
+      await e.place('a');
+      await e.keyboard.press(LogicalKeyboardKey.backspace);
+      await e.keyboard.press(LogicalKeyboardKey.backspace); // Nothing left.
+      await e.paste('x');
+      await e.undo();
+      expect(e.text, '');
+      await e.undo();
+      expect(e.text, 'a');
+    });
+
+    testEditor('pasting the same text keeps redo', 'een', (e) async {
+      await e.place('een');
+      await e.keyboard.type('x');
+      await e.undo();
+      await e.shortcut(LogicalKeyboardKey.keyA, meta);
+      await e.paste('een');
+      await e.redo();
+      expect(e.text, 'eenx');
     });
   });
 
@@ -1063,6 +1198,25 @@ void main() {
           await e.keyboard.press(LogicalKeyboardKey.backspace);
           expect(e.text, 'abx');
         });
+      }
+
+      // The line below moves up, and the cursor lands in the middle of a letter.
+      for (final key in [LogicalKeyboardKey.keyX, LogicalKeyboardKey.keyD]) {
+        testEditor(
+          'undo, Cmd+${key.keyLabel}, undo, $name',
+          'koffie\ncaf$letter x',
+          (e) async {
+            await e.place('koff');
+            await e.keyboard.type('x');
+            await e.undo();
+            await e.shortcut(key, LogicalKeyboardKey.meta);
+            expect(e.text, 'caf$letter x');
+            await e.undo();
+            expect(e.text, 'koffie\ncaf$letter x');
+            await e.redo();
+            expect(e.text, 'caf$letter x');
+          },
+        );
       }
 
       const up = LogicalKeyboardKey.arrowUp;
@@ -1214,12 +1368,10 @@ void main() {
   });
   group('D13: Backspace between two quotes,', () {
     const cases = {
-      '"a"|"b"': '"a"b"',
-      '"a" ""|"b"': '"a" ""b"',
+      '"a"|"b"': '"ab"',
+      '"a" ""|"b"': '"a" "b"',
       '"a" "|"': '"a" ',
-      '""|""': '"""',
-      // The rule counts per line, so it does not see that the first " closes.
-      // The programmer accepted this limit until phase 3.
+      '""|""': '""',
       '"a\n"|"': '"a\n',
     };
     cases.forEach((before, after) {
@@ -1312,6 +1464,51 @@ void main() {
       await e.tester.pumpAndSettle();
       expect(e.drawn, contains('line 0x\n'));
     });
+
+    testEditor('scroll back after a click far away', text, (e) async {
+      Future<void> clickAtEnd() async {
+        e.scroll.jumpTo(e.scroll.maxScrollExtent);
+        await e.tester.pump();
+        await e.tester.tapAt(const Offset(200, 300));
+        await e.pause();
+        expect(e.drawn, isNot(contains('line 0')));
+      }
+
+      await e.place('line 0');
+      await e.keyboard.type('x');
+      await clickAtEnd();
+      await e.undo();
+      await e.tester.pumpAndSettle();
+      expect(e.drawn, contains('line 0\n'));
+      await clickAtEnd();
+      await e.redo();
+      await e.tester.pumpAndSettle();
+      expect(e.drawn, contains('line 0x\n'));
+      await e.keyboard.type('y');
+      expect(e.text, startsWith('line 0xy\n'));
+    });
+
+    for (final edited in [false, true]) {
+      testEditor('do nothing if nothing is left, edited: $edited', text, (
+        e,
+      ) async {
+        if (edited) {
+          await e.keyboard.type('x');
+          await e.undo();
+        }
+        e.scroll.jumpTo(e.scroll.maxScrollExtent);
+        await e.tester.pump();
+        await e.tester.tapAt(const Offset(200, 300));
+        await e.pause();
+        final before = e.scroll.pixels;
+        await e.undo();
+        await e.tester.pumpAndSettle();
+        expect(e.scroll.pixels, before);
+        if (!edited) await e.redo();
+        await e.keyboard.type('|');
+        expect(e.text.indexOf('|'), greaterThan(text.length ~/ 2));
+      });
+    }
 
     testEditor('do not move the text if the change is visible', text, (
       e,

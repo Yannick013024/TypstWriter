@@ -2,44 +2,41 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
-import 'text_change.dart';
-
-/// For each underline the parts of the text that it covers. That is usually one
-/// part. It is two if the user moved one of its lines away, and none if its text
-/// is gone.
-typedef Places = Map<Object, List<TextRange>>;
-
-/// Where the underlines are after [changes]. Undo and redo also give the [known]
-/// places of that text, because a deleted word can come back. An underline that
-/// is not in there moves along with the changes.
-Places movePlaces(
-  Places places,
-  List<TextChange> changes, {
-  Places known = const {},
-}) => {
-  for (final MapEntry(key: underline, value: parts) in places.entries)
-    underline: known[underline] ?? _move(parts, changes),
-};
-
-List<TextRange> _move(List<TextRange> parts, List<TextChange> changes) {
-  for (final change in changes) {
-    parts = _join([for (final part in parts) ...change.move(part)]);
+/// Where the [underlines] are after an edit that made [now] out of [old]. This
+/// is an estimate: between equal letters it can be slightly off, and a word that
+/// moved or was replaced loses its underline. From phase 3 on, Typst gives the
+/// places again after every edit.
+List<TextRange> moveUnderlines(
+  List<TextRange> underlines,
+  String old,
+  String now, {
+  required int cursor,
+}) {
+  final shortest = min(old.length, now.length);
+  var before = 0; // The number of equal letters at the start of both texts.
+  while (before < shortest && old[before] == now[before]) {
+    before++;
   }
-  return parts;
-}
-
-/// Parts of one underline that touch become one part, so that a letter typed in
-/// between is underlined too.
-List<TextRange> _join(List<TextRange> parts) {
-  parts.sort((a, b) => a.start.compareTo(b.start));
-  final joined = <TextRange>[];
-  for (final part in parts) {
-    if (joined.isNotEmpty && joined.last.end >= part.start) {
-      final last = joined.removeLast();
-      joined.add(TextRange(start: last.start, end: max(last.end, part.end)));
-    } else {
-      joined.add(part);
-    }
+  var behind = 0; // And at the end.
+  while (behind < shortest &&
+      old[old.length - 1 - behind] == now[now.length - 1 - behind]) {
+    behind++;
   }
-  return joined;
+  // An f typed in front of `fout` could also be the second one of `ffout`. The
+  // cursor stands behind the f, so then the letters behind the cursor are old.
+  behind = min(behind, max(now.length - cursor, shortest - before));
+
+  // So the text from start to oldEnd became the text from start to newEnd.
+  final start = min(before, shortest - behind);
+  final oldEnd = old.length - behind, newEnd = now.length - behind;
+
+  // An underline grows if the change is inside it. New text at its edges stays
+  // outside.
+  final moved = <TextRange>[];
+  for (final TextRange(start: from, end: to) in underlines) {
+    final newFrom = from < start ? from : max(from, oldEnd) - oldEnd + newEnd;
+    final newTo = to > oldEnd ? to - oldEnd + newEnd : min(to, start);
+    if (newFrom < newTo) moved.add(TextRange(start: newFrom, end: newTo));
+  }
+  return moved;
 }
