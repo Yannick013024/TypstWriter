@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'components.dart';
+import 'mac.dart';
 import 'texts.dart';
 
 enum Appearance { light, dark, computer }
@@ -18,6 +19,7 @@ class WindowSettings extends ChangeNotifier {
   Appearance get appearance => _appearance;
   set appearance(Appearance appearance) {
     _appearance = appearance;
+    colourTitleBar(appearance);
     notifyListeners();
   }
 

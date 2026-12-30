@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'components.dart';
+import 'mac.dart';
 import 'settings.dart';
 import 'toolbar.dart';
 
@@ -105,8 +106,7 @@ class MacMenuBar extends StatelessWidget {
     },
   );
 
-  /// A line for macOS itself. [command] is the name that macOS has for it, and
-  /// macos/Runner/MainFlutterWindow.swift passes it on.
+  /// A line for macOS itself.
   static PlatformMenuItem _forMacOS(
     String name,
     String command, [
@@ -114,9 +114,8 @@ class MacMenuBar extends StatelessWidget {
   ]) => PlatformMenuItem(
     label: name,
     shortcut: keys,
-    onSelected: () => _macOS.invokeMethod<void>(command),
+    onSelected: () => askMacOS(command),
   );
-  static const _macOS = MethodChannel('typstwriter/mac');
 }
 
 typedef _Key = LogicalKeyboardKey;

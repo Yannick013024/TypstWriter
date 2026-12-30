@@ -22,13 +22,18 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
-    // The lines of the menu bar for macOS itself, such as "hide:". They come from
-    // lib/window/menu_bar.dart.
+    // From lib/window/mac.dart: the look of the title bar, or a line of the menu
+    // bar for macOS itself, such as "hide:".
     FlutterMethodChannel(
       name: "typstwriter/mac",
       binaryMessenger: flutterViewController.engine.binaryMessenger
-    ).setMethodCallHandler { call, result in
-      NSApp.sendAction(Selector(call.method), to: nil, from: nil)
+    ).setMethodCallHandler { [weak self] call, result in
+      if call.method == "titleBar" {
+        let name = call.arguments as? String
+        self?.appearance = name.flatMap { NSAppearance(named: .init($0)) }
+      } else {
+        NSApp.sendAction(Selector(call.method), to: nil, from: nil)
+      }
       result(nil)
     }
 
