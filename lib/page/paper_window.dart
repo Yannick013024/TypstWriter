@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../editor/editor.dart';
 import '../src/rust/api.dart';
+import '../window/components.dart';
 import '../window/settings.dart';
 import '../window/toolbar.dart';
 import 'live_paper.dart';
@@ -46,17 +47,15 @@ class _PaperWindowState extends State<PaperWindow> {
   }
 
   @override
-  Widget build(BuildContext context) => DefaultTextStyle(
-    style: const TextStyle(color: Color(0xFF000000), fontSize: 13),
-    child: KeepsKeyboard(child: _content()),
-  );
+  Widget build(BuildContext context) =>
+      KeepsKeyboard(child: _content(WindowColours.of(context)));
 
-  Widget _content() => Column(
+  Widget _content(WindowColours colours) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const WindowToolbar(),
       _Bar(
-        color: const Color(0xFFFFF3C4),
+        color: colours.notice,
         child: Text(WindowSettings.of(context).texts.nothingIsSaved),
       ),
       Expanded(
@@ -69,9 +68,14 @@ class _PaperWindowState extends State<PaperWindow> {
               children: [
                 SizedBox(
                   width: both * _part,
-                  child: ColoredBox(
-                    color: const Color(0xFFFFFFFF),
-                    child: EditorView(controller: _editor),
+                  child: EditorView(
+                    controller: _editor,
+                    colours: EditorColours(
+                      text: colours.text,
+                      cursor: colours.cursor,
+                      selection: colours.selection,
+                      underline: colours.underline,
+                    ),
                   ),
                 ),
                 MouseRegion(
@@ -88,7 +92,7 @@ class _PaperWindowState extends State<PaperWindow> {
                 ),
                 Expanded(
                   child: ColoredBox(
-                    color: const Color(0xFFE0E0E0),
+                    color: colours.desk,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -169,8 +173,9 @@ class _MessagesState extends State<_Messages> {
     } else {
       return const SizedBox();
     }
+    final colours = WindowColours.of(context);
     return _Bar(
-      color: const Color(0xFFFFDAD6),
+      color: colours.problem,
       child: ConstrainedBox(
         // A longer message can be scrolled, so the page stays visible.
         constraints: BoxConstraints(
@@ -179,7 +184,10 @@ class _MessagesState extends State<_Messages> {
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [for (final line in lines) Text(line)],
+            children: [
+              for (final line in lines)
+                Text(line, style: TextStyle(color: colours.problemText)),
+            ],
           ),
         ),
       ),

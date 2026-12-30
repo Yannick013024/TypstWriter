@@ -6,13 +6,44 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 
 /// Gives the components in [child] their colours.
 class Design extends StatelessWidget {
-  const Design({super.key, required this.child});
+  const Design({super.key, required this.dark, required this.child});
 
+  final bool dark;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      M3ETheme(data: M3EThemeData.light(), child: child);
+  Widget build(BuildContext context) => M3ETheme(
+    data: dark ? M3EThemeData.dark() : M3EThemeData.light(),
+    child: child,
+  );
+}
+
+/// The colours of what is not a component of the package.
+class WindowColours {
+  WindowColours.of(BuildContext context) : this._(M3ETheme.of(context));
+
+  WindowColours._(M3EThemeData theme)
+    : _colours = theme.colorScheme,
+      _dark = theme.brightness == Brightness.dark;
+
+  final M3EColorScheme _colours;
+  final bool _dark;
+
+  /// The editor, and the text on every background except [problem].
+  Color get background => _colours.surface;
+  Color get text => _colours.onSurface;
+  Color get cursor => _colours.primary;
+  Color get selection => _colours.primaryContainer;
+  Color get underline => _colours.error;
+
+  /// Around the page.
+  Color get desk => _colours.surfaceContainerHighest;
+
+  /// The package has no yellow.
+  Color get notice => Color(_dark ? 0xFF4D4000 : 0xFFFFF3C4);
+
+  Color get problem => _colours.errorContainer;
+  Color get problemText => _colours.onErrorContainer;
 }
 
 /// The bar at the top of the window, with [buttons] at the right.

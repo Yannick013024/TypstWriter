@@ -29,12 +29,33 @@ class _WindowAppState extends State<WindowApp> {
     debugShowCheckedModeBanner: false,
     builder: (context, navigator) => SettingsScope(
       settings: _settings,
-      child: Design(child: navigator!),
+      child: Design(
+        dark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+        child: navigator!,
+      ),
     ),
-    home: ColoredBox(color: const Color(0xFFFFFFFF), child: widget.child),
+    home: _Background(child: widget.child),
     pageRouteBuilder: <T>(settings, page) => PageRouteBuilder<T>(
       settings: settings,
       pageBuilder: (context, _, _) => page(context),
     ),
   );
+}
+
+class _Background extends StatelessWidget {
+  const _Background({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = WindowColours.of(context);
+    return ColoredBox(
+      color: colours.background,
+      child: DefaultTextStyle(
+        style: TextStyle(color: colours.text, fontSize: 13),
+        child: child,
+      ),
+    );
+  }
 }

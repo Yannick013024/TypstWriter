@@ -34,12 +34,11 @@ Future<Widget> openPaper(String path) async {
       child: PaperWindow(paper: paper, text: await paper.text()),
     );
   } on Problem catch (problem) {
-    const style = TextStyle(color: Color(0xFF000000), fontSize: 16);
     return WindowApp(
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Text(problem.message, style: style),
+          child: Text(problem.message, style: const TextStyle(fontSize: 16)),
         ),
       ),
     );
