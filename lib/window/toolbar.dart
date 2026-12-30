@@ -38,6 +38,11 @@ class WindowToolbar extends StatelessWidget {
                     () => settings.appearance = appearance,
                     checked: appearance == settings.appearance,
                   ),
+                MenuItem(
+                  texts.computerAccent,
+                  () => settings.useAccent = !settings.useAccent,
+                  checked: settings.useAccent,
+                ),
               ],
             ),
             MenuSection(

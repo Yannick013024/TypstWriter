@@ -29,7 +29,11 @@ void main() {
   testWindow('R-015: the user chooses a language in the menu', (window) async {
     await window.type('a');
     await window.click(window.button('Settings'));
-    window.expectCheckedInMenu(['English', 'Follow system settings']);
+    window.expectCheckedInMenu([
+      'English',
+      'Follow system settings',
+      "Computer's accent colour",
+    ]);
 
     await window.tester.tap(find.text('Nederlands'));
     await window.tester.pump();
@@ -40,7 +44,11 @@ void main() {
     expect(find.text('Nederlands'), findsNothing, reason: 'the menu closes');
 
     await window.click(window.button('Instellingen'));
-    window.expectCheckedInMenu(['Nederlands', 'Volg systeeminstellingen']);
+    window.expectCheckedInMenu([
+      'Nederlands',
+      'Volg systeeminstellingen',
+      'Accentkleur van de computer',
+    ]);
     await window.click(find.text('English'));
     expect(find.text(english), findsOneWidget);
   });

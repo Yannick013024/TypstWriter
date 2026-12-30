@@ -24,7 +24,11 @@ void main() {
     const light = 'Light', dark = 'Dark', computer = 'Follow system settings';
     Future<void> choose(String name, {required String before}) async {
       await window.click(window.button('Settings'));
-      window.expectCheckedInMenu(['English', before]);
+      window.expectCheckedInMenu([
+        'English',
+        before,
+        "Computer's accent colour",
+      ]);
       await window.click(find.text(name));
     }
 

@@ -1,3 +1,4 @@
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/widgets.dart';
 
 import 'components.dart';
@@ -17,9 +18,24 @@ class WindowApp extends StatefulWidget {
 
 class _WindowAppState extends State<WindowApp> {
   final _settings = WindowSettings();
+  late final AppLifecycleListener _window;
+
+  @override
+  void initState() {
+    super.initState();
+    // The user can change the accent colour while the app is open.
+    _window = AppLifecycleListener(onResume: _readAccent);
+    _readAccent();
+  }
+
+  Future<void> _readAccent() async {
+    final accent = await DynamicColorPlugin.getAccentColor();
+    if (mounted) _settings.accent = accent;
+  }
 
   @override
   void dispose() {
+    _window.dispose();
     _settings.dispose();
     super.dispose();
   }
@@ -32,16 +48,20 @@ class _WindowAppState extends State<WindowApp> {
     builder: (context, navigator) => SettingsScope(
       settings: _settings,
       child: Builder(
-        builder: (context) => Design(
-          dark: switch (WindowSettings.of(context).appearance) {
-            Appearance.light => false,
-            Appearance.dark => true,
-            Appearance.computer =>
-              MediaQuery.platformBrightnessOf(context) == Brightness.dark,
-          },
-          font: widget.font,
-          child: navigator!,
-        ),
+        builder: (context) {
+          final settings = WindowSettings.of(context);
+          return Design(
+            dark: switch (settings.appearance) {
+              Appearance.light => false,
+              Appearance.dark => true,
+              Appearance.computer =>
+                MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+            },
+            mainColour: settings.mainColour,
+            font: widget.font,
+            child: navigator!,
+          );
+        },
       ),
     ),
     home: _Background(child: widget.child),

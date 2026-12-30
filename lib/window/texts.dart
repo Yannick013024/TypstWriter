@@ -24,6 +24,7 @@ abstract interface class Texts {
   String get languages;
   String get appearance;
   String appearanceName(Appearance appearance);
+  String get computerAccent;
   String get about;
   String get aboutText;
   String get close;
@@ -62,6 +63,8 @@ class EnglishTexts implements Texts {
     Appearance.dark => 'Dark',
     Appearance.computer => 'Follow system settings',
   };
+  @override
+  String get computerAccent => "Computer's accent colour";
   @override
   String get about => 'About TypstWriter';
   @override
@@ -117,6 +120,8 @@ class DutchTexts implements Texts {
     Appearance.dark => 'Donker',
     Appearance.computer => 'Volg systeeminstellingen',
   };
+  @override
+  String get computerAccent => 'Accentkleur van de computer';
   @override
   String get about => 'Over TypstWriter';
   @override

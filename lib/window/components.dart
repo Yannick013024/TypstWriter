@@ -4,23 +4,30 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 /// The components of the window. The rest of the app only sees this file, never
 /// the package behind it, so that the package can be replaced.
 
+/// The app's own main colour. All other colours are made from it.
+const ownColour = Color(0xFF00687A);
+
 /// Gives the components in [child] their colours and their [font]. Without a
 /// font, they use the one of the computer.
 class Design extends StatelessWidget {
   const Design({
     super.key,
     required this.dark,
+    required this.mainColour,
     required this.font,
     required this.child,
   });
 
   final bool dark;
+  final Color mainColour;
   final String? font;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final theme = dark ? M3EThemeData.dark() : M3EThemeData.light();
+    final theme = dark
+        ? M3EThemeData.dark(seedColor: mainColour)
+        : M3EThemeData.light(seedColor: mainColour);
     final texts = theme.typography;
     return M3ETheme(
       data: theme.copyWith(
@@ -110,7 +117,7 @@ class SettingsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => M3EIconButton(
     icon: const Icon(M3EIcons.settings),
-    variant: M3EIconButtonVariant.standard,
+    variant: M3EIconButtonVariant.tonal,
     tooltip: name,
     onPressed: () => _open(context),
   );
@@ -164,7 +171,7 @@ Future<void> showMessage(
       content: Text(text),
       actions: [
         M3EButton(
-          style: M3EButtonStyle.text,
+          style: M3EButtonStyle.filled,
           onPressed: () => Navigator.pop(context),
           child: Text(close),
         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'components.dart';
 import 'texts.dart';
 
 enum Appearance { light, dark, computer }
@@ -19,6 +20,23 @@ class WindowSettings extends ChangeNotifier {
     _appearance = appearance;
     notifyListeners();
   }
+
+  /// The accent colour of the computer, if it is known.
+  Color? _accent;
+  set accent(Color? accent) {
+    _accent = accent;
+    notifyListeners();
+  }
+
+  bool _useAccent = true;
+  bool get useAccent => _useAccent;
+  set useAccent(bool useAccent) {
+    _useAccent = useAccent;
+    notifyListeners();
+  }
+
+  /// All colours of the window are made from this one.
+  Color get mainColour => _useAccent ? _accent ?? ownColour : ownColour;
 
   /// The settings of this window. [context] is built again after a change, as
   /// with useContext in React.
