@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,6 +97,26 @@ class Pixels {
     final rgba = _bytes.getUint32(pixel * 4);
     return Color((rgba & 0xFF) << 24 | rgba >> 8);
   }
+
+  /// The contrast between a text and its background: the two colours that fill
+  /// most of [area]. Every letter must be a square, so not with Roboto.
+  double contrast(Rect area) {
+    final counts = <Color, int>{};
+    for (var y = area.top; y < area.bottom; y++) {
+      for (var x = area.left; x < area.right; x++) {
+        counts.update(
+          at(Offset(x, y)),
+          (count) => count + 1,
+          ifAbsent: () => 1,
+        );
+      }
+    }
+    final colours = counts.keys.toList()
+      ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+    final light = [for (final c in colours.take(2)) c.computeLuminance()]
+      ..sort();
+    return (light.last + 0.05) / (light.first + 0.05);
+  }
 }
 
 class WindowTester {
@@ -147,6 +167,32 @@ class WindowTester {
       final light = picture.at(place).computeLuminance();
       expect(light, dark ? lessThan(0.1) : greaterThan(0.7), reason: part);
     }
+  }
+
+  /// Measures every text on the screen that the mouse can reach.
+  Future<void> expectReadable() async {
+    final picture = await takePicture(tester);
+    final texts = find.byType(RichText).hitTestable();
+    for (final text in tester.renderObjectList<RenderParagraph>(texts)) {
+      expect(
+        picture.contrast(
+          (text.localToGlobal(Offset.zero) & text.size).inflate(2),
+        ),
+        greaterThanOrEqualTo(4.5),
+        reason: text.text.toPlainText(),
+      );
+    }
+  }
+
+  /// Measures the first line in the editor.
+  Future<void> expectReadableEditor() async {
+    final picture = await takePicture(tester);
+    final editor = tester.getTopLeft(find.byType(EditorView));
+    expect(
+      picture.contrast(editor + const Offset(5, 5) & const Size(80, 20)),
+      greaterThanOrEqualTo(4.5),
+      reason: 'the editor',
+    );
   }
 
   /// The lines of the open menu with a check mark in front of them.
