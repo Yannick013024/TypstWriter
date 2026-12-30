@@ -58,7 +58,19 @@ class _PaperWindowState extends State<PaperWindow> {
         buttons: [
           SettingsButton(
             name: 'Settings',
-            items: [MenuItem('About TypstWriter', () {})],
+            items: [
+              MenuItem(
+                'About TypstWriter',
+                () => showMessage(
+                  context,
+                  title: 'About TypstWriter',
+                  text:
+                      'A Typst editor for papers. '
+                      'Free software under the Apache 2.0 licence.',
+                  close: 'Close',
+                ),
+              ),
+            ],
           ),
         ],
       ),

@@ -69,3 +69,30 @@ class SettingsButton extends StatelessWidget {
     chosen?.onChosen();
   }
 }
+
+/// Shows a message in the middle of the window until the user closes it.
+Future<void> showMessage(
+  BuildContext context, {
+  required String title,
+  required String text,
+  required String close,
+}) => showGeneralDialog<void>(
+  // Not M3EDialog.show: for a screen reader, that always calls the area next to
+  // the dialog "Dismiss".
+  context: context,
+  barrierDismissible: true,
+  barrierLabel: close,
+  pageBuilder: (context, _, _) => Center(
+    child: M3EDialog(
+      title: title,
+      content: Text(text),
+      actions: [
+        M3EButton(
+          style: M3EButtonStyle.text,
+          onPressed: () => Navigator.pop(context),
+          child: Text(close),
+        ),
+      ],
+    ),
+  ),
+);

@@ -38,9 +38,10 @@ void main() {
 
   group('R-014: the dialog about the app closes with', () {
     <String, Future<void> Function(WindowTester)>{
-      'its button': (window) => window.click(find.text('Close')),
+      'its button': (window) => window.tester.tap(find.text('Close')),
       'Esc': (window) => window.keyboard.press(LogicalKeyboardKey.escape),
-      'a click next to it': (window) => window.clickAt(const Offset(20, 300)),
+      'a click next to it': (window) =>
+          window.tester.tapAt(const Offset(20, 300)),
     }.forEach((name, close) {
       testWindow(name, (window) async {
         await window.type('a');
@@ -59,11 +60,13 @@ void main() {
         }
         expect(window.tester.getCenter(dialog), const Offset(500, 300));
 
+        // Typing works at once, also while the dialog still fades away.
         await close(window);
-        await window.wait(milliseconds: 1000);
-        expect(dialog, findsNothing);
+        await window.tester.pump();
         await window.type('b');
         expect(window.text, 'abstart');
+        await window.wait(milliseconds: 1000);
+        expect(dialog, findsNothing);
       });
     });
   });
@@ -73,7 +76,6 @@ void main() {
       'a click next to the menu': (window) =>
           window.tester.tapAt(const Offset(20, 300)),
       'Esc': (window) => window.keyboard.press(LogicalKeyboardKey.escape),
-      'a choice': (window) => window.tester.tap(find.text('About TypstWriter')),
     }.forEach((name, close) {
       testWindow(name, (window) async {
         await window.type('a');
