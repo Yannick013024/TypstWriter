@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/window/app.dart';
 
+import 'image_difference.dart';
 import 'window_tester.dart';
 
 /// R-016: the window looks like the approved images in test/window/images. After
@@ -78,12 +79,13 @@ class _AlmostEqual extends LocalFileComparator {
 
   @override
   Future<bool> compare(Uint8List image, Uri golden) async {
-    if (Platform.isMacOS) return super.compare(image, golden);
-    final result = await GoldenFileComparator.compareLists(
-      image,
-      await getGoldenBytes(golden),
+    final approved = Uint8List.fromList(await getGoldenBytes(golden));
+    final result = await GoldenFileComparator.compareLists(image, approved);
+    final limit = Platform.isMacOS ? 0 : 0.005;
+    if (result.passed || result.diffPercent <= limit) return true;
+    throw FlutterError(
+      '${await generateFailureOutput(result, golden, basedir)}\n'
+      '${await describeDifference(image, approved)}',
     );
-    if (result.passed || result.diffPercent <= 0.005) return true;
-    throw FlutterError(await generateFailureOutput(result, golden, basedir));
   }
 }
