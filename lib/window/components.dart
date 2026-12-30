@@ -230,6 +230,9 @@ class _SettingsButtonState extends State<SettingsButton> {
                       label: item.name,
                       value: item,
                       selected: item.checked,
+                      // The same check mark as without this line, but now a
+                      // screen reader also hears that the line is chosen.
+                      leading: item.checked ? _checkMark : null,
                     ),
                 ],
               ),
@@ -241,6 +244,11 @@ class _SettingsButtonState extends State<SettingsButton> {
     chosen?.onChosen();
   }
 }
+
+final _checkMark = Semantics(
+  selected: true,
+  child: const Icon(M3EIcons.check_rounded, size: 18),
+);
 
 /// The keys that were down when a menu or dialog closed. Until the user releases
 /// them, they do nothing more: a held Enter would type line breaks in the paper.
