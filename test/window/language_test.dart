@@ -58,6 +58,7 @@ void main() {
           'Light',
           'Dark',
           'Follow system settings',
+          "Computer's accent colour",
           'About TypstWriter',
           'A Typst editor for papers. '
               'Free software under the Apache 2.0 licence.',
@@ -79,6 +80,7 @@ void main() {
           'Licht',
           'Donker',
           'Volg systeeminstellingen',
+          'Accentkleur van de computer',
           'Over TypstWriter',
           'Een Typst-editor voor papers. '
               'Vrije software onder de Apache 2.0-licentie.',

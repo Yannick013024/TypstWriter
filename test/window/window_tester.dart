@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -16,19 +17,20 @@ import '../page/fake_paper.dart';
 
 /// The window on a simulated Mac, with a stand-in for Rust. [languages] is what
 /// the user chose in the settings of the computer, the first choice first, and
-/// [dark] whether the computer is in dark mode. With [roboto], the texts have
+/// [dark] and [accent] the colours of the computer. With [roboto], the texts have
 /// their real width and look. Otherwise every letter is a square.
 void testWindow(
   String name,
   Future<void> Function(WindowTester window) test, {
   List<Locale> languages = const [Locale('en', 'US')],
   bool dark = false,
+  Color? accent,
   bool roboto = false,
 }) {
   testWidgets(name, (tester) async {
     tester.platformDispatcher.localesTestValue = languages;
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-    setComputer(tester, dark: dark);
+    setComputer(tester, dark: dark, accent: accent);
     tester.view
       ..physicalSize = const Size(1000, 600)
       ..devicePixelRatio = 1;
@@ -67,12 +69,18 @@ Future<void> _loadRoboto() async {
   await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
 }
 
-/// Puts the simulated computer in dark or light mode.
-void setComputer(WidgetTester tester, {required bool dark}) {
-  tester.platformDispatcher.platformBrightnessTestValue = dark
+/// Changes the colours of the simulated computer. Without an [accent], the
+/// computer does not know one.
+void setComputer(WidgetTester tester, {required bool dark, Color? accent}) {
+  final computer = tester.platformDispatcher;
+  computer.platformBrightnessTestValue = dark
       ? Brightness.dark
       : Brightness.light;
-  addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+  addTearDown(computer.clearPlatformBrightnessTestValue);
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    DynamicColorPlugin.channel,
+    (call) async => accent?.toARGB32(),
+  );
 }
 
 /// What is on the screen now, to measure its colours.
@@ -167,6 +175,23 @@ class WindowTester {
       final light = picture.at(place).computeLuminance();
       expect(light, dark ? lessThan(0.1) : greaterThan(0.7), reason: part);
     }
+  }
+
+  /// The colour of a button, next to its icon or text.
+  Future<Color> colourOf(Finder button) async {
+    final picture = await takePicture(tester);
+    return picture.at(tester.getRect(button).centerLeft + const Offset(8, 0));
+  }
+
+  /// The user goes to another program and comes back.
+  Future<void> leaveAndComeBack() async {
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await wait(milliseconds: 1000);
   }
 
   /// Measures every text on the screen that the mouse can reach.

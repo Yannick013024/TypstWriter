@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 
 import 'window_tester.dart';
 
@@ -36,6 +38,55 @@ void main() {
     await window.expectDark(false);
     await choose(computer, before: light);
     await window.expectDark(true);
+  });
+
+  const green = Color(0xFF34C759);
+  bool isGreen(Color colour) =>
+      HSVColor.fromColor(colour).hue > 85 &&
+      HSVColor.fromColor(colour).hue < 165 &&
+      HSVColor.fromColor(colour).saturation > 0.1;
+
+  for (final dark in const [false, true]) {
+    testWindow(
+      'R-128: green buttons on a ${dark ? 'dark' : 'light'}, green computer',
+      dark: dark,
+      accent: green,
+      (window) async {
+        final gear = window.button('Settings');
+        await window.wait(milliseconds: 1000);
+        expect(await window.colourOf(gear), predicate(isGreen));
+        await window.click(gear);
+        await window.click(find.text('About TypstWriter'));
+        final close = find.byType(M3EButton);
+        expect(await window.colourOf(close), predicate(isGreen));
+      },
+    );
+  }
+
+  testWindow("R-128: the app's own colour instead of the accent colour", (
+    window,
+  ) async {
+    const name = "Computer's accent colour";
+    final gear = window.button('Settings');
+    final own = await window.colourOf(gear);
+    expect(own, isNot(predicate(isGreen)));
+
+    // The user chooses green in the settings of the computer.
+    setComputer(window.tester, dark: false, accent: green);
+    await window.leaveAndComeBack();
+    expect(await window.colourOf(gear), predicate(isGreen));
+
+    await window.click(gear);
+    window.expectCheckedInMenu(['English', 'Follow system settings', name]);
+    await window.click(find.text(name));
+    expect(await window.colourOf(gear), own);
+    await window.leaveAndComeBack();
+    expect(await window.colourOf(gear), own);
+
+    await window.click(gear);
+    window.expectCheckedInMenu(['English', 'Follow system settings']);
+    await window.click(find.text(name));
+    expect(await window.colourOf(gear), predicate(isGreen));
   });
 
   group('R-017: every text has enough contrast in', () {
