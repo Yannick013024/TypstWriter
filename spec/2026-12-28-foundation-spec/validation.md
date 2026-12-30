@@ -144,11 +144,13 @@ Other input:
 - [ ] The automated test run on the pull request is green
 - [x] The review has no blocking findings
 - [x] The programmer reviewed each feature before it was merged into the spec branch
-- [ ] The programmer did the manual checks
+- [x] The programmer did the manual checks
 
 ## Results
 
 Filled in by yannick-implementation
+
+**Manual checks:** all 8 passed. Checked by the programmer on 2026-12-30 at `6763ad2` (release build on the Mac). The app code did not change after that commit.
 
 ### Feature 1: automated test run with a tiny app
 
@@ -454,4 +456,4 @@ Merged on 2026-12-30 as `2e8b347`, after 2 rounds with two independent reviewers
 - Phase 2: undo buttons need `canUndo` and `canRedo` of our own, because those of `re_editor` answer for its own history. Measure the memory of undo in a release build.
 - `tool/test_macos.sh` measures the speed without a warning if the screen is locked or the Mac is in use.
 
-**Not tested:** Delete in front of more than 2 spaces, and this feature by hand on Windows or Linux. The manual checks are still open.
+**Not tested:** Delete in front of more than 2 spaces, and this feature by hand on Windows or Linux.
