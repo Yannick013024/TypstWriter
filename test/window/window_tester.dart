@@ -364,6 +364,16 @@ class WindowTester {
     await tester.pump();
   }
 
+  ScrollPosition get scroll => tester
+      .stateList<ScrollableState>(
+        find.descendant(
+          of: find.byType(EditorView),
+          matching: find.byType(Scrollable),
+        ),
+      )
+      .first
+      .position;
+
   Future<void> wait({required int milliseconds}) =>
       tester.pump(Duration(milliseconds: milliseconds));
 

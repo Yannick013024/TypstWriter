@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 
 /// Where the [underlines] are after an edit that made [now] out of [old]. This
 /// is an estimate: between equal letters it can be slightly off, and a word that
-/// moved or was replaced loses its underline. From phase 3 on, Typst gives the
+/// moved or was replaced loses its underline. From phase 4 on, Typst gives the
 /// places again after every edit.
 List<TextRange> moveUnderlines(
   List<TextRange> underlines,

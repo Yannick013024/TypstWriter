@@ -84,7 +84,7 @@ void main() {
   // An accent key on a Mac with the U.S. International layout. Every text before
   // the last $ is an error, so a page with letters is the page of the formula.
   // The app replaces the look-alike ˆ only on macOS (D17). What a real Windows
-  // or Linux keyboard sends still has to be tried: R-097, phase 11.
+  // or Linux keyboard sends still has to be tried: R-097, phase 13.
   testWidgets('R-004, D17: Shift+6 in a formula', (tester) async {
     final keyboard = await _openEmptyPaper(tester);
     await keyboard.type(r'$x');
@@ -129,6 +129,9 @@ Future<void> _open(WidgetTester tester, List<int> mainFile) async {
 /// Every test starts the whole app, with Rust, and stops it.
 Future<void> _start(WidgetTester tester, List<String> args) async {
   _fixSize(tester);
+  // The tests look for English texts, also on a Dutch computer.
+  tester.platformDispatcher.localesTestValue = const [Locale('en')];
+  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
   addTearDown(RustLib.dispose);
   await app.main(args);
 }

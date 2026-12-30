@@ -95,6 +95,8 @@ void main() {
         final view = window.tester.getTopRight(find.byType(PaperView));
         await window.tester.tapAt(view + const Offset(-2, 2));
       },
+      'a click on the toolbar': (window) =>
+          click(window, find.text('TypstWriter')),
       'a click on the notice': (window) => click(window, find.text(notice)),
       'a click on the error': (window) => click(window, find.text('an error')),
       'scrolling in the page': (window) async {
