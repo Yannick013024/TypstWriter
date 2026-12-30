@@ -29,7 +29,7 @@ void main() {
   testWindow('R-015: the user chooses a language in the menu', (window) async {
     await window.type('a');
     await window.click(window.button('Settings'));
-    window.expectCheckedInMenu(['English']);
+    window.expectCheckedInMenu(['English', 'Follow system settings']);
 
     await window.tester.tap(find.text('Nederlands'));
     await window.tester.pump();
@@ -40,7 +40,7 @@ void main() {
     expect(find.text('Nederlands'), findsNothing, reason: 'the menu closes');
 
     await window.click(window.button('Instellingen'));
-    window.expectCheckedInMenu(['Nederlands']);
+    window.expectCheckedInMenu(['Nederlands', 'Volg systeeminstellingen']);
     await window.click(find.text('English'));
     expect(find.text(english), findsOneWidget);
   });
@@ -54,6 +54,10 @@ void main() {
         {
           'Settings',
           'Language',
+          'Appearance',
+          'Light',
+          'Dark',
+          'Follow system settings',
           'About TypstWriter',
           'A Typst editor for papers. '
               'Free software under the Apache 2.0 licence.',
@@ -71,6 +75,10 @@ void main() {
         {
           'Instellingen',
           'Taal',
+          'Weergave',
+          'Licht',
+          'Donker',
+          'Volg systeeminstellingen',
           'Over TypstWriter',
           'Een Typst-editor voor papers. '
               'Vrije software onder de Apache 2.0-licentie.',
