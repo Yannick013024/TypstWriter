@@ -37,6 +37,7 @@ main() {
   trap interrupted INT TERM HUP PIPE # PIPE: the reader of our output is gone
 
   echo "Testing $commit"
+  warn_if_locked
   report pending "The tests are running on the Mac"
 
   # "set -m" gives the tests their own process group, so that finish can stop
@@ -109,6 +110,15 @@ refuse_second_run() {
   mkdir -p "$folder"
   exec 9> "$folder/lock"
   lockf -s -t 0 9 || refuse "another run is still busy. Try again when it is finished."
+}
+
+# macOS slows the app down behind a locked screen, so the speed tests then fail.
+warn_if_locked() {
+  local locked
+  locked=$(ioreg -n Root -d1 -a | sed -n '/CGSSessionScreenIsLocked/{n;p;}') || true
+  case "$locked" in
+    *true*) echo "WARNING: the screen is locked. The speed tests will be too slow." ;;
+  esac
 }
 
 # Gives the copy exactly the files of the commit. If that fails, for example

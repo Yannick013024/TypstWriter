@@ -152,6 +152,13 @@ Filled in by yannick-implementation
 
 **Manual checks:** all 8 passed. Checked by the programmer on 2026-12-30 at `6763ad2` (release build on the Mac). The app code did not change after that commit.
 
+**Merge into `developer`:** on 2026-12-30 as `5c24383`, approved by the programmer. On the last commit, `578a337`:
+
+- Windows and Linux were green.
+- macOS was red on one test, about the size of the window. The programmer had put the app in half of the screen, and macOS gives it that place again at the next start (855 x 1041). The test expects 1280 x 720. The app is right and the test is not, so the programmer approved the merge without another run. That is why two conditions above are not ticked.
+- All other macOS tests passed, with the speed: 17.6 ms for R-003, 164 ms for R-007 and 168 ms for R-008.
+- On `developer` after the merge: `cargo test` 65 passed, `flutter analyze` no issues, `flutter test` 561 passed.
+
 ### Feature 1: automated test run with a tiny app
 
 Merged on 2026-12-28 as `246428f`, after 4 rounds of independent review. The programmer approved the merge after the reading guide.
