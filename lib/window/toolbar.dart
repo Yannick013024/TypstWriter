@@ -19,7 +19,7 @@ class WindowToolbar extends StatelessWidget {
           name: texts.settings,
           menu: [
             MenuSection(
-              heading: 'Language',
+              heading: texts.languages,
               items: [
                 for (final language in Texts.all)
                   MenuItem(
@@ -30,20 +30,21 @@ class WindowToolbar extends StatelessWidget {
               ],
             ),
             MenuSection(
-              items: [MenuItem('About TypstWriter', () => _showAbout(context))],
+              items: [MenuItem(texts.about, () => showAbout(context))],
             ),
           ],
         ),
       ],
     );
   }
+}
 
-  void _showAbout(BuildContext context) => showMessage(
+void showAbout(BuildContext context) {
+  final texts = WindowSettings.of(context).texts;
+  showMessage(
     context,
-    title: 'About TypstWriter',
-    text:
-        'A Typst editor for papers. '
-        'Free software under the Apache 2.0 licence.',
-    close: 'Close',
+    title: texts.about,
+    text: texts.aboutText,
+    close: texts.close,
   );
 }

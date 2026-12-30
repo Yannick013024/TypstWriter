@@ -152,20 +152,19 @@ class _MessagesState extends State<_Messages> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = WindowSettings.of(context).texts;
     final problems = widget.paper.problems;
     final List<String> lines;
     if (widget.paper.takesLong) {
       final hasPage = widget.paper.pages.isNotEmpty;
       lines = [
-        'Typst has been busy for more than 10 seconds. '
-            '${hasPage ? 'The page shows an older version. ' : ''}'
-            'If this does not stop, copy your text and restart TypstWriter.',
+        [texts.busy, if (hasPage) texts.olderPage, texts.restart].join(' '),
       ];
     } else if (_longEnough) {
       lines = [
         problems.first.message,
-        for (final hint in problems.first.hints) 'Hint: $hint',
-        if (problems.length > 1) 'and ${problems.length - 1} more',
+        for (final hint in problems.first.hints) texts.hint(hint),
+        if (problems.length > 1) texts.more(problems.length - 1),
       ];
     } else {
       return const SizedBox();
