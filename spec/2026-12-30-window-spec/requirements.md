@@ -59,5 +59,7 @@ Facts the builder needs:
 | The menu grows with the text size of the computer, up to 200%. In a window narrower than about 584, long lines may still be cut off | From about 130%, lines were cut off, also in a wide window | A fixed size. Long lines on two lines: extra code for a rare case |
 | Cmd+, or Ctrl+, opens the menu, and Enter closes the About dialog | Tab is indent in the editor, so the menu could not be reached with the keyboard | Only the mouse |
 | A held Enter that closes the menu or the dialog types empty lines in the paper | Undo removes them | Ignoring the key until it is released: built, but on Linux it could swallow a typed letter |
+| The About dialog ignores the repeats of a held key | Otherwise a held Enter on "About" closes the dialog at once | Leaving it as it is |
+| On Linux, the question for the accent colour may block the app if the system does not answer: about 25 seconds, read in the source code | Rare, and the app asks only once at the start. To check on a real Linux computer | No accent colour on Linux, or our own C++ code |
 | A screen reader says which menu line is chosen, but reads each name twice | The double names come from the package. Solving that moves the check marks | Solving both, or neither |
 | `material_3_expressive` stays behind our own layer in `lib/window/` | If it fails, `material_ui` replaces it in one place | Using it directly everywhere |
