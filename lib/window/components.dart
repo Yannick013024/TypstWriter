@@ -185,7 +185,8 @@ class _SettingsButtonState extends State<SettingsButton> {
     if (!ModalRoute.of(context)!.isCurrent) return;
     // The computer can make texts larger. 260 is for the longest name, 40 for the
     // check mark and the edges, and 32 for a heading. The menu itself stays 12
-    // away from both sides of the window.
+    // away from both sides of the window, so with texts x 2 a window narrower than
+    // 584 cuts off the long names.
     final texts = MediaQuery.textScalerOf(context);
     final window = MediaQuery.sizeOf(context);
     final width = min(texts.scale(260) + 40, window.width - 24);

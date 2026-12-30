@@ -39,7 +39,9 @@ void main() {
     expect(find.text('About TypstWriter'), findsNothing);
   });
 
-  group('R-014: the whole menu is visible, without a text cut off, in', () {
+  // In a window narrower than about 584, long names are cut off at x 2.0. The
+  // programmer accepted that.
+  group('R-014: in a window of 1280 x 900, no text of the menu is cut off, in', () {
     for (final language in const [Locale('en'), Locale('nl')]) {
       // The size of the text in the settings of the computer.
       for (final textSize in const [1.0, 1.3, 1.5, 2.0]) {
@@ -82,7 +84,7 @@ void main() {
 
   for (final textSize in const [1.0, 2.0]) {
     testWindow(
-      'texts x $textSize: the menu fits in the smallest window',
+      'texts x $textSize: the menu stays inside the smallest window',
       roboto: true,
       (window) async {
         final computer = window.tester.platformDispatcher;
