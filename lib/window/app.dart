@@ -58,8 +58,16 @@ class _WindowAppState extends State<WindowApp> {
     _settings.accent = widget.accent?.now;
     // Not a second question: on Linux, each one can hold up the whole app.
     _useAccent(widget.accent?.later ?? readAccent());
-    // The user can change the accent colour while the app is open.
-    _window = AppLifecycleListener(onResume: () => _useAccent(readAccent()));
+    // The user can change the accent colour while the app is open. The first focus
+    // of the window is part of the start, not a return.
+    var used =
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    _window = AppLifecycleListener(
+      onResume: () {
+        if (used) _useAccent(readAccent());
+        used = true;
+      },
+    );
   }
 
   Future<void> _useAccent(Future<Color?> answer) async {
