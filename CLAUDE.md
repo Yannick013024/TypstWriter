@@ -39,4 +39,4 @@ Conventions:
 - The programmer reads these languages: JavaScript/TypeScript, Python and Java. They review all code: explain Dart and Rust by comparing them with these.
 - Keep the Rust part as small as possible. What can be done well in Dart is done in Dart.
 - Never put a [patch] section or a fork of Typst in Cargo.toml.
-- The repo is public. Never commit the CAOS guide (PDF), Times New Roman, student papers, or photos without a free licence. Generate test papers with your own content.
+- The repo is public. Never commit the original PDF of a style guide, Times New Roman, student papers, or photos without a free licence. Generate test papers with your own content.

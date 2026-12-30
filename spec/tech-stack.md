@@ -17,10 +17,11 @@ Versions checked on 2026-12-28.
 | Backend and API | Not needed | – | Everything runs on the user's computer | – |
 | Database and migrations | Not needed | – | Papers are `.typ` files, sources are `.bib` files, settings are a local file | SQLite: makes papers less portable |
 | Login and permissions | No accounts in TypstWriter | – | Only GitHub sync asks for a login, at GitHub | – |
-| Sources and citations | `.bib` files, with an adapted copy of the official Chicago 17 author-date style file | CSL, CC BY-SA 3.0 | Works in the unaltered Typst and other editors. Keep the licence and the names of its makers | Typst's built-in Chicago style: leaves out the place of publication and the "———" |
-| Style guide format | A folder with a Typst template, a citation style file and a readable rules file | own format | Anyone can make one without changing the app | Rules inside the app |
-| Portability of papers | The template, citation style and fallback font are copied into the paper's folder | – | Other editors can compile that folder on its own | A private Typst package: not available elsewhere |
-| CAOS font | Times New Roman if installed, otherwise Liberation Serif, with a warning | 2.1.5, OFL 1.1 | Free to distribute, and made to match the letter widths of Times New Roman | Shipping Times New Roman: not allowed |
+| Sources and citations | `.bib` files, with a citation style built into Typst (about 90) or an imported CSL file | CSL | Works in the unaltered Typst and other editors. The official CSL collection has 2,874 full styles, checked on 2026-12-30 | Our own list of styles: never complete |
+| Chicago-anthropology citation style | An adapted copy of the official Chicago 17 author-date style file | CSL, CC BY-SA 3.0 | Keep the licence and the names of its makers | Typst's built-in Chicago style: leaves out the place of publication and the "———" |
+| Style guide format | A folder with one Typst file, plus a citation style file and a font if needed. The settings are at the top of the Typst file, and the window is built from them with the official `typst-syntax` | own format | Anyone can make one without changing the app, in the window or in any Typst editor | Rules inside the app. A separate rules file: two places to edit, and other Typst editors cannot use it |
+| Portability of papers | The style guide file, citation style and fallback font are copied into the paper's folder | – | Other editors can compile that folder on its own | A private Typst package: not available elsewhere |
+| Chicago-anthropology font | Times New Roman if installed, otherwise Liberation Serif, with a warning | 2.1.5, OFL 1.1 | Free to distribute, and made to match the letter widths of Times New Roman | Shipping Times New Roman: not allowed |
 | Spelling | `spellbook` with `dictionary-nl` and `dictionary-en` | 0.4.2, 2.0.0, 4.0.0 | Offline and free. MPL 2.0 for `spellbook` fits, as long as changes to its own files stay public | Online service: sends student text away |
 | Git | `git2` in the Rust part | 0.22.0 | Works without git installed | Calling the git program: missing on many computers |
 | External integrations | GitHub or another git remote, Typst packages, update check. All only when the user asks or agrees | – | The app works fully offline without them | – |
@@ -33,7 +34,7 @@ Versions checked on 2026-12-28.
 | Load and budget | One user per app, papers up to 200 pages, €0 a year | – | No servers | – |
 | Licence | Apache 2.0 | – | Same as Typst. No GPL code may be copied, such as from Katvan | GPL 3.0 |
 
-The CAOS guide (PDF) belongs to Radboud University and stays out of the repo.
+The original guide (PDF) is not ours to distribute and stays out of the repo.
 
 ## Components
 
@@ -91,8 +92,8 @@ All checks were done on 2026-12-28. "Trial" means a throwaway test on an M3 Mac 
 | Code editor with autocompletion | `re_editor` with suggestions from `typst-ide` | package: 0.10.0, 2026-07-01, MIT. Build ourselves: Typst colours, underlining, hover (medium) | [re_editor](https://github.com/reqable/re-editor) and trial, 2026-12-28 | `code_forge`: package, fallback. GPUI: package |
 | Typing in the page | Our own code on `jump_from_click` and `jump_from_cursor` from `typst-ide` | build ourselves: large | [jump.rs](https://github.com/typst/typst/blob/v0.15.1/crates/typst-ide/src/jump.rs) and trial, 2026-12-28 | No editor with this was found. Same verdict for every candidate |
 | Speed at 200 pages | Compile and render outside the interface | Mac: met in the trial. Other laptops: unknown | Trial, 2026-12-28. 95% of cases: editor 18 ms, page 214 ms, page during continuous typing 428 ms | GPUI: also met in the trial |
-| CAOS citations | Adapted Chicago 17 style file | build ourselves: small ("ibid." and Dutch abbreviations) | [Style file](https://github.com/citation-style-language/styles/blob/master/chicago-author-date-17th-edition.csl), tested with Typst 0.15.1, 2026-12-28 | Built-in Chicago style: does not match the guide |
-| Style checks | Our own checks with a rules file per guide | build ourselves: medium | No package found that does this for Typst | – |
+| Chicago-anthropology citations | Adapted Chicago 17 style file | build ourselves: small ("ibid." and Dutch abbreviations) | [Style file](https://github.com/citation-style-language/styles/blob/master/chicago-author-date-17th-edition.csl), tested with Typst 0.15.1, 2026-12-28 | Built-in Chicago style: does not match the guide |
+| Style checks | Our own checks, switched on by the settings in the style guide file | build ourselves: medium | No package found that does this for Typst | – |
 | Word count like Word | Our own counter on the text of the compiled paper | build ourselves: small to medium | Must be compared with Word itself | – |
 | Git versions and sync | `git2` | package: 0.22.0, 2026-12-20, MIT or Apache 2.0, all three platforms | [crates.io](https://crates.io/crates/git2), 2026-12-28 | `libgit2dart`: last release 2023 |
 | macOS, Windows, Linux | Flutter | built in. Our combination passes the automated tests on all three. Not yet tried by hand on Windows or Linux | [Flutter platforms](https://docs.flutter.dev/reference/supported-platforms), 2026-12-28 | – |
@@ -107,9 +108,10 @@ All checks were done on 2026-12-28. "Trial" means a throwaway test on an M3 Mac 
 | Dark page | Coloured cells, maths or drawings become unreadable | Test paper with coloured cells, maths, drawings and photos: text has a contrast of at least 4.5:1 and photos are unchanged | The page stays light in dark mode | Phase 2, feature 3 |
 | Typing in the page: showing the letter immediately | The temporary letter jumps or stands in the wrong place when Typst's result arrives | Letter visible within 50 ms. 100 varied places without a visible wrong position. Judged by the programmer | Stop and decide: accept the delay, or only toolbar edits in the page | Phase 4, feature 1 |
 | Typing in the page: special places | A letter breaks a reference or formula. In the trial, 5 of 26 places after a reference and 4 of 12 in maths went right | 100 clicks on references, maths, quotation marks and generated text: never a broken paper | Clicking there only jumps to the editor on the left | Phase 4, feature 3 |
-| Adapted Chicago 17 style file | "Ibid." or Dutch terms cannot be expressed in the way the guide wants | Every example in the CAOS guide gives the same reference and bibliography entry | Stop and decide per rule: checklist instead of automatic | Phase 6, feature 1 |
-| Counting like Word | Word treats hyphens, numbers, footnotes or formulas differently | Fixed set of texts, counted once in Microsoft Word by the programmer | Stop and decide: document the differences | Phase 7, feature 1 |
-| Style checks for language | Too many wrong warnings, for example on the passive voice | Test texts with and without violations, in Dutch and English | Move the rule to the checklist | Phase 8, features 1 and 2 |
-| GitHub login and sync without git knowledge | Two computers change the same paper | Sync from two folders with conflicting changes: nothing is lost | Keep both versions as separate files and let the user choose | Phase 9, feature 2 |
-| Windows, Linux and an ordinary laptop | Slow, or display and typing problems. The programmer only has a Mac | All limits of the definition of done on a borrowed Windows laptop and Linux computer. From phase 1 on, GitHub's computers report the speed as an indication | Stop and decide: solve it, or change the limit or platform with approval | Phase 11, feature 2 |
-| Unsigned installation | Word users stop at the security warning | Someone installs the app with only the instructions | Pay for signing | Phase 11, feature 3 |
+| Style guide window built from the settings in a Typst file | The window cannot read a setting, or damages the file when it changes one | Two test guides: every setting is visible, and a change in the window changes only that value in the file | The window only shows the settings, and you edit them in the file | Phase 7, feature 2 |
+| Adapted Chicago 17 style file | "Ibid." or Dutch terms cannot be expressed in the way the guide wants | Every example in the Chicago-anthropology guide gives the same reference and bibliography entry | Stop and decide per rule: checklist instead of automatic | Phase 8, feature 2 |
+| Counting like Word | Word treats hyphens, numbers, footnotes or formulas differently | Fixed set of texts, counted once in Microsoft Word by the programmer | Stop and decide: document the differences | Phase 8, feature 1 |
+| Style checks for language | Too many wrong warnings, for example on the passive voice | Test texts with and without violations, in Dutch and English | Move the rule to the checklist | Phase 9, features 1 and 2 |
+| GitHub login and sync without git knowledge | Two computers change the same paper | Sync from two folders with conflicting changes: nothing is lost | Keep both versions as separate files and let the user choose | Phase 10, feature 2 |
+| Windows, Linux and an ordinary laptop | Slow, or display and typing problems. The programmer only has a Mac | All limits of the definition of done on a borrowed Windows laptop and Linux computer. From phase 1 on, GitHub's computers report the speed as an indication | Stop and decide: solve it, or change the limit or platform with approval | Phase 12, feature 2 |
+| Unsigned installation | Word users stop at the security warning | Someone installs the app with only the instructions | Pay for signing | Phase 12, feature 3 |
