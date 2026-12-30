@@ -15,6 +15,11 @@ set -euo pipefail # stop at the first error, instead of going on
 # folders above it. Build output stays there, which makes later runs fast.
 folder="$HOME/Library/Caches/TypstWriter-macos-tests"
 
+# macOS opens the app where the user last left its window, such as in half of the
+# screen. The tests need its first size, so this setting is on during the run.
+app=io.github.yannick013024.typstwriter
+ignore_last_place=ApplePersistenceIgnoreState
+
 # What GitHub gets when the script stops, for whatever reason. Only the last
 # lines of main change this to "success".
 state=error
@@ -38,6 +43,7 @@ main() {
 
   echo "Testing $commit"
   warn_if_locked
+  defaults write "$app" "$ignore_last_place" -bool YES
   report pending "The tests are running on the Mac"
 
   # "set -m" gives the tests their own process group, so that finish can stop
@@ -223,6 +229,7 @@ finish() {
     kill -KILL -- "-$tests" 2> /dev/null
   fi
   rm -rf "$logs"
+  defaults delete "$app" "$ignore_last_place" 2> /dev/null
 
   echo
   echo "macOS: $state. $description"
