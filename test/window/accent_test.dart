@@ -24,7 +24,6 @@ void main() {
     testWidgets('R-128: the computer answers with $name', (tester) async {
       _computer(tester, () async => answer());
       expect(await readAccent(), expected);
-      expect(await accentAtStart(), expected);
 
       await tester.pumpWidget(const WindowApp(child: SizedBox()));
       await tester.pump();
@@ -41,7 +40,7 @@ void main() {
     Color? accent = _green;
     var ready = false;
     unawaited(
-      accentAtStart().then((colour) {
+      inTime(readAccent()).then((colour) {
         accent = colour;
         ready = true;
       }),
@@ -59,6 +58,14 @@ void main() {
     await tester.pump();
     expect(_mainColour(tester), _green);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('R-128: a slow start of the rest does not count', (tester) async {
+    _computer(tester, () async => 0xFF34C759);
+    final accent = readAccent();
+    // As if Rust takes half a second, which holds up everything.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(await inTime(accent), _green);
   });
 
   testWidgets('R-128: the first image already has the accent colour', (
