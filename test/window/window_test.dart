@@ -41,25 +41,69 @@ void main() {
 
   group('R-014: the whole menu is visible, without a text cut off, in', () {
     for (final language in const [Locale('en'), Locale('nl')]) {
-      testWindow('$language', languages: [language], roboto: true, (
-        window,
-      ) async {
-        await window.click(find.byType(M3EIconButton));
-        final lines = find.descendant(
-          of: find.byWidgetPredicate((widget) => widget is M3EMenuPopup),
-          matching: find.byType(RichText),
+      // The size of the text in the settings of the computer.
+      for (final textSize in const [1.0, 1.3, 1.5, 2.0]) {
+        testWindow(
+          '$language, texts x $textSize',
+          languages: [language],
+          roboto: true,
+          (window) async {
+            final computer = window.tester.platformDispatcher;
+            computer.textScaleFactorTestValue = textSize;
+            addTearDown(computer.clearTextScaleFactorTestValue);
+            window.tester.view.physicalSize = const Size(1280, 900);
+            await window.wait(milliseconds: 100);
+
+            await window.click(find.byType(M3EIconButton));
+            final lines = find.descendant(
+              of: find.byWidgetPredicate((widget) => widget is M3EMenuPopup),
+              matching: find.byType(RichText),
+            );
+            expect(lines, findsAtLeast(8));
+            expect(lines.hitTestable(), findsExactly(lines.evaluate().length));
+            for (final line in lines.evaluate()) {
+              final text = line.renderObject! as RenderParagraph;
+              final reason = text.text.toPlainText();
+              expect(text.didExceedMaxLines, false, reason: reason);
+              // All of the text has its own place, also the lower part of a g.
+              expect(
+                text.size.height,
+                greaterThanOrEqualTo(
+                  text.getMaxIntrinsicHeight(text.size.width),
+                ),
+                reason: reason,
+              );
+            }
+          },
         );
-        expect(lines, findsAtLeast(8));
-        expect(lines.hitTestable(), findsExactly(lines.evaluate().length));
-        for (final line in window.tester.renderObjectList<RenderParagraph>(
-          lines,
-        )) {
-          final text = line.text.toPlainText();
-          expect(line.didExceedMaxLines, false, reason: text);
-        }
-      });
+      }
     }
   });
+
+  for (final textSize in const [1.0, 2.0]) {
+    testWindow(
+      'texts x $textSize: the menu fits in the smallest window',
+      roboto: true,
+      (window) async {
+        final computer = window.tester.platformDispatcher;
+        computer.textScaleFactorTestValue = textSize;
+        addTearDown(computer.clearTextScaleFactorTestValue);
+        window.tester.view.physicalSize = const Size(400, 300);
+        await window.wait(milliseconds: 100);
+
+        await window.click(window.button('Settings'));
+        final last = find.text('About TypstWriter');
+        await window.tester.ensureVisible(last);
+        await window.wait(milliseconds: 1000);
+        final place = window.tester.getRect(last);
+        expect(place.left, greaterThan(0));
+        expect(place.right, lessThan(400));
+        expect(place.bottom, lessThan(300));
+        await window.click(last);
+        expect(find.byType(M3EDialog), findsOneWidget);
+      },
+    );
+  }
 
   group('R-014: the dialog about the app closes with', () {
     <String, Future<void> Function(WindowTester)>{
