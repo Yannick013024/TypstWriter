@@ -49,7 +49,7 @@ Notes: spec/notes/window-and-files.md
 Goal: you open, write, save and export a real document, in light or dark mode.
 
 Features:
-1. Material 3 Expressive window in light and dark mode, with menus in Dutch and English
+1. Material 3 Expressive window in light and dark mode, with menus in Dutch and English, and a search bar
 2. Open, save, recover after a crash, and PDF export (depends on: 1)
 3. Dark page with a button for the real colours (depends on: 1)
 
@@ -84,6 +84,8 @@ Requirements:
   Accepted when: after changing the open file elsewhere, saving asks first, and cancel keeps both texts.
 - R-028 (technical): The log file MUST NOT contain text from a paper.
   Accepted when: a test opens, edits, saves and breaks a paper with a unique word, and the log does not contain that word.
+- R-120 (W-025): The program MUST find text in the paper with Cmd+F, or Ctrl+F on Windows and Linux.
+  Accepted when: for a word that occurs 5 times, the search bar shows 5, and Enter jumps to each one in turn.
 
 ## Phase 3: Help with Typst code
 Status: todo
@@ -92,7 +94,7 @@ Goal: you can use TypstWriter as an ordinary Typst editor.
 
 Features:
 1. Typst colours and underlined errors with a clear message
-2. Autocompletion and explanation on hover
+2. Autocompletion, closing symbols and explanation on hover (depends on: 1)
 3. Typst packages, downloaded only after the user agrees
 
 Requirements:
@@ -106,6 +108,10 @@ Requirements:
   Accepted when: after typing `#ima`, the list contains `image`, and Enter inserts it.
 - R-033 (W-010): The editor MUST show an explanation on hover.
   Accepted when: hovering over `image` shows its description from Typst.
+- R-121 (W-024): The editor SHOULD close `$`, `(` and `"` automatically.
+  Accepted when: typing each one gives the pair with the cursor in the middle, and typing the closing symbol moves past it.
+- R-122 (W-024): The editor MUST NOT add a closing symbol where it does not belong.
+  Accepted when: `27"`, the second `$` of a formula, and `ë` typed as `"`+`e` get nothing extra.
 - R-034 (W-010): The program MUST download a Typst package that a paper uses after the user agrees.
   Accepted when: a paper with a package from Typst Universe shows its page after agreeing, and works offline afterwards.
 - R-035 (technical): The program MUST NOT connect to the internet unless the user asks for it or agrees.
