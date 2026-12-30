@@ -2,6 +2,8 @@
 
 Statuses: todo, in progress, in review, done
 
+Phase numbers changed on 2026-12-30: Style checks was 8, Versions 9, Convenience 10 and Release 11. The spec of phase 1 still uses the old numbers.
+
 ## Phase 1: Foundation
 Status: done
 Goal: you type Typst code on the left and see the real page on the right.
@@ -171,17 +173,19 @@ Status: todo
 Goal: you add a source once and cite it with a button, in the right format.
 
 Features:
-1. CAOS citation style, tested against every example in the guide
+1. Choose a citation style from a list, or import one
 2. Source manager with a form, and import from Zotero/BibTeX
 3. Insert a citation with page numbers, and the bibliography, with a button (depends on: 1, 2)
 
 Requirements:
-- R-053 (W-008): The program MUST format references the way the CAOS guide does.
-  Accepted when: every example in the guide gives the same reference in the text.
-- R-054 (W-008): The program MUST format the bibliography the way the CAOS guide does.
-  Accepted when: every example in the guide gives the same entry.
+- R-102 (W-031): The user MUST be able to choose a citation style from a list.
+  Accepted when: the list has every style built into Typst, and choosing APA changes the references in the test paper.
+- R-103 (W-031): The program MUST import a citation style from a CSL file.
+  Accepted when: a style that is not built in gives the same pages as in the official Typst program.
+- R-104 (W-031): The program MUST NOT accept a citation style that Typst cannot use.
+  Accepted when: importing an alias file names the style it points to, and the paper is unchanged.
 - R-055 (W-001): The citations MUST work in the official Typst program.
-  Accepted when: the test paper with all examples gives identical pages there.
+  Accepted when: a test paper with books, articles and websites in APA, MLA and Chicago gives identical pages there.
 - R-056 (W-011): The user MUST be able to add a source with a form.
   Accepted when: a filled-in form for a book, an article and a website gives three entries in the `.bib` file that Typst accepts.
 - R-057 (W-008): The form SHOULD name the fields that the citation style needs and that are still empty.
@@ -189,22 +193,63 @@ Requirements:
 - R-058 (W-011): The program MUST import sources from a BibTeX file, such as a Zotero export.
   Accepted when: a Zotero export with 20 sources of different types gives 20 sources with the same data.
 - R-059 (W-011): The program MUST insert a citation with a button.
-  Accepted when: choosing a source and page 12 gives the reference with page number in the form the guide wants.
+  Accepted when: choosing a source and page 12 gives the reference with page number in the form of the chosen citation style.
 - R-060 (W-008): The program MUST insert the bibliography with a button.
   Accepted when: the bibliography contains every cited source and no source that is not cited.
 - R-061 (W-019): An import MUST NOT overwrite an existing source.
   Accepted when: importing a different source with the same key keeps both.
 
-## Phase 7: CAOS paper
+## Phase 7: Style guides
 Status: todo
-Goal: you start a new paper that has the right layout from the first letter.
+Goal: you pick a style guide, change it in a small window or in its file, and start a paper that has the right layout from the first letter.
+
+Features:
+1. Style guide as one Typst file with its settings at the top: import a guide folder, and copy it into the paper's folder
+2. Window that is built from the settings in the file (depends on: 1)
+3. New paper with the title page of the chosen guide (depends on: 1)
+
+Requirements:
+- R-076 (W-004, W-028): The user MUST be able to import another style guide as a folder.
+  Accepted when: a second test guide can be chosen for a new paper without changing the app, and a guide folder copied from another computer gives identical pages.
+- R-078 (technical): A style guide folder MUST NOT be able to write outside the paper's folder.
+  Accepted when: importing a folder that refers to `../` is refused with a message.
+- R-105 (W-030): The app MUST NOT contain a rule of a specific style guide.
+  Accepted when: two test guides with different settings each give their own layout and title page, without a change to the app.
+- R-106 (W-029): The window MUST show every setting in the style guide file.
+  Accepted when: for two test guides, every setting is visible with its label and value.
+- R-107 (W-029): The window MUST show a setting that someone added in the file.
+  Accepted when: after adding a switch in the file, it is in the window without a change to the app.
+- R-108 (W-029): The window MUST save a change as ordinary Typst code.
+  Accepted when: after changing the margin, only that value in the file is different, and the page follows.
+- R-109 (W-029): The window MUST NOT change a setting that it cannot show.
+  Accepted when: a calculated value is shown as "edit in the file", and stays the same byte for byte.
+- R-110 (W-029): The user MUST be able to start from a copy of a style guide.
+  Accepted when: changing the copy leaves the original unchanged.
+- R-111 (W-028): Changing or removing a style guide MUST NOT change existing papers.
+  Accepted when: after both actions, an existing paper gives identical pages.
+- R-112 (W-028): An import MUST NOT overwrite another style guide.
+  Accepted when: importing a different guide with the same name keeps both.
+- R-068 (W-009): The program MUST make a title page from a form.
+  Accepted when: the form asks for the fields that the style guide names, and they appear on the title page.
+- R-069 (W-001): A new paper MUST contain everything it needs in its own folder.
+  Accepted when: the official Typst program compiles the folder to identical pages on a computer without TypstWriter.
+- R-070 (W-015): The program MUST use the fallback font of the style guide, with a warning, when its font is missing.
+  Accepted when: a paper with a test guide compiles in the fallback font, and the warning names both fonts.
+
+## Phase 8: Chicago-anthropology
+Status: todo
+Goal: the first real style guide works, as a folder that can be swapped.
 
 Features:
 1. Word counter that counts like Word, with adjustable parts, a limit and the selection
-2. Style guide folder with the CAOS template and fallback font, copied into the paper's folder
-3. New paper with a title page: title, name, student number and word count (depends on: 1, 2)
+2. Citation style, tested against every example in the guide
+3. Layout and title page, with Liberation Serif as fallback font (depends on: 1)
 
 Requirements:
+- R-053 (W-008): The program MUST format references the way the Chicago-anthropology guide does.
+  Accepted when: every example in the guide gives the same reference in the text.
+- R-054 (W-008): The program MUST format the bibliography the way the Chicago-anthropology guide does.
+  Accepted when: every example in the guide gives the same entry.
 - R-062 (W-005): The word counter MUST give the same number as Microsoft Word.
   Accepted when: for every text in the fixed test set, the number equals the one counted in Word.
 - R-063 (W-021): The word counter MUST show which parts count.
@@ -215,43 +260,41 @@ Requirements:
   Accepted when: with a limit of 100, a paper of 103 words shows that it is 3 words over.
 - R-066 (W-005): The program MUST count the words in a selection.
   Accepted when: selecting a sentence of 8 words shows 8, in the editor and in the page.
-- R-067 (W-004, W-009): A new CAOS paper MUST meet every layout rule in the guide that the app can check.
+- R-067 (W-004, W-009): A new Chicago-anthropology paper MUST meet every layout rule in the guide that the app can check.
   Accepted when: each of those rules has a test that passes on a new paper.
-- R-068 (W-009): The program MUST make a title page from a form.
-  Accepted when: the title, name, student number and word count appear on the title page.
-- R-069 (W-001): A new paper MUST contain everything it needs in its own folder.
-  Accepted when: the official Typst program compiles the folder to identical pages on a computer without TypstWriter.
-- R-070 (W-015): The program MUST use Liberation Serif with a warning when Times New Roman is missing.
-  Accepted when: without Times New Roman the paper compiles, and the warning names both fonts.
-- R-071 (technical): The project MUST NOT distribute the CAOS guide or Times New Roman.
-  Accepted when: a test fails if the repo or an installer contains a file with that font name or the PDF of the guide.
+- R-071 (technical): The project MUST NOT distribute the original guide (PDF) or Times New Roman.
+  Accepted when: a test fails if the repo or an installer contains a file with that font name or a PDF in a style guide folder.
+- R-113 (W-029): Every rule in the Chicago-anthropology guide MUST be editable in the window.
+  Accepted when: each rule in a list of the guide's rules has a setting or a checklist item there.
+- R-114 (W-030): The program MUST work without the Chicago-anthropology folder.
+  Accepted when: after removing it, the app makes a paper with a test guide.
+- R-115 (W-032): The project MUST NOT name the department or university behind the guide.
+  Accepted when: the programmer's search for those names in all current files gives 0 results.
 
-## Phase 8: Style checks
+## Phase 9: Style checks
 Status: todo
 Goal: you see which rules of the style guide your paper violates.
 
 Features:
 1. Checks for layout, quotations, figures and references
 2. Language checks for Dutch and English
-3. Checklist for rules that need judgement, and import of another style guide folder
+3. Checklist for rules that need judgement
 
 Requirements:
 - R-072 (W-004): The program MUST name every violated rule that it can check.
   Accepted when: in a test paper with one violation of each of those rules, every rule is named.
 - R-073 (W-020): A violated rule MUST be shown with its place in the guide.
-  Accepted when: every message for the test paper contains the section of the CAOS guide.
+  Accepted when: every message for the test paper contains the section of the Chicago-anthropology guide.
 - R-074 (W-004): The language checks MUST work for Dutch and English papers.
   Accepted when: the Dutch and the English test text each give exactly the expected violations.
 - R-075 (W-020): The program MUST show rules that need judgement as a checklist.
-  Accepted when: every rule in the CAOS guide is either checked by the app or on the checklist.
-- R-076 (W-004): The user MUST be able to import another style guide as a folder.
-  Accepted when: a second test guide can be chosen for a new paper without changing the app.
+  Accepted when: every rule in the Chicago-anthropology guide is either checked by the app or on the checklist.
 - R-077 (W-004): The checks MUST NOT report a rule that is not violated.
   Accepted when: a test paper that follows the guide gives 0 messages.
-- R-078 (technical): A style guide folder MUST NOT be able to write outside the paper's folder.
-  Accepted when: importing a folder that refers to `../` is refused with a message.
+- R-116 (W-030): The style guide MUST decide which checks run.
+  Accepted when: a guide with only the line spacing check gives only that message in a paper with several violations.
 
-## Phase 9: Versions
+## Phase 10: Versions
 Status: todo
 Goal: you go back to an earlier version and keep your paper in sync with GitHub.
 
@@ -279,13 +322,14 @@ Requirements:
 - R-087 (technical): The program MUST NOT store a login token in a file.
   Accepted when: after login with a test token, the token is not in the settings, the log or the paper's folder.
 
-## Phase 10: Convenience
+## Phase 11: Convenience
 Status: todo
-Goal: you find your way in a long paper and see spelling mistakes.
+Goal: you find your way in the app and in a long paper, and see spelling mistakes.
 
 Features:
 1. Spelling check in Dutch and English
 2. Outline with headings to jump to
+3. Start screen with settings
 
 Requirements:
 - R-088 (W-017): The program MUST underline spelling mistakes in Dutch and English.
@@ -298,10 +342,16 @@ Requirements:
   Accepted when: the outline has the same headings, order and levels as the paper, also after adding one.
 - R-092 (W-016): A click in the outline MUST jump to that heading.
   Accepted when: the heading is visible in the editor and in the page after the click.
+- R-117 (W-027): The program MUST show a start screen when it opens without a paper.
+  Accepted when: it offers a new paper, open, recent papers, style guides and settings.
+- R-118 (W-027): The start screen MUST list recent papers.
+  Accepted when: after opening 3 papers and restarting, all 3 are listed, the latest first.
+- R-119 (W-027): The settings MUST keep the chosen language and light or dark mode.
+  Accepted when: both are still active after a restart.
 
-## Phase 11: Release
+## Phase 12: Release
 Status: todo
-Goal: others can install TypstWriter and make a CAOS paper with it.
+Goal: others can install TypstWriter and make a paper with the Chicago-anthropology style guide.
 
 Features:
 1. Installers for macOS, Windows and Linux, with an update check
@@ -319,7 +369,7 @@ Requirements:
   Accepted when: 95% of the updates during 1 minute of typing in the 200-page paper meet the limit on both computers.
 - R-097 (W-002, W-014): The editor MUST accept accents, `^` and `~` typed with dead keys on Windows and Linux.
   Accepted when: `é`, `ë`, `à` and `ç` each appear as one letter on a real keyboard on both computers, and `x^2` and `~x` contain the ordinary signs that Typst knows.
-- R-098 (W-008, W-009): Someone who knows Word but not Typst MUST be able to make a CAOS paper.
+- R-098 (W-008, W-009): Someone who knows Word but not Typst MUST be able to make a paper with the Chicago-anthropology style guide.
   Accepted when: a tester makes the paper from the definition of done and exports it to PDF within 45 minutes, without help and without typing Typst code.
 - R-099 (technical): A user MUST be able to install the app with only the written instructions.
   Accepted when: a tester gets past the security warning without help.
