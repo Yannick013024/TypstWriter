@@ -1,6 +1,8 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/page/paper_window.dart';
 import 'package:typst_writer/src/rust/api.dart';
@@ -45,6 +47,21 @@ class WindowTester {
       _clicked = true;
     }
     await keyboard.type(letters);
+  }
+
+  /// The button of the toolbar with this name in its tooltip.
+  Finder button(String name) => find.byWidgetPredicate(
+    (widget) => widget is M3EIconButton && widget.tooltip == name,
+  );
+
+  /// A click, and then the movement of a menu or a dialog that opens or closes.
+  Future<void> click(Finder place) => clickAt(tester.getCenter(place));
+
+  Future<void> clickAt(Offset place) async {
+    await tester.tapAt(place, kind: PointerDeviceKind.mouse);
+    for (var i = 0; i < 20; i++) {
+      await wait(milliseconds: 50);
+    }
   }
 
   String get text =>

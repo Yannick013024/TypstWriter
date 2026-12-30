@@ -18,4 +18,20 @@ void main() {
     final notice = window.tester.getRect(find.textContaining('Nothing is'));
     expect(notice.top, greaterThan(place.bottom));
   });
+
+  testWindow('R-014: the button at the right opens a menu', (window) async {
+    expect(find.text('About TypstWriter'), findsNothing);
+    await window.click(window.button('Settings'));
+    expect(find.text('About TypstWriter'), findsOneWidget);
+
+    final button = window.tester.getRect(window.button('Settings'));
+    final item = window.tester.getRect(find.text('About TypstWriter'));
+    expect(button.right, inInclusiveRange(950, 1000));
+    expect(item.top, greaterThan(button.bottom));
+    expect(item.right, lessThan(1000));
+
+    // A click next to the menu closes it, and does nothing else.
+    await window.clickAt(const Offset(20, 300));
+    expect(find.text('About TypstWriter'), findsNothing);
+  });
 }
