@@ -7,12 +7,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart' show M3EIcons;
 import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/main.dart' as app;
 import 'package:typst_writer/page/paper_view.dart';
 import 'package:typst_writer/src/rust/frb_generated.dart';
 
 import '../test/editor/mac_keyboard.dart';
+import 'native_window.dart';
 
 /// R-002, R-011: the real app, the real bridge and the official compiler. Only
 /// the keyboard is simulated.
@@ -28,6 +30,41 @@ void main() {
     expect(window.width, min(1280, screen.width));
     // The menu bar and the title bar also need a place.
     expect(window.height, screen.height > 900 ? 720 : lessThan(screen.height));
+  }, skip: !Platform.isMacOS);
+
+  testWidgets('the window cannot become smaller than 400 x 300', (
+    tester,
+  ) async {
+    final size = smallestContent(tester.view.devicePixelRatio);
+    // Windows rounds to whole pixels.
+    expect(size.width, closeTo(400, 1));
+    expect(size.height, closeTo(300, 1));
+  });
+
+  testWidgets('R-016: the title bar of a Mac follows the choice', (
+    tester,
+  ) async {
+    await _start(tester, []);
+    final gear = find.byIcon(M3EIcons.settings);
+    await _until(tester, () => gear.evaluate().isNotEmpty);
+    final computer = macTitleBar;
+    for (final (choice, titleBar) in [
+      ('Dark', 'NSAppearanceNameDarkAqua'),
+      ('Light', 'NSAppearanceNameAqua'),
+      ('Follow system settings', computer),
+      ('Dark', 'NSAppearanceNameDarkAqua'),
+    ]) {
+      final brightness = tester.platformDispatcher.platformBrightness;
+      for (final place in [gear, find.text(choice)]) {
+        await tester.tap(place);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(macTitleBar, titleBar, reason: choice);
+      // This is what "Follow system settings" follows.
+      expect(tester.platformDispatcher.platformBrightness, brightness);
+    }
+    await _close(tester);
   }, skip: !Platform.isMacOS);
 
   testWidgets('a line of the menu bar reaches macOS', (tester) async {

@@ -45,6 +45,27 @@ void main() {
     await window.expectDark(true);
   });
 
+  for (final (platform, expected) in const [
+    (
+      TargetPlatform.macOS,
+      ['NSAppearanceNameDarkAqua', 'NSAppearanceNameAqua', null],
+    ),
+    (TargetPlatform.windows, <String?>[]),
+    (TargetPlatform.linux, <String?>[]),
+  ]) {
+    testWindow(
+      'R-016: only the title bar of a Mac follows the choice',
+      platform: platform,
+      (window) async {
+        for (final name in const ['Dark', 'Light', 'Follow system settings']) {
+          await window.click(window.button('Settings'));
+          await window.click(find.text(name));
+        }
+        expect(window.macTitleBars, expected);
+      },
+    );
+  }
+
   for (final dark in const [false, true]) {
     testWindow(
       'R-017: the editor is readable after a switch to '

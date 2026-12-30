@@ -15,7 +15,7 @@ import 'package:typst_writer/window/app.dart';
 import '../editor/mac_keyboard.dart';
 import '../page/fake_paper.dart';
 
-/// The window on a simulated Mac, with a stand-in for Rust. [languages] is what
+/// The window on a simulated [platform], with a stand-in for Rust. [languages] is what
 /// the user chose in the settings of the computer, the first choice first, and
 /// [dark] and [accent] the colours of the computer. With [roboto], the texts have
 /// their real width and look. Otherwise every letter is a square. [text] is the
@@ -28,6 +28,7 @@ void testWindow(
   Color? accent,
   bool roboto = false,
   String text = 'start',
+  TargetPlatform platform = TargetPlatform.macOS,
 }) {
   testWidgets(name, (tester) async {
     tester.platformDispatcher.localesTestValue = languages;
@@ -46,7 +47,9 @@ void testWindow(
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('typstwriter/mac'),
       (call) async {
-        window.macCommands.add(call.method);
+        call.method == 'titleBar'
+            ? window.macTitleBars.add(call.arguments as String?)
+            : window.macCommands.add(call.method);
         return null;
       },
     );
@@ -69,7 +72,7 @@ void testWindow(
     await tester.pump();
     await test(window);
     await window.close();
-  }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
+  }, variant: TargetPlatformVariant.only(platform));
 }
 
 /// Tests cannot use the font of the computer. Flutter itself comes with Roboto,
@@ -163,6 +166,9 @@ class WindowTester {
 
   /// What the app asked macOS to do.
   final macCommands = <String>[];
+
+  /// The looks that the app asked macOS for, null for that of the computer.
+  final macTitleBars = <String?>[];
 
   String clipboard = '';
 
