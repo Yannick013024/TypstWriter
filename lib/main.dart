@@ -15,10 +15,13 @@ Future<void> main(List<String> args) async {
   // Otherwise the language of the computer is not known yet.
   WidgetsFlutterBinding.ensureInitialized();
   // Asked now, so that the answer comes while the rest starts.
-  final accent = accentAtStart();
+  final accent = readAccent();
   await RustLib.init();
   runApp(
-    await openPaper(args.firstOrNull ?? _samplePaper, accent: await accent),
+    await openPaper(
+      args.firstOrNull ?? _samplePaper,
+      accent: await inTime(accent),
+    ),
   );
 }
 

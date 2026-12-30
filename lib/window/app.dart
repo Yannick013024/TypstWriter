@@ -21,12 +21,10 @@ Future<Color?> readAccent() async {
   }
 }
 
-/// The same for the first image, which must not wait for a slow computer. Without
-/// this, the app starts in its own colour and changes right after that.
-Future<Color?> accentAtStart() => readAccent().timeout(
-  const Duration(milliseconds: 100),
-  onTimeout: () => null,
-);
+/// Waits a moment for the answer of [readAccent]. Without it, the app starts in its
+/// own colour and changes right after that.
+Future<Color?> inTime(Future<Color?> accent) =>
+    accent.timeout(const Duration(milliseconds: 100), onTimeout: () => null);
 
 /// Everything around the content of the window.
 class WindowApp extends StatefulWidget {
