@@ -12,7 +12,7 @@ Found while building phase 1.
   - The editor may not change text while an accent waits: macOS then drops the accent (D17).
   - macOS can send an accent and the next letter in one message or in two.
   - `UCKeyTranslate` in macOS tells for every installed layout what each key gives. A test tool can use that to try many layouts without a person at the keyboard. It does not replace a check with real key events.
-  - Not looked at yet: on Windows, AltGr counts as Ctrl+Alt, and many European layouts need it for `[`, `]`, `{`, `}`, `@`, `#` or `\`. A shortcut with Ctrl+Alt can then block a character that Typst needs.
+  - Not looked at yet: on Windows, AltGr counts as Ctrl+Alt, and many European layouts need it for `[`, `]`, `{`, `}`, `@`, `#` or `\`. A shortcut with Ctrl+Alt can then block a character that Typst needs. `re_editor` has shortcuts on Ctrl+Alt+C and Ctrl+Alt+R, and AltGr+C is `ć` in Polish.
 - **`^` and `~` on Windows and Linux:** the app replaces the look-alikes `ˆ` and `˜` only on macOS, so the two "R-004, D17" tests in `integration_test/app_test.dart` run only there. Try `x^2`, `$x^"max"$` and `~x` on a real Windows and Linux keyboard as soon as there is one, at the latest in phase 11 (R-097). If a look-alike appears there too, extend `_waitingSign` in `lib/editor/editing.dart` and run both tests on every system.
 - **Error message:** let the user copy its text (found in phase 1, feature 4).
-- **Real Windows or Linux computer:** the programmer does not have one, at least not during phase 2 (2026-12-30). Ask again while preparing this phase: speed and keyboard are not tried there yet.
+- **Real Windows or Linux computer:** the programmer does not have one, at least not during phase 2 (2026-12-30). Ask again while preparing this phase: speed and keyboard are not tried there yet. GitHub's Windows computers took 938 to 1,301 ms during continuous typing (95% of cases, debug build), with a limit of 1,000 ms.

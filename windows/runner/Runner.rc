@@ -89,7 +89,7 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "io.github.yannick013024" "\0"
+            VALUE "CompanyName", "Yannick013024" "\0"
             VALUE "FileDescription", "TypstWriter" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "TypstWriter" "\0"

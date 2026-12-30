@@ -7,6 +7,10 @@ on:
     # gives an extra run after a new title or description. Do not skip that run
     # with a condition: a skipped check counts as passed and can hide a red one.
     types: [opened, synchronize, reopened, edited]
+  # After a merge, only to keep the built packages: a pull request can use those
+  # of developer, but not those of another pull request.
+  push:
+    branches: [developer]
 
 permissions:
   contents: read
@@ -74,6 +78,14 @@ jobs:
       # Fails if Cargo.lock does not match. cargo test would silently update it.
       - name: Install Rust packages
         run: cargo fetch --locked --manifest-path rust/Cargo.toml
+
+      # Building Typst takes 7 to 10 minutes. cargo builds a package again if it
+      # does not fit, so an old copy cannot change a result.
+      - name: Keep the built Rust packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: rust/target
+          key: rust-${{ matrix.system }}-${{ hashFiles('rust/Cargo.lock', 'rust/Cargo.toml', 'rust/rust-toolchain.toml') }}
 
       - name: Install Dart packages
         run: flutter pub get --enforce-lockfile

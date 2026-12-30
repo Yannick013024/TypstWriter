@@ -15,6 +15,11 @@ set -euo pipefail # stop at the first error, instead of going on
 # folders above it. Build output stays there, which makes later runs fast.
 folder="$HOME/Library/Caches/TypstWriter-macos-tests"
 
+# macOS opens the app where the user last left its window, such as in half of the
+# screen. The tests need its first size, so this setting is on during the run.
+app=io.github.yannick013024.typstwriter
+ignore_last_place=ApplePersistenceIgnoreState
+
 # What GitHub gets when the script stops, for whatever reason. Only the last
 # lines of main change this to "success".
 state=error
@@ -37,6 +42,8 @@ main() {
   trap interrupted INT TERM HUP PIPE # PIPE: the reader of our output is gone
 
   echo "Testing $commit"
+  warn_if_locked
+  defaults write "$app" "$ignore_last_place" -bool YES
   report pending "The tests are running on the Mac"
 
   # "set -m" gives the tests their own process group, so that finish can stop
@@ -109,6 +116,15 @@ refuse_second_run() {
   mkdir -p "$folder"
   exec 9> "$folder/lock"
   lockf -s -t 0 9 || refuse "another run is still busy. Try again when it is finished."
+}
+
+# macOS slows the app down behind a locked screen, so the speed tests then fail.
+warn_if_locked() {
+  local locked
+  locked=$(ioreg -n Root -d1 -a | sed -n '/CGSSessionScreenIsLocked/{n;p;}') || true
+  case "$locked" in
+    *true*) echo "WARNING: the screen is locked. The speed tests will be too slow." ;;
+  esac
 }
 
 # Gives the copy exactly the files of the commit. If that fails, for example
@@ -213,6 +229,7 @@ finish() {
     kill -KILL -- "-$tests" 2> /dev/null
   fi
   rm -rf "$logs"
+  defaults delete "$app" "$ignore_last_place" 2> /dev/null
 
   echo
   echo "macOS: $state. $description"
