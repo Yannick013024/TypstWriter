@@ -11,9 +11,16 @@ import 'package:typst_writer/window/app.dart';
 import '../editor/mac_keyboard.dart';
 import '../page/fake_paper.dart';
 
-/// The window on a simulated Mac, with a stand-in for Rust.
-void testWindow(String name, Future<void> Function(WindowTester window) test) {
+/// The window on a simulated Mac, with a stand-in for Rust. [languages] is what
+/// the user chose in the settings of the computer, the first choice first.
+void testWindow(
+  String name,
+  Future<void> Function(WindowTester window) test, {
+  List<Locale> languages = const [Locale('en', 'US')],
+}) {
   testWidgets(name, (tester) async {
+    tester.platformDispatcher.localesTestValue = languages;
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     tester.view
       ..physicalSize = const Size(1000, 600)
       ..devicePixelRatio = 1;
