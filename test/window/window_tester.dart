@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -13,15 +15,18 @@ import '../editor/mac_keyboard.dart';
 import '../page/fake_paper.dart';
 
 /// The window on a simulated Mac, with a stand-in for Rust. [languages] is what
-/// the user chose in the settings of the computer, the first choice first.
+/// the user chose in the settings of the computer, the first choice first, and
+/// [dark] whether the computer is in dark mode.
 void testWindow(
   String name,
   Future<void> Function(WindowTester window) test, {
   List<Locale> languages = const [Locale('en', 'US')],
+  bool dark = false,
 }) {
   testWidgets(name, (tester) async {
     tester.platformDispatcher.localesTestValue = languages;
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    setComputer(tester, dark: dark);
     tester.view
       ..physicalSize = const Size(1000, 600)
       ..devicePixelRatio = 1;
@@ -36,6 +41,38 @@ void testWindow(
     await test(window);
     await window.close();
   }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
+}
+
+/// Puts the simulated computer in dark or light mode.
+void setComputer(WidgetTester tester, {required bool dark}) {
+  tester.platformDispatcher.platformBrightnessTestValue = dark
+      ? Brightness.dark
+      : Brightness.light;
+  addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+}
+
+/// What is on the screen now, to measure its colours.
+Future<Pixels> takePicture(WidgetTester tester) async {
+  final (image, bytes) = (await tester.runAsync(() async {
+    final image = await captureImage(find.byType(WindowApp).evaluate().single);
+    return (image, await image.toByteData());
+  }))!;
+  final width = image.width;
+  image.dispose();
+  return Pixels(width, bytes!);
+}
+
+class Pixels {
+  const Pixels(this._width, this._bytes);
+
+  final int _width;
+  final ByteData _bytes;
+
+  Color at(Offset place) {
+    final pixel = place.dy.floor() * _width + place.dx.floor();
+    final rgba = _bytes.getUint32(pixel * 4);
+    return Color((rgba & 0xFF) << 24 | rgba >> 8);
+  }
 }
 
 class WindowTester {
@@ -69,6 +106,22 @@ class WindowTester {
     await tester.tapAt(place, kind: PointerDeviceKind.mouse);
     for (var i = 0; i < 20; i++) {
       await wait(milliseconds: 50);
+    }
+  }
+
+  /// Whether the empty part of the toolbar, the editor and the edge around the
+  /// page are dark.
+  Future<void> expectDark(bool dark) async {
+    await wait(milliseconds: 1000);
+    final picture = await takePicture(tester);
+    for (final (part, place) in const [
+      ('toolbar', Offset(500, 30)),
+      ('editor', Offset(300, 500)),
+      ('line between editor and page', Offset(500, 300)),
+      ('edge around the page', Offset(505, 590)),
+    ]) {
+      final light = picture.at(place).computeLuminance();
+      expect(light, dark ? lessThan(0.1) : greaterThan(0.7), reason: part);
     }
   }
 
