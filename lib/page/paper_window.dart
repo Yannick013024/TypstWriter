@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import '../editor/editor.dart';
 import '../src/rust/api.dart';
 import '../window/components.dart';
+import '../window/settings.dart';
 import 'live_paper.dart';
 import 'paper_view.dart';
 
@@ -74,11 +75,9 @@ class _PaperWindowState extends State<PaperWindow> {
           ),
         ],
       ),
-      const _Bar(
-        color: Color(0xFFFFF3C4),
-        child: Text(
-          'Nothing is saved. Copy your text before you close TypstWriter.',
-        ),
+      _Bar(
+        color: const Color(0xFFFFF3C4),
+        child: Text(WindowSettings.of(context).texts.nothingIsSaved),
       ),
       Expanded(
         child: LayoutBuilder(
