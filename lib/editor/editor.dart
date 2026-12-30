@@ -163,8 +163,9 @@ class EditorView extends StatelessWidget {
         'Courier New',
         'monospace',
         // Not a font. re_editor draws its lines in new colours only once
-        // something about the font also changes.
-        '${colours.text} ${colours.underline}',
+        // something about the font also changes. As numbers, because a release
+        // build writes every Color as "Instance of 'Color'".
+        '${colours.text.toARGB32()} ${colours.underline.toARGB32()}',
       ],
     ),
     focusNode: controller._editor.focusNode,
