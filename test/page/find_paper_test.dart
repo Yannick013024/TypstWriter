@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/page/find_paper.dart';
 import 'package:typst_writer/src/rust/api.dart';
+import 'package:typst_writer/window/texts.dart';
 
 void main() {
   late String folder;
@@ -19,7 +20,7 @@ void main() {
 
   String message(String path) {
     try {
-      return 'found ${findPaper(path)}';
+      return 'found ${findPaper(path, const EnglishTexts())}';
     } on Problem catch (problem) {
       return problem.message;
     }
@@ -27,18 +28,24 @@ void main() {
 
   test('a folder with main.typ', () {
     write(['main.typ', 'a.typ']);
-    expect(findPaper(folder), (folder: folder, mainFile: 'main.typ'));
+    expect(findPaper(folder, const EnglishTexts()), (
+      folder: folder,
+      mainFile: 'main.typ',
+    ));
   });
 
   test('a folder with one other .typ file', () {
     write(['notes.txt', 'scriptie één (1).typ', 'chapters/one.typ', '.x.typ']);
     Directory('$folder/old.typ').createSync();
-    expect(findPaper(folder).mainFile, 'scriptie één (1).typ');
+    expect(
+      findPaper(folder, const EnglishTexts()).mainFile,
+      'scriptie één (1).typ',
+    );
   });
 
   test('the path of a .typ file', () {
     write(['main.typ', 'sub/een é.typ']);
-    final paper = findPaper('$folder/sub/een é.typ');
+    final paper = findPaper('$folder/sub/een é.typ', const EnglishTexts());
     expect(Directory(paper.folder).listSync(), hasLength(1));
     expect(paper.mainFile, 'een é.typ');
   });
@@ -78,8 +85,12 @@ void main() {
     final before = Directory.current;
     Directory.current = folder;
     addTearDown(() => Directory.current = before);
-    expect(findPaper('.').mainFile, 'main.typ');
-    expect(Directory(findPaper('main.typ').folder).existsSync(), true);
+    expect(findPaper('.', const EnglishTexts()).mainFile, 'main.typ');
+    expect(
+      Directory(findPaper('main.typ', const EnglishTexts()).folder)
+          .existsSync(),
+      true,
+    );
   });
 
   test('a folder that may not be read', () {

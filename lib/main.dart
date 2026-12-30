@@ -7,6 +7,7 @@ import 'page/paper_window.dart';
 import 'src/rust/api.dart';
 import 'src/rust/frb_generated.dart';
 import 'window/app.dart';
+import 'window/texts.dart';
 
 /// Starts the app. [args] has the folder of a paper, or the path of a `.typ`
 /// file, if the user gave one in the terminal.
@@ -27,7 +28,7 @@ String get _samplePaper {
 /// The window with this paper, or with the reason why it cannot be opened.
 Future<Widget> openPaper(String path) async {
   try {
-    final (:folder, :mainFile) = findPaper(path);
+    final (:folder, :mainFile) = findPaper(path, Texts.ofComputer());
     final paper = await Paper.open(folder: folder, mainFile: mainFile);
     return WindowApp(
       child: PaperWindow(paper: paper, text: await paper.text()),
