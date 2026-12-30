@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/page/paper_window.dart';
 import 'package:typst_writer/src/rust/api.dart';
+import 'package:typst_writer/window/app.dart';
 
 import '../editor/mac_keyboard.dart';
 import '../page/fake_paper.dart';
@@ -17,10 +18,8 @@ void testWindow(String name, Future<void> Function(WindowTester window) test) {
     addTearDown(tester.view.reset);
     final window = WindowTester(tester);
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFFFFFFFF),
-        builder: (context, _) =>
-            PaperWindow(paper: window.typst, text: 'start'),
+      WindowApp(
+        child: PaperWindow(paper: window.typst, text: 'start'),
       ),
     );
     await tester.pump();

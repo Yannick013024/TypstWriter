@@ -6,6 +6,7 @@ import 'page/find_paper.dart';
 import 'page/paper_window.dart';
 import 'src/rust/api.dart';
 import 'src/rust/frb_generated.dart';
+import 'window/app.dart';
 
 /// Starts the app. [args] has the folder of a paper, or the path of a `.typ`
 /// file, if the user gave one in the terminal.
@@ -28,11 +29,13 @@ Future<Widget> openPaper(String path) async {
   try {
     final (:folder, :mainFile) = findPaper(path);
     final paper = await Paper.open(folder: folder, mainFile: mainFile);
-    return _app(PaperWindow(paper: paper, text: await paper.text()));
+    return WindowApp(
+      child: PaperWindow(paper: paper, text: await paper.text()),
+    );
   } on Problem catch (problem) {
     const style = TextStyle(color: Color(0xFF000000), fontSize: 16);
-    return _app(
-      Center(
+    return WindowApp(
+      child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Text(problem.message, style: style),
@@ -41,11 +44,3 @@ Future<Widget> openPaper(String path) async {
     );
   }
 }
-
-Widget _app(Widget window) => WidgetsApp(
-  title: 'TypstWriter',
-  color: const Color(0xFFFFFFFF),
-  debugShowCheckedModeBanner: false,
-  builder: (context, _) =>
-      ColoredBox(color: const Color(0xFFFFFFFF), child: window),
-);

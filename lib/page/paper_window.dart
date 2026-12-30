@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../editor/editor.dart';
 import '../src/rust/api.dart';
+import '../window/components.dart';
 import 'live_paper.dart';
 import 'paper_view.dart';
 
@@ -52,6 +53,7 @@ class _PaperWindowState extends State<PaperWindow> {
   Widget _content() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      const Toolbar(title: 'TypstWriter'),
       const _Bar(
         color: Color(0xFFFFF3C4),
         child: Text(
