@@ -142,7 +142,8 @@ class SettingsButton extends StatelessWidget {
   /// The menu lies in its own layer, as a dialog does. Not showM3EMenu: after a
   /// quick second click, that leaves an invisible menu that takes every click.
   Future<void> _open(BuildContext context) async {
-    // A click can come before the app has drawn the open menu.
+    // A screen reader can press the button again before the app has drawn the
+    // open menu. That would open a second one.
     if (!ModalRoute.of(context)!.isCurrent) return;
     final button = context.findRenderObject()! as RenderBox;
     final place = button.localToGlobal(Offset.zero) & button.size;
@@ -158,8 +159,8 @@ class SettingsButton extends StatelessWidget {
           // By default a menu is so small that it scrolls and cuts off names.
           themeOverride: const M3EMenuTheme(maxHeight: 800, maxWidth: 300),
           preferredWidth: 300,
-          onSelected: (item) => Navigator.pop(context, item),
-          onDismiss: () => Navigator.pop(context),
+          onSelected: (item) => _close(context, item),
+          onDismiss: () => _close(context),
           onRemove: () {},
           children: [
             for (final section in menu)
@@ -181,6 +182,13 @@ class SettingsButton extends StatelessWidget {
     // The keyboard is back in the editor, and can go on to a dialog.
     chosen?.onChosen();
   }
+}
+
+/// Closes the menu or dialog of [context], with the line that the user chose. A
+/// second command can come before the app draws again, for example from a screen
+/// reader. Without the check, that would close the window itself.
+void _close(BuildContext context, [Object? chosen]) {
+  if (ModalRoute.of(context)!.isCurrent) Navigator.pop(context, chosen);
 }
 
 /// Closes the menu of a [SettingsButton] if it is open. A dialog stays open.
@@ -208,7 +216,7 @@ Future<void> showMessage(
       actions: [
         M3EButton(
           style: M3EButtonStyle.filled,
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => _close(context),
           child: Text(close),
         ),
       ],
