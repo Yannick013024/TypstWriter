@@ -176,6 +176,24 @@ void main() {
     }
   });
 
+  testWindow('an open menu survives a minimised window', (window) async {
+    await window.type('a');
+    await window.click(window.button('Settings'));
+    final view = window.tester.view;
+    final normal = view.physicalSize;
+    view.physicalSize = Size.zero;
+    await window.waitFrames(10);
+    view.physicalSize = normal;
+    await window.waitFrames(10);
+
+    expect(find.text('About TypstWriter'), findsOneWidget);
+    await window.keyboard.press(LogicalKeyboardKey.escape);
+    await window.waitFrames(60);
+    expect(find.text('About TypstWriter'), findsNothing);
+    await window.keyboard.type('b');
+    expect(window.text, 'abstart');
+  });
+
   // Windows says 0 x 0 when the user minimises the window.
   for (final size in const [Size.zero, Size(120, 80), Size(30, 600)]) {
     testWindow(

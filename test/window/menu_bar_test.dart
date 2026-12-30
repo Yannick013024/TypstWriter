@@ -125,6 +125,19 @@ void main() {
     expect(find.byType(M3EDialog), findsOneWidget);
   });
 
+  testWindow('the dialog about the app replaces an open menu', (window) async {
+    await window.type('a');
+    await window.click(window.button('Settings'));
+    await window.chooseInMenuBar('About TypstWriter');
+    await window.waitFrames(60);
+    expect(find.text('Dark'), findsNothing, reason: 'the menu');
+
+    await window.click(find.text('Close'));
+    expect(find.byType(M3EDialog), findsNothing);
+    await window.keyboard.type('b');
+    expect(window.text, 'abstart');
+  });
+
   testWindow('R-004: the keys and accents work with the menu bar', (
     window,
   ) async {
