@@ -56,8 +56,8 @@ Facts the builder needs:
 | The app's own colour is teal (`#00687a`) | Calm, and different from the red errors and the yellow notice | Blue, violet, green, terracotta |
 | The content of the window is at least 400 x 300 | In a narrower window, the button for the menu falls off the right side | No minimum |
 | On the Mac, the title bar follows the chosen light or dark mode | A dark title bar on a light window looks broken | On Windows and Linux too: later |
-| The menu grows with the text size of the computer, up to 200% | From about 130%, lines were cut off | A fixed size |
+| The menu grows with the text size of the computer, up to 200%. In a window narrower than about 584, long lines may still be cut off | From about 130%, lines were cut off, also in a wide window | A fixed size. Long lines on two lines: extra code for a rare case |
 | Cmd+, or Ctrl+, opens the menu, and Enter closes the About dialog | Tab is indent in the editor, so the menu could not be reached with the keyboard | Only the mouse |
-| A held Enter that closes the menu or the dialog does nothing more until it is released | Otherwise it types empty lines in the paper. A separate second press does type a line break | Leaving it as it is |
+| A held Enter that closes the menu or the dialog types empty lines in the paper | Undo removes them | Ignoring the key until it is released: built, but on Linux it could swallow a typed letter |
 | A screen reader says which menu line is chosen, but reads each name twice | The double names come from the package. Solving that moves the check marks | Solving both, or neither |
 | `material_3_expressive` stays behind our own layer in `lib/window/` | If it fails, `material_ui` replaces it in one place | Using it directly everywhere |
