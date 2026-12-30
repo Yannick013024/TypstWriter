@@ -36,6 +36,38 @@ void main() {
     expect(find.text('About TypstWriter'), findsNothing);
   });
 
+  group('R-014: the dialog about the app closes with', () {
+    <String, Future<void> Function(WindowTester)>{
+      'its button': (window) => window.click(find.text('Close')),
+      'Esc': (window) => window.keyboard.press(LogicalKeyboardKey.escape),
+      'a click next to it': (window) => window.clickAt(const Offset(20, 300)),
+    }.forEach((name, close) {
+      testWindow(name, (window) async {
+        await window.type('a');
+        await window.click(window.button('Settings'));
+        await window.click(find.text('About TypstWriter'));
+        final dialog = find.byType(M3EDialog);
+        for (final text in [
+          'About TypstWriter',
+          'A Typst editor for papers. '
+              'Free software under the Apache 2.0 licence.',
+        ]) {
+          expect(
+            find.descendant(of: dialog, matching: find.text(text)),
+            findsOneWidget,
+          );
+        }
+        expect(window.tester.getCenter(dialog), const Offset(500, 300));
+
+        await close(window);
+        await window.wait(milliseconds: 1000);
+        expect(dialog, findsNothing);
+        await window.type('b');
+        expect(window.text, 'abstart');
+      });
+    });
+  });
+
   group('the keyboard is back in the editor at once after', () {
     <String, Future<void> Function(WindowTester)>{
       'a click next to the menu': (window) =>
