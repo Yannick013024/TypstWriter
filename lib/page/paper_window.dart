@@ -53,7 +53,15 @@ class _PaperWindowState extends State<PaperWindow> {
   Widget _content() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Toolbar(title: 'TypstWriter'),
+      Toolbar(
+        title: 'TypstWriter',
+        buttons: [
+          SettingsButton(
+            name: 'Settings',
+            items: [MenuItem('About TypstWriter', () {})],
+          ),
+        ],
+      ),
       const _Bar(
         color: Color(0xFFFFF3C4),
         child: Text(
