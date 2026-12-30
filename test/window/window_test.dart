@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:typst_writer/editor/editor.dart';
 
 import 'window_tester.dart';
 
@@ -176,6 +177,121 @@ void main() {
     }
   });
 
+  // The second one must not close the window itself, with all the text in it.
+  group('two commands before the app draws again: in the menu,', () {
+    Finder dark() => find.text('Dark');
+    final esc = LogicalKeyboardKey.escape;
+    <String, Future<void> Function(WindowTester)>{
+      'a screen reader twice': (window) async {
+        window.pressByScreenReader(dark());
+        window.pressByScreenReader(dark());
+      },
+      'a click and a screen reader': (window) async {
+        final line = window.tester.getCenter(dark());
+        await window.tester.tapAt(line);
+        window.pressByScreenReader(dark());
+      },
+      'Esc and a screen reader': (window) async {
+        await window.tester.sendKeyEvent(esc, platform: 'macos');
+        window.pressByScreenReader(dark());
+      },
+      'a screen reader and Esc': (window) async {
+        window.pressByScreenReader(dark());
+        await window.tester.sendKeyEvent(esc, platform: 'macos');
+      },
+      'a click next to it and a screen reader': (window) async {
+        await window.tester.tapAt(const Offset(20, 300));
+        window.pressByScreenReader(dark());
+      },
+    }.forEach((name, commands) {
+      testWindow(name, (window) async {
+        await window.type('a');
+        await window.click(window.button('Settings'));
+        await commands(window);
+        await window.waitFrames(60);
+        await _expectSameEditor(window);
+      });
+    });
+  });
+
+  group('two commands before the app draws again: in the dialog,', () {
+    Finder close() => find.text('Close');
+    final esc = LogicalKeyboardKey.escape;
+    <String, Future<void> Function(WindowTester)>{
+      'a screen reader twice': (window) async {
+        window.pressByScreenReader(close());
+        window.pressByScreenReader(close());
+      },
+      'Esc and a screen reader': (window) async {
+        await window.tester.sendKeyEvent(esc, platform: 'macos');
+        window.pressByScreenReader(close());
+      },
+      'a screen reader and Esc': (window) async {
+        window.pressByScreenReader(close());
+        await window.tester.sendKeyEvent(esc, platform: 'macos');
+      },
+      'a click next to it and a screen reader': (window) async {
+        await window.tester.tapAt(const Offset(20, 300));
+        window.pressByScreenReader(close());
+      },
+    }.forEach((name, commands) {
+      testWindow(name, (window) async {
+        await window.type('a');
+        await window.click(window.button('Settings'));
+        await window.click(find.text('About TypstWriter'));
+        await commands(window);
+        await window.waitFrames(60);
+        await _expectSameEditor(window);
+      });
+    });
+  });
+
+  testWindow('a screen reader twice on the gear opens one menu', (
+    window,
+  ) async {
+    await window.type('a');
+    final gear = find.byIcon(M3EIcons.settings);
+    window.pressByScreenReader(gear);
+    window.pressByScreenReader(gear);
+    await window.waitFrames(60);
+    expect(find.text('Dark'), findsOneWidget);
+    await window.keyboard.press(LogicalKeyboardKey.escape);
+    await window.waitFrames(60);
+    await _expectSameEditor(window);
+  });
+
+  // What comes after the first Enter is for the editor, as line breaks.
+  for (final opened in const ['menu', 'dialog']) {
+    for (final frames in const [0, 1, 5]) {
+      testWindow('Enter twice and a held Enter in the $opened, $frames frames '
+          'apart, close only that', (window) async {
+        const enter = LogicalKeyboardKey.enter;
+        await window.type('a');
+        for (final held in const [false, true]) {
+          await window.click(window.button('Settings'));
+          if (opened == 'dialog') {
+            await window.click(find.text('About TypstWriter'));
+            await window.keyboard.press(LogicalKeyboardKey.tab);
+            await window.waitFrames(1);
+          }
+          await window.tester.sendKeyDownEvent(enter, platform: 'macos');
+          for (var i = 0; i < 10 && held; i++) {
+            await window.waitFrames(frames);
+            await window.tester.sendKeyRepeatEvent(enter, platform: 'macos');
+          }
+          await window.tester.sendKeyUpEvent(enter, platform: 'macos');
+          await window.waitFrames(frames);
+          if (!held) await window.tester.sendKeyEvent(enter, platform: 'macos');
+          await window.waitFrames(60);
+          expect(find.byType(EditorView), findsOneWidget);
+          expect(find.text('Dark'), findsNothing);
+          expect(find.byType(M3EDialog), findsNothing);
+          expect(window.text.replaceAll('\n', ''), 'astart');
+        }
+      });
+    }
+  }
+
   testWindow('an open menu survives a minimised window', (window) async {
     await window.type('a');
     await window.click(window.button('Settings'));
@@ -216,4 +332,22 @@ void main() {
       },
     );
   }
+}
+
+/// After typing an a: no menu or dialog is open, and the text, the cursor and the
+/// undo history are still there.
+Future<void> _expectSameEditor(WindowTester window) async {
+  expect(
+    find.byType(EditorView),
+    findsOneWidget,
+    reason: 'the window is empty',
+  );
+  expect(find.text('Dark'), findsNothing);
+  expect(find.byType(M3EDialog), findsNothing);
+  await window.keyboard.type('b');
+  expect(window.text, 'abstart');
+  for (var i = 0; i < 2; i++) {
+    await window.press(LogicalKeyboardKey.keyZ, LogicalKeyboardKey.metaLeft);
+  }
+  expect(window.text, 'start');
 }

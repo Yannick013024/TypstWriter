@@ -230,6 +230,14 @@ class WindowTester {
     }
   }
 
+  /// A screen reader presses a button or a line of a menu. That comes at once,
+  /// also while the app has not drawn the last change yet.
+  void pressByScreenReader(Finder place) {
+    final node = tester.getSemantics(place);
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), true);
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+  }
+
   /// Whether the empty part of the toolbar, the editor and the edge around the
   /// page are dark.
   Future<void> expectDark(bool dark) async {
