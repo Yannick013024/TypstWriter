@@ -68,4 +68,15 @@ void main() {
       await window.answerDrawings();
     }
   });
+
+  testWindow('R-020: the button is only there in dark mode', (window) async {
+    final button = window.button('Show real colours');
+    expect(button, findsNothing);
+    setComputer(window.tester, dark: true);
+    await window.wait(milliseconds: 1000);
+    expect(button, findsOneWidget);
+    setComputer(window.tester, dark: false);
+    await window.wait(milliseconds: 1000);
+    expect(button, findsNothing);
+  });
 }
