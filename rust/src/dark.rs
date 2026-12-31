@@ -1,8 +1,10 @@
 //! Makes the dark version of a page.
 
+use std::sync::Arc;
+
 use typst::foundations::Smart;
 use typst::layout::{Frame, FrameItem};
-use typst::visualize::{Color, LinearRgb, Oklab, Paint};
+use typst::visualize::{Color, Gradient, LinearRgb, Oklab, Paint};
 use typst_layout::Page;
 
 /// The colour of a dark page. White becomes this.
@@ -55,8 +57,21 @@ fn dark_item(item: &FrameItem) -> FrameItem {
 
 /// Replaces the colour of a letter, a line or a shape.
 fn darken(paint: &mut Paint) {
-    if let Paint::Solid(colour) = paint {
-        *colour = dark_colour(colour);
+    match paint {
+        Paint::Solid(colour) => *colour = dark_colour(colour),
+        Paint::Gradient(gradient) => {
+            // `make_mut` copies the gradient first if the original page uses it.
+            let stops = match gradient {
+                Gradient::Linear(linear) => &mut Arc::make_mut(linear).stops,
+                Gradient::Radial(radial) => &mut Arc::make_mut(radial).stops,
+                Gradient::Conic(conic) => &mut Arc::make_mut(conic).stops,
+            };
+            for (colour, _) in stops {
+                *colour = dark_colour(colour);
+            }
+        }
+        // A pattern of the user keeps its own colours.
+        Paint::Tiling(_) => {}
     }
 }
 
