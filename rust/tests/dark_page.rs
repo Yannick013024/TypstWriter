@@ -134,3 +134,10 @@ fn r019_the_line_of_a_fraction_is_light_a1() {
 
     assert_eq!(darker_than_the_page(&draw(formula, true)), 0);
 }
+
+#[test]
+fn r019_a_filled_shape_is_light_a6() {
+    let dot = draw("#circle(radius: 50pt, fill: black)", true);
+
+    assert_eq!(main_colour(&dot), INK);
+}
