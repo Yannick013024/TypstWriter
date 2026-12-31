@@ -134,7 +134,7 @@ void main() {
     await view.compile(1);
     await view.answer(0, width: 1);
     await view.compile(1);
-    const problem = Problem(message: 'Page 1 is too large', hints: []);
+    final problem = typstSays('Page 1 is too large');
     view.typst.drawing[1].answer.completeError(problem);
     await view.tester.pump();
     await view.tester.pump();
@@ -162,8 +162,8 @@ void main() {
   });
 
   // For example `#set page(height: auto)` in a long paper.
-  for (final (name, error, text) in const [
-    ('too large', Problem(message: 'Too large', hints: []), 'Too large'),
+  for (final (name, error, text) in [
+    ('too large', typstSays('Too large'), 'Too large'),
     ('not drawn', 'no memory', 'This page cannot be shown.'),
   ]) {
     testView('C7: the message of a page that is $name is always in sight', (

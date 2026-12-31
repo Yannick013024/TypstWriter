@@ -300,6 +300,13 @@ impl SseDecode for f64 {
     }
 }
 
+impl SseDecode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for Vec<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -388,11 +395,33 @@ impl SseDecode for crate::api::PageSize {
 impl SseDecode for crate::api::Problem {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <crate::api::ProblemKind>::sse_decode(deserializer);
         let mut var_message = <String>::sse_decode(deserializer);
+        let mut var_values = <Vec<String>>::sse_decode(deserializer);
         let mut var_hints = <Vec<String>>::sse_decode(deserializer);
         return crate::api::Problem {
+            kind: var_kind,
             message: var_message,
+            values: var_values,
             hints: var_hints,
+        };
+    }
+}
+
+impl SseDecode for crate::api::ProblemKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::ProblemKind::Other,
+            1 => crate::api::ProblemKind::Crash,
+            2 => crate::api::ProblemKind::PageTooLarge,
+            3 => crate::api::ProblemKind::NoFolder,
+            4 => crate::api::ProblemKind::NotAFolder,
+            5 => crate::api::ProblemKind::NotText,
+            6 => crate::api::ProblemKind::NoPackages,
+            7 => crate::api::ProblemKind::LinkToOutside,
+            _ => unreachable!("Invalid variant for ProblemKind: {}", inner),
         };
     }
 }
@@ -420,13 +449,6 @@ impl SseDecode for usize {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u64::<NativeEndian>().unwrap() as _
-    }
-}
-
-impl SseDecode for i32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
     }
 }
 
@@ -529,7 +551,9 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::PageSize> for crate::api::Pag
 impl flutter_rust_bridge::IntoDart for crate::api::Problem {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.kind.into_into_dart().into_dart(),
             self.message.into_into_dart().into_dart(),
+            self.values.into_into_dart().into_dart(),
             self.hints.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -538,6 +562,28 @@ impl flutter_rust_bridge::IntoDart for crate::api::Problem {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::Problem {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::Problem> for crate::api::Problem {
     fn into_into_dart(self) -> crate::api::Problem {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::ProblemKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Other => 0.into_dart(),
+            Self::Crash => 1.into_dart(),
+            Self::PageTooLarge => 2.into_dart(),
+            Self::NoFolder => 3.into_dart(),
+            Self::NotAFolder => 4.into_dart(),
+            Self::NotText => 5.into_dart(),
+            Self::NoPackages => 6.into_dart(),
+            Self::LinkToOutside => 7.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::ProblemKind {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::ProblemKind> for crate::api::ProblemKind {
+    fn into_into_dart(self) -> crate::api::ProblemKind {
         self
     }
 }
@@ -587,6 +633,13 @@ impl SseEncode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_f64::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
     }
 }
 
@@ -660,8 +713,32 @@ impl SseEncode for crate::api::PageSize {
 impl SseEncode for crate::api::Problem {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::ProblemKind>::sse_encode(self.kind, serializer);
         <String>::sse_encode(self.message, serializer);
+        <Vec<String>>::sse_encode(self.values, serializer);
         <Vec<String>>::sse_encode(self.hints, serializer);
+    }
+}
+
+impl SseEncode for crate::api::ProblemKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::ProblemKind::Other => 0,
+                crate::api::ProblemKind::Crash => 1,
+                crate::api::ProblemKind::PageTooLarge => 2,
+                crate::api::ProblemKind::NoFolder => 3,
+                crate::api::ProblemKind::NotAFolder => 4,
+                crate::api::ProblemKind::NotText => 5,
+                crate::api::ProblemKind::NoPackages => 6,
+                crate::api::ProblemKind::LinkToOutside => 7,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -691,13 +768,6 @@ impl SseEncode for usize {
             .cursor
             .write_u64::<NativeEndian>(self as _)
             .unwrap();
-    }
-}
-
-impl SseEncode for i32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
     }
 }
 

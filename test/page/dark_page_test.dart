@@ -4,9 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart' show M3EIcons;
 import 'package:typst_writer/page/paper_view.dart';
-import 'package:typst_writer/src/rust/api.dart';
 
 import '../window/window_tester.dart';
+import 'fake_paper.dart';
 
 void main() {
   testWindow('R-019: the page is dark on a dark computer', dark: true, (
@@ -47,7 +47,7 @@ void main() {
     dark: true,
     (window) async {
       await window.answer();
-      const problem = Problem(message: 'Page 1 is too large', hints: []);
+      final problem = typstSays('Page 1 is too large');
       window.typst.drawing.single.answer.completeError(problem);
       await window.wait(milliseconds: 0);
       await window.wait(milliseconds: 0);

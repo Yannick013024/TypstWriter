@@ -386,9 +386,7 @@ class WindowTester {
     typst.compiling.last.answer.complete(
       Compiled(
         pages: List.filled(pages, a4),
-        problems: [
-          for (final error in errors) Problem(message: error, hints: hints),
-        ],
+        problems: [for (final error in errors) typstSays(error, hints: hints)],
       ),
     );
     await tester.pump();

@@ -9,7 +9,8 @@ use typst_render::RenderOptions;
 
 use crate::dark::dark_page;
 use crate::large_stack::{Deep, with_large_stack};
-use crate::paper_world::PaperWorld;
+use crate::paper_folder::LINK_TO_OUTSIDE;
+use crate::paper_world::{NO_PACKAGES, PaperWorld};
 
 /// Graphics cards cannot show an image that is wider or higher than this.
 const MAX_PIXELS: u32 = 8192;
@@ -18,8 +19,6 @@ const MAX_PIXELS: u32 = 8192;
 /// grows with the work, so this is also a limit for the memory: 200 errors at
 /// the end of a paper of 200 pages need as much as 200 correct edits.
 const MAX_WORK: Duration = Duration::from_millis(50);
-
-const TYPST_CRASHED: &str = "Typst stopped unexpectedly on this text.";
 
 /// One open paper: a folder and the main file in it.
 pub struct Paper {
@@ -59,10 +58,35 @@ pub struct PageImage {
     pub rgba: Vec<u8>,
 }
 
+/// What the user must know. The sentences are in lib/window/dutch.dart and
+/// lib/window/english.dart, because the user chooses the language.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ProblemKind {
+    /// Something that Typst or the computer says itself, in `message`.
+    Other,
+    /// Typst stopped with an error in its own code.
+    Crash,
+    /// The values are the page, its width and height, and the maximum.
+    PageTooLarge,
+    /// The value is the path of the folder.
+    NoFolder,
+    /// The value is the path.
+    NotAFolder,
+    /// The value is the name of the file.
+    NotText,
+    NoPackages,
+    LinkToOutside,
+}
+
 /// A message for the user.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
+    pub kind: ProblemKind,
+    /// What Typst or the computer says, in English. Empty if only the app has
+    /// something to say.
     pub message: String,
+    /// What the sentence of the app is about, see `ProblemKind`.
+    pub values: Vec<String>,
     pub hints: Vec<String>,
 }
 
@@ -101,7 +125,7 @@ impl Paper {
                 vec![]
             }
             Ok(Err(errors)) => errors.iter().map(Problem::from).collect(),
-            Err(_) => vec![Problem::from(TYPST_CRASHED.to_owned())],
+            Err(_) => vec![Problem::new(ProblemKind::Crash, vec![])],
         };
         // Typst remembers the result of every step. In a paper of 187 pages that
         // is up to 190 MB per edit, so the memory would be full after a few minutes.
@@ -145,14 +169,8 @@ impl Paper {
         let size = found.frame.size();
         let (width, height) = (pixels(size.x), pixels(size.y));
         if width > MAX_PIXELS || height > MAX_PIXELS {
-            return Err(Problem::from(format!(
-                "Page {} is too large to show at this size: {} × {} pixels. \
-                 The maximum is {} in width and height.",
-                page + 1,
-                with_commas(width),
-                with_commas(height),
-                with_commas(MAX_PIXELS),
-            )));
+            let values = [page + 1, width, height, MAX_PIXELS].map(|value| value.to_string());
+            return Err(Problem::new(ProblemKind::PageTooLarge, values.into()));
         }
         let options = RenderOptions {
             pixel_per_pt: pixels_per_point.into(),
@@ -181,12 +199,32 @@ fn page_sizes(document: &PagedDocument) -> Vec<PageSize> {
         .collect()
 }
 
-/// Lets `?` turn a text into a problem.
+impl Problem {
+    /// A message of the app itself.
+    pub(crate) fn new(kind: ProblemKind, values: Vec<String>) -> Self {
+        Problem {
+            kind,
+            message: String::new(),
+            values,
+            hints: vec![],
+        }
+    }
+}
+
+/// Turns what Typst or the computer says into a problem. Typst puts two texts of
+/// the app in a sentence of its own, such as "failed to load package (…)".
 impl From<String> for Problem {
     fn from(message: String) -> Self {
+        let kind = if message.contains(NO_PACKAGES) {
+            ProblemKind::NoPackages
+        } else if message.contains(LINK_TO_OUTSIDE) {
+            ProblemKind::LinkToOutside
+        } else {
+            ProblemKind::Other
+        };
         Problem {
             message,
-            hints: vec![],
+            ..Problem::new(kind, vec![])
         }
     }
 }
@@ -195,7 +233,6 @@ impl From<String> for Problem {
 impl From<&SourceDiagnostic> for Problem {
     fn from(error: &SourceDiagnostic) -> Self {
         Problem {
-            message: error.message.to_string(),
             hints: error
                 .hints
                 .iter()
@@ -203,19 +240,9 @@ impl From<&SourceDiagnostic> for Problem {
                 // An argument of the official program, which the app has not.
                 .filter(|hint| !hint.contains("`--root`"))
                 .collect(),
+            ..Problem::from(error.message.to_string())
         }
     }
-}
-
-/// Writes 200000 as 200,000.
-fn with_commas(number: u32) -> String {
-    let mut text = number.to_string();
-    let mut place = text.len();
-    while place > 3 {
-        place -= 3;
-        text.insert(place, ',');
-    }
-    text
 }
 
 #[cfg(test)]

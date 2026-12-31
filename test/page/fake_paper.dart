@@ -61,7 +61,13 @@ class FakePaper implements Paper {
 }
 
 /// The answer of Typst with these pages, or with an error message.
-Compiled compiled(List<PageSize> pages, {String? error}) => Compiled(
-  pages: pages,
-  problems: [if (error != null) Problem(message: error, hints: const [])],
+Compiled compiled(List<PageSize> pages, {String? error}) =>
+    Compiled(pages: pages, problems: [if (error != null) typstSays(error)]);
+
+/// A message in the words of Typst itself.
+Problem typstSays(String message, {List<String> hints = const []}) => Problem(
+  kind: ProblemKind.other,
+  message: message,
+  values: const [],
+  hints: hints,
 );

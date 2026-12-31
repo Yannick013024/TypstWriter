@@ -11,7 +11,11 @@ use typst_kit::datetime::Time;
 use typst_kit::files::{FileLoader, FileStore};
 use typst_kit::fonts::{self, FontStore};
 
+use crate::api::{Problem, ProblemKind};
 use crate::paper_folder::PaperFolder;
+
+/// Typst puts this in its own message. `Problem` recognises it there.
+pub const NO_PACKAGES: &str = "TypstWriter does not support packages yet";
 
 /// The fonts of the computer and those of Typst, in the same order as in the
 /// official program. Finding them takes time, so it happens once, when the
@@ -41,12 +45,12 @@ struct PaperFiles {
 
 impl PaperWorld {
     /// Gives a message for the user if the main file cannot be read.
-    pub fn open(folder: PathBuf, main_file: &str) -> Result<Self, String> {
+    pub fn open(folder: PathBuf, main_file: &str) -> Result<Self, Problem> {
         let folder = PaperFolder::open(folder)?;
         let main = VirtualPath::new(main_file).map_err(|error| error.to_string())?;
         let bytes = folder.read(&main).map_err(|error| error.to_string())?;
         let text = str::from_utf8(&bytes)
-            .map_err(|_| format!("{main_file} is not readable text (UTF-8)"))?
+            .map_err(|_| Problem::new(ProblemKind::NotText, vec![main_file.to_owned()]))?
             .to_owned();
         Ok(Self {
             library: LazyHash::new(Library::default()),
@@ -77,8 +81,7 @@ impl PaperWorld {
 impl FileLoader for PaperFiles {
     fn load(&self, id: FileId) -> FileResult<Bytes> {
         if let VirtualRoot::Package(_) = id.root() {
-            let message = "TypstWriter does not support packages yet".into();
-            Err(PackageError::Other(Some(message)).into())
+            Err(PackageError::Other(Some(NO_PACKAGES.into())).into())
         } else if id == self.main {
             Ok(Bytes::from_string(self.text.clone()))
         } else {

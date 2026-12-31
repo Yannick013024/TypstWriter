@@ -18,5 +18,10 @@ import '../window/texts.dart';
   final exists =
       FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound;
   final message = exists ? texts.notAPaper : texts.notFound;
-  throw Problem(message: '$message\n$path', hints: const []);
+  throw Problem(
+    kind: ProblemKind.other,
+    message: '$message\n$path',
+    values: const [],
+    hints: const [],
+  );
 }
