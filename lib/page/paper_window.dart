@@ -6,6 +6,9 @@ import 'package:flutter/widgets.dart';
 
 import '../editor/editor.dart';
 import '../src/rust/api.dart';
+import '../window/components.dart';
+import '../window/settings.dart';
+import '../window/toolbar.dart';
 import 'live_paper.dart';
 import 'paper_view.dart';
 
@@ -44,19 +47,16 @@ class _PaperWindowState extends State<PaperWindow> {
   }
 
   @override
-  Widget build(BuildContext context) => DefaultTextStyle(
-    style: const TextStyle(color: Color(0xFF000000), fontSize: 13),
-    child: KeepsKeyboard(child: _content()),
-  );
+  Widget build(BuildContext context) =>
+      KeepsKeyboard(child: _content(WindowColours.of(context)));
 
-  Widget _content() => Column(
+  Widget _content(WindowColours colours) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const _Bar(
-        color: Color(0xFFFFF3C4),
-        child: Text(
-          'Nothing is saved. Copy your text before you close TypstWriter.',
-        ),
+      const WindowToolbar(),
+      _Bar(
+        color: colours.notice,
+        child: Text(WindowSettings.of(context).texts.nothingIsSaved),
       ),
       Expanded(
         child: LayoutBuilder(
@@ -68,9 +68,14 @@ class _PaperWindowState extends State<PaperWindow> {
               children: [
                 SizedBox(
                   width: both * _part,
-                  child: ColoredBox(
-                    color: const Color(0xFFFFFFFF),
-                    child: EditorView(controller: _editor),
+                  child: EditorView(
+                    controller: _editor,
+                    colours: EditorColours(
+                      text: colours.text,
+                      cursor: colours.cursor,
+                      selection: colours.selection,
+                      underline: colours.underline,
+                    ),
                   ),
                 ),
                 MouseRegion(
@@ -87,7 +92,7 @@ class _PaperWindowState extends State<PaperWindow> {
                 ),
                 Expanded(
                   child: ColoredBox(
-                    color: const Color(0xFFE0E0E0),
+                    color: colours.desk,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -151,26 +156,26 @@ class _MessagesState extends State<_Messages> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = WindowSettings.of(context).texts;
     final problems = widget.paper.problems;
     final List<String> lines;
     if (widget.paper.takesLong) {
       final hasPage = widget.paper.pages.isNotEmpty;
       lines = [
-        'Typst has been busy for more than 10 seconds. '
-            '${hasPage ? 'The page shows an older version. ' : ''}'
-            'If this does not stop, copy your text and restart TypstWriter.',
+        [texts.busy, if (hasPage) texts.olderPage, texts.restart].join(' '),
       ];
     } else if (_longEnough) {
       lines = [
         problems.first.message,
-        for (final hint in problems.first.hints) 'Hint: $hint',
-        if (problems.length > 1) 'and ${problems.length - 1} more',
+        for (final hint in problems.first.hints) texts.hint(hint),
+        if (problems.length > 1) texts.more(problems.length - 1),
       ];
     } else {
       return const SizedBox();
     }
+    final colours = WindowColours.of(context);
     return _Bar(
-      color: const Color(0xFFFFDAD6),
+      color: colours.problem,
       child: ConstrainedBox(
         // A longer message can be scrolled, so the page stays visible.
         constraints: BoxConstraints(
@@ -179,7 +184,10 @@ class _MessagesState extends State<_Messages> {
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [for (final line in lines) Text(line)],
+            children: [
+              for (final line in lines)
+                Text(line, style: TextStyle(color: colours.problemText)),
+            ],
           ),
         ),
       ),

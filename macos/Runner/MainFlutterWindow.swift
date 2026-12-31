@@ -17,8 +17,25 @@ class MainFlutterWindow: NSWindow {
       windowFrame.origin.y = screen.midY - windowFrame.height / 2
     }
     self.setFrame(windowFrame, display: true)
+    // Also in windows/runner/win32_window.cpp and linux/runner/my_application.cc.
+    self.contentMinSize = NSSize(width: 400, height: 300)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+
+    // From lib/window/mac.dart: the look of the title bar, or a line of the menu
+    // bar for macOS itself, such as "hide:".
+    FlutterMethodChannel(
+      name: "typstwriter/mac",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    ).setMethodCallHandler { [weak self] call, result in
+      if call.method == "titleBar" {
+        let name = call.arguments as? String
+        self?.appearance = name.flatMap { NSAppearance(named: .init($0)) }
+      } else {
+        NSApp.sendAction(Selector(call.method), to: nil, from: nil)
+      }
+      result(nil)
+    }
 
     super.awakeFromNib()
   }

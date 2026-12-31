@@ -10,7 +10,7 @@ on:
   # After a merge, only to keep the built packages: a pull request can use those
   # of developer, but not those of another pull request.
   push:
-    branches: [developer]
+    branches: [developer, 'try-tests/**']
 
 permissions:
   contents: read

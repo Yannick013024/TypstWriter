@@ -7,12 +7,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart' show M3EIcons;
 import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/main.dart' as app;
 import 'package:typst_writer/page/paper_view.dart';
 import 'package:typst_writer/src/rust/frb_generated.dart';
+import 'package:typst_writer/window/settings.dart';
 
 import '../test/editor/mac_keyboard.dart';
+import 'native_window.dart';
 
 /// R-002, R-011: the real app, the real bridge and the official compiler. Only
 /// the keyboard is simulated.
@@ -30,9 +33,77 @@ void main() {
     expect(window.height, screen.height > 900 ? 720 : lessThan(screen.height));
   }, skip: !Platform.isMacOS);
 
-  testWidgets('without a folder, the app shows the sample paper', (
+  testWidgets('the window cannot become smaller than 400 x 300', (
     tester,
   ) async {
+    final size = smallestContent(tester.view.devicePixelRatio);
+    // Windows rounds to whole pixels.
+    expect(size.width, closeTo(400, 1));
+    expect(size.height, closeTo(300, 1));
+  });
+
+  testWidgets('R-016: the title bar of a Mac follows the choice', (
+    tester,
+  ) async {
+    await _start(tester, []);
+    final gear = find.byIcon(M3EIcons.settings);
+    await _until(tester, () => gear.evaluate().isNotEmpty);
+    final computer = macTitleBar;
+    for (final (choice, titleBar) in [
+      ('Dark', 'NSAppearanceNameDarkAqua'),
+      ('Light', 'NSAppearanceNameAqua'),
+      ('Follow system settings', computer),
+      ('Dark', 'NSAppearanceNameDarkAqua'),
+    ]) {
+      final brightness = tester.platformDispatcher.platformBrightness;
+      for (final place in [gear, find.text(choice)]) {
+        await tester.tap(place);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(macTitleBar, titleBar, reason: choice);
+      // This is what "Follow system settings" follows.
+      expect(tester.platformDispatcher.platformBrightness, brightness);
+    }
+    await _close(tester);
+  }, skip: !Platform.isMacOS);
+
+  testWidgets('a line of the menu bar reaches macOS', (tester) async {
+    Future<void> zoom() async {
+      final before = tester.view.physicalSize;
+      await const MethodChannel('typstwriter/mac')
+          .invokeMethod<void>('performZoom:');
+      await _until(tester, () => tester.view.physicalSize != before);
+      await tester.pump(const Duration(seconds: 1)); // The window still grows.
+    }
+
+    final normal = tester.view.physicalSize;
+    await zoom();
+    await zoom();
+    expect(tester.view.physicalSize, normal);
+  }, skip: !Platform.isMacOS);
+
+  testWidgets('R-128: the app starts in the accent colour of the computer', (
+    tester,
+  ) async {
+    const accent = 0xFF34C759;
+    final messages = tester.binding.defaultBinaryMessenger;
+    const channel = MethodChannel('io.material.plugins/dynamic_color');
+    messages.setMockMethodCallHandler(
+      channel,
+      // As slow as the real answer on a Mac.
+      (_) => Future.delayed(const Duration(milliseconds: 20), () => accent),
+    );
+    addTearDown(() => messages.setMockMethodCallHandler(channel, null));
+
+    await _start(tester, []);
+    await tester.pump(); // The first image.
+    final scope = tester.widget<SettingsScope>(find.byType(SettingsScope));
+    expect(scope.notifier!.mainColour, const Color(accent));
+    await _close(tester);
+  });
+
+  testWidgets('without a path, the app shows the sample paper', (tester) async {
     await _start(tester, []);
     final page = await _pageUntil(tester, (page) => page.count(_isDark) > 5000);
 
@@ -84,7 +155,7 @@ void main() {
   // An accent key on a Mac with the U.S. International layout. Every text before
   // the last $ is an error, so a page with letters is the page of the formula.
   // The app replaces the look-alike ˆ only on macOS (D17). What a real Windows
-  // or Linux keyboard sends still has to be tried: R-097, phase 11.
+  // or Linux keyboard sends still has to be tried: R-097, phase 13.
   testWidgets('R-004, D17: Shift+6 in a formula', (tester) async {
     final keyboard = await _openEmptyPaper(tester);
     await keyboard.type(r'$x');
@@ -118,17 +189,20 @@ Future<MacKeyboard> _openEmptyPaper(WidgetTester tester) async {
   return MacKeyboard(tester);
 }
 
-/// Starts the app as from the terminal, with a folder with this main file.
+/// Starts the app as from the terminal, with the path of this main file.
 Future<void> _open(WidgetTester tester, List<int> mainFile) async {
   final folder = Directory.systemTemp.createTempSync('typstwriter_app_');
   addTearDown(() => folder.deleteSync(recursive: true));
-  File('${folder.path}/main.typ').writeAsBytesSync(mainFile);
-  await _start(tester, [folder.path]);
+  final file = File('${folder.path}/main.typ')..writeAsBytesSync(mainFile);
+  await _start(tester, [file.path]);
 }
 
 /// Every test starts the whole app, with Rust, and stops it.
 Future<void> _start(WidgetTester tester, List<String> args) async {
   _fixSize(tester);
+  // The tests look for English texts, also on a Dutch computer.
+  tester.platformDispatcher.localesTestValue = const [Locale('en')];
+  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
   addTearDown(RustLib.dispose);
   await app.main(args);
 }

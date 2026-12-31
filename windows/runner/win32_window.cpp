@@ -187,6 +187,20 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       return 0;
 
+    // Windows asks for the smallest size. Also in
+    // macos/Runner/MainFlutterWindow.swift and linux/runner/my_application.cc.
+    case WM_GETMINMAXINFO: {
+      // 400 x 300 for the content, on a screen where 96 dots are an inch.
+      UINT dpi = FlutterDesktopGetDpiForHWND(hwnd);
+      RECT window = {0, 0, MulDiv(400, dpi, 96), MulDiv(300, dpi, 96)};
+      // Adds the title bar and the border.
+      AdjustWindowRectExForDpi(&window, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
+      auto limits = reinterpret_cast<MINMAXINFO*>(lparam);
+      limits->ptMinTrackSize.x = window.right - window.left;
+      limits->ptMinTrackSize.y = window.bottom - window.top;
+      return 0;
+    }
+
     case WM_DPICHANGED: {
       auto newRectSize = reinterpret_cast<RECT*>(lparam);
       LONG newWidth = newRectSize->right - newRectSize->left;

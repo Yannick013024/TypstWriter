@@ -17,3 +17,6 @@ Thumbs.db
 /rust/target/
 *.iml
 .idea/
+
+# What an image test shows after a failure
+/test/window/failures/
