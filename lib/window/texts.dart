@@ -54,9 +54,6 @@ abstract interface class Texts {
   String more(int count);
 
   // The messages when no paper can be opened.
-  String get unreadableFolder;
-  String get noPaper;
-  String severalPapers(String names);
   String get notFound;
   String get notAPaper;
 }
@@ -134,17 +131,9 @@ class EnglishTexts implements Texts {
   String more(int count) => 'and $count more';
 
   @override
-  String get unreadableFolder => 'This folder cannot be read.';
+  String get notFound => 'This file does not exist.';
   @override
-  String get noPaper => 'This folder has no .typ file.';
-  @override
-  String severalPapers(String names) =>
-      'This folder has no main.typ, but several other .typ files: $names. '
-      'Start TypstWriter with the path of one of them.';
-  @override
-  String get notFound => 'This folder or file does not exist.';
-  @override
-  String get notAPaper => 'This is not a folder or a .typ file.';
+  String get notAPaper => 'This is not a .typ file.';
 }
 
 class DutchTexts implements Texts {
@@ -222,16 +211,7 @@ class DutchTexts implements Texts {
   String more(int count) => 'en nog $count';
 
   @override
-  String get unreadableFolder => 'Deze map kan niet worden gelezen.';
+  String get notFound => 'Dit bestand bestaat niet.';
   @override
-  String get noPaper => 'Deze map heeft geen .typ-bestand.';
-  @override
-  String severalPapers(String names) =>
-      'Deze map heeft geen main.typ, maar wel meerdere andere '
-      '.typ-bestanden: $names. '
-      'Start TypstWriter met het pad van een van die bestanden.';
-  @override
-  String get notFound => 'Deze map of dit bestand bestaat niet.';
-  @override
-  String get notAPaper => 'Dit is geen map of .typ-bestand.';
+  String get notAPaper => 'Dit is geen .typ-bestand.';
 }

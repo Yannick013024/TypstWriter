@@ -10,7 +10,7 @@ void main() {
       // Names.
       'typstwriter', 'typst', 'typ', 'apache',
       // Words that are the same in both languages.
-      'computer', 'editor', 'is', 'of', 'papers', 'software', 'stop', 'zoom',
+      'computer', 'editor', 'is', 'papers', 'software', 'stop', 'zoom',
     };
     final source = File('lib/window/texts.dart').readAsStringSync();
     final [_, english, dutch] = source.split(RegExp(r'\nclass \w+ '));

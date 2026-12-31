@@ -9,8 +9,8 @@ import 'src/rust/frb_generated.dart';
 import 'window/app.dart';
 import 'window/texts.dart';
 
-/// Starts the app. [args] has the folder of a paper, or the path of a `.typ`
-/// file, if the user gave one in the terminal.
+/// Starts the app. [args] has the path of a `.typ` file, if the user gave one in
+/// the terminal.
 Future<void> main(List<String> args) async {
   // Otherwise the language of the computer is not known yet.
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,13 +26,13 @@ Future<void> main(List<String> args) async {
   );
 }
 
-/// The folder in which Flutter puts `assets/sample/` next to the program.
+/// The main file of the sample paper. Flutter puts it next to the program.
 String get _samplePaper {
   final program = File(Platform.resolvedExecutable).parent;
   final data = Platform.isMacOS
       ? '${program.parent.path}/Frameworks/App.framework/Resources'
       : '${program.path}/data';
-  return '$data/flutter_assets/assets/sample';
+  return '$data/flutter_assets/assets/sample/main.typ';
 }
 
 /// The window with this paper, or with the reason why it cannot be opened.
