@@ -199,3 +199,16 @@ fn r019_a_page_without_a_colour_is_dark_a5() {
 
     assert_eq!(pixels(&page).find(|pixel| *pixel != PAGE), None);
 }
+
+/// A black bar on a transparent background, 100 by 60 points.
+const LOGO: &str = "#let logo = image(width: 100pt, bytes(\"<svg \
+    xmlns='http://www.w3.org/2000/svg' width='100' height='60'>\
+    <rect x='10' y='20' width='80' height='20'/></svg>\"))\n";
+
+#[test]
+fn r019_a_logo_as_svg_is_light_a9() {
+    let page = draw(&format!("{LOGO}#logo"), true);
+
+    assert_eq!(main_colour(&page), INK);
+    assert_eq!(darker_than_the_page(&page), 0);
+}
