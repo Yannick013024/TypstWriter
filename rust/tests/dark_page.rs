@@ -192,3 +192,10 @@ fn r019_a_page_with_its_own_colour_is_dark_a5() {
     assert_ne!(colour, PAGE, "the page keeps a colour of its own");
     assert_eq!(pixels(&page).find(|pixel| *pixel != colour), None);
 }
+
+#[test]
+fn r019_a_page_without_a_colour_is_dark_a5() {
+    let page = draw("#set page(fill: none)", true);
+
+    assert_eq!(pixels(&page).find(|pixel| *pixel != PAGE), None);
+}

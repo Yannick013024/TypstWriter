@@ -17,7 +17,12 @@ const INK: [u8; 3] = [0xec, 0xec, 0xec];
 /// the light page and the PDF need it.
 pub fn dark_page(page: &Page) -> Page {
     let mut dark = page.clone();
-    dark.fill = Smart::Custom(Some(Paint::Solid(solid(PAGE))));
+    // `Custom` means: chosen by the user. That can also be: no colour at all.
+    let fill = match &page.fill {
+        Smart::Custom(Some(fill)) => dark_paint(fill),
+        Smart::Custom(None) | Smart::Auto => Paint::Solid(solid(PAGE)),
+    };
+    dark.fill = Smart::Custom(Some(fill));
     dark.frame = dark_frame(&page.frame);
     dark
 }
@@ -52,6 +57,12 @@ fn dark_item(item: &FrameItem) -> FrameItem {
         }
         _ => {}
     }
+    dark
+}
+
+fn dark_paint(paint: &Paint) -> Paint {
+    let mut dark = paint.clone();
+    darken(&mut dark);
     dark
 }
 
