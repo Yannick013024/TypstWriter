@@ -15,12 +15,12 @@ fn a_new_text_can_have_fewer_pages() {
     let folder = TestFolder::new();
     let paper = folder.open_paper();
     paper.compile("1 #pagebreak() 2 #pagebreak() 3".into());
-    assert!(paper.draw(2, 1.0).unwrap().is_some());
+    assert!(paper.draw(2, 1.0, false).unwrap().is_some());
 
     let result = paper.compile("x".into());
 
     assert_eq!(result.pages.len(), 1);
-    assert!(paper.draw(2, 1.0).unwrap().is_none());
+    assert!(paper.draw(2, 1.0, false).unwrap().is_none());
 }
 
 /// B2: an unclosed bracket, and then a page that was never drawn.
@@ -31,7 +31,7 @@ fn an_error_keeps_the_last_correct_version() {
     let correct = r#"#set page(width: 50pt, height: 50pt)
         #for number in range(200) [#page[#number]]"#;
     paper.compile(correct.into());
-    let page_150 = paper.draw(149, 1.0).unwrap().unwrap();
+    let page_150 = paper.draw(149, 1.0, false).unwrap().unwrap();
     // Opened again, so that no page of it was drawn before.
     let paper = folder.open_paper();
     paper.compile(correct.into());
@@ -40,7 +40,7 @@ fn an_error_keeps_the_last_correct_version() {
 
     assert_eq!(result.problems[0].message, "unclosed delimiter");
     assert_eq!(result.pages.len(), 200);
-    assert!(paper.draw(149, 1.0).unwrap() == Some(page_150));
+    assert!(paper.draw(149, 1.0, false).unwrap() == Some(page_150));
 }
 
 /// Typst can find more than one mistake at a time.
@@ -64,7 +64,7 @@ fn a_photo_added_later_appears_after_the_next_edit() {
     let folder = TestFolder::new();
     let paper = folder.open_paper();
     paper.compile("Text".into());
-    let old_page = paper.draw(0, 1.0).unwrap();
+    let old_page = paper.draw(0, 1.0, false).unwrap();
     let text = r#"#set page(margin: 0pt); #image("late.png")"#;
 
     let without_photo = paper.compile(text.into());
@@ -73,12 +73,12 @@ fn a_photo_added_later_appears_after_the_next_edit() {
             .message
             .starts_with("file not found")
     );
-    assert!(paper.draw(0, 1.0).unwrap() == old_page);
+    assert!(paper.draw(0, 1.0, false).unwrap() == old_page);
 
     folder.write("paper/late.png", RED_PNG);
     let with_photo = paper.compile(format!("{text} a"));
     assert_eq!(with_photo.problems, []);
-    let page = paper.draw(0, 1.0).unwrap().unwrap();
+    let page = paper.draw(0, 1.0, false).unwrap().unwrap();
     assert_eq!(page.rgba[..4], [255, 0, 0, 255]);
 }
 
@@ -92,7 +92,7 @@ fn an_error_at_the_start_gives_a_message() {
 
     assert_eq!(result.problems[0].message, "expected expression");
     assert_eq!(result.pages, []);
-    assert!(paper.draw(0, 1.0).unwrap().is_none());
+    assert!(paper.draw(0, 1.0, false).unwrap().is_none());
 }
 
 /// B5: like in the official program.
@@ -104,7 +104,7 @@ fn an_empty_paper_is_one_blank_page() {
     let result = paper.compile("".into());
 
     assert_eq!(result.pages.len(), 1);
-    let page = paper.draw(0, 1.0).unwrap().unwrap();
+    let page = paper.draw(0, 1.0, false).unwrap().unwrap();
     assert!(page.rgba.iter().all(|value| *value == 255));
 }
 
@@ -123,7 +123,7 @@ fn drawing_does_not_wait_for_compiling() {
 
     let (sender, receiver) = mpsc::channel();
     // In its own thread, so that waiting forever fails after 10 seconds.
-    thread::spawn(move || sender.send(paper.draw(0, 1.0)));
+    thread::spawn(move || sender.send(paper.draw(0, 1.0, false)));
     let page = receiver.recv_timeout(Duration::from_secs(10));
 
     assert!(
@@ -152,7 +152,7 @@ fn a_crash_in_typst_keeps_the_last_correct_version() {
         "Typst stopped unexpectedly on this text."
     );
     assert_eq!(result.pages.len(), 2);
-    assert!(paper.draw(1, 1.0).unwrap().is_some());
+    assert!(paper.draw(1, 1.0, false).unwrap().is_some());
 }
 
 #[test]

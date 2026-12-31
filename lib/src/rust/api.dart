@@ -18,7 +18,11 @@ abstract class Paper implements RustOpaqueInterface {
 
   /// Draws one page of the last correct version. The first page is 0.
   /// Gives nothing if that version does not have this page.
-  Future<PageImage?> draw({required int page, required double pixelsPerPoint});
+  Future<PageImage?> draw({
+    required int page,
+    required double pixelsPerPoint,
+    required bool dark,
+  });
 
   /// Opens a paper. The main file is the name of a file in this folder. The
   /// paper can read nothing outside this folder.

@@ -88,6 +88,7 @@ abstract class RustLibApi extends BaseApi {
     required Paper that,
     required int page,
     required double pixelsPerPoint,
+    required bool dark,
   });
 
   Future<Paper> crateApiPaperOpen({
@@ -154,6 +155,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required Paper that,
     required int page,
     required double pixelsPerPoint,
+    required bool dark,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -165,6 +167,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_u_32(page, serializer);
           sse_encode_f_64(pixelsPerPoint, serializer);
+          sse_encode_bool(dark, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -177,7 +180,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_problem,
         ),
         constMeta: kCrateApiPaperDrawConstMeta,
-        argValues: [that, page, pixelsPerPoint],
+        argValues: [that, page, pixelsPerPoint, dark],
         apiImpl: this,
       ),
     );
@@ -185,7 +188,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiPaperDrawConstMeta => const TaskConstMeta(
     debugName: "Paper_draw",
-    argNames: ["that", "page", "pixelsPerPoint"],
+    argNames: ["that", "page", "pixelsPerPoint", "dark"],
   );
 
   @override
@@ -293,6 +296,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
+  }
+
+  @protected
+  bool dco_decode_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
   }
 
   @protected
@@ -454,6 +463,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool sse_decode_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8() != 0;
+  }
+
+  @protected
   PageImage sse_decode_box_autoadd_page_image(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_page_image(deserializer));
@@ -584,12 +599,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint8() != 0;
-  }
-
-  @protected
   void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerPaper(
     Paper self,
@@ -632,6 +641,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_String(String self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
+  }
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self ? 1 : 0);
   }
 
   @protected
@@ -759,12 +774,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
   }
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self ? 1 : 0);
-  }
 }
 
 @sealed
@@ -796,10 +805,12 @@ class PaperImpl extends RustOpaque implements Paper {
   Future<PageImage?> draw({
     required int page,
     required double pixelsPerPoint,
+    required bool dark,
   }) => RustLib.instance.api.crateApiPaperDraw(
     that: this,
     page: page,
     pixelsPerPoint: pixelsPerPoint,
+    dark: dark,
   );
 
   /// The text of the main file: the saved one, or the last one compiled.

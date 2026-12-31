@@ -423,7 +423,7 @@ fn svg_in_svg(inside: &str) -> String {
 fn shows_red(folder: &TestFolder, image: &str) -> bool {
     let paper = folder.open_paper();
     let result = paper.compile(format!("#image(\"{image}\")"));
-    let page = paper.draw(0, 1.0).unwrap();
+    let page = paper.draw(0, 1.0, false).unwrap();
     assert_eq!(result.problems.is_empty(), page.is_some());
     page.is_some_and(|page| {
         let red = |pixel: &[u8]| pixel[0] > 200 && pixel[1] < 100 && pixel[2] < 100;

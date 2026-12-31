@@ -16,7 +16,7 @@ fn an_uneven_page_size_is_rounded() {
     let paper = folder.open_paper();
     paper.compile("#set page(width: 100.3pt, height: 50.3pt)".into());
 
-    let page = paper.draw(0, 2.0).unwrap().expect("page 1");
+    let page = paper.draw(0, 2.0, false).unwrap().expect("page 1");
 
     assert_eq!((page.width, page.height), (201, 101));
     assert_eq!(page.rgba.len(), 201 * 101 * 4);
@@ -54,7 +54,7 @@ fn a_page_that_is_too_large_gives_a_message() {
     let text = "#set page(width: 100pt, height: auto, margin: 0pt)\n#v(100000pt)";
     paper.compile(text.into());
 
-    let problem = paper.draw(0, 2.0).expect_err("a message");
+    let problem = paper.draw(0, 2.0, false).expect_err("a message");
 
     assert_eq!(
         problem.message,
@@ -70,10 +70,10 @@ fn a_page_of_exactly_the_maximum_size_is_drawn() {
     let paper = folder.open_paper();
     paper.compile("#set page(width: 4096pt, height: 4pt, margin: 0pt)".into());
 
-    assert_eq!(paper.draw(0, 2.0).unwrap().unwrap().width, 8192);
+    assert_eq!(paper.draw(0, 2.0, false).unwrap().unwrap().width, 8192);
     // 8,192.4 pixels is rounded down and 8,192.6 is rounded up, as in Typst.
-    assert_eq!(paper.draw(0, 2.0001).unwrap().unwrap().width, 8192);
-    assert!(paper.draw(0, 2.00015).is_err());
+    assert_eq!(paper.draw(0, 2.0001, false).unwrap().unwrap().width, 8192);
+    assert!(paper.draw(0, 2.00015, false).is_err());
 }
 
 /// C2: Typst itself chooses another font.
@@ -94,7 +94,7 @@ fn a_transparent_page_has_the_same_colour() {
 
     let paper = folder.open_paper();
     paper.compile(text.into());
-    let page = paper.draw(0, 1.0).unwrap().unwrap();
+    let page = paper.draw(0, 1.0, false).unwrap().unwrap();
     let official = &official_pages(&folder, 72.0)[0];
 
     assert_eq!(page.rgba[..4], [128, 0, 0, 128]);

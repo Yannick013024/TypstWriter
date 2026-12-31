@@ -73,7 +73,7 @@ class LivePaper extends ChangeNotifier {
 
   /// Draws a page of the last correct version, also while Typst is busy.
   Future<PageImage?> draw(int page, double pixelsPerPoint) =>
-      _paper.draw(page: page, pixelsPerPoint: pixelsPerPoint);
+      _paper.draw(page: page, pixelsPerPoint: pixelsPerPoint, dark: false);
 
   @override
   void dispose() {

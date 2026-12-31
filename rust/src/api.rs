@@ -122,7 +122,7 @@ impl Paper {
 
     /// Draws one page of the last correct version. The first page is 0.
     /// Gives nothing if that version does not have this page.
-    pub fn draw(&self, page: u32, pixels_per_point: f64) -> Result<Option<PageImage>, Problem> {
+    pub fn draw(&self, page: u32, pixels_per_point: f64, dark: bool) -> Result<Option<PageImage>, Problem> {
         let document = self.document.lock().unwrap().clone();
         let pages = document
             .as_ref()

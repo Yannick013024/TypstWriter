@@ -31,7 +31,7 @@ fn endless_papers_do_not_block_another_paper() {
 
     let pages = in_time(move || {
         let result = paper.compile(THREE_PARTS.into());
-        assert!(paper.draw(2, 1.0).unwrap().is_some());
+        assert!(paper.draw(2, 1.0, false).unwrap().is_some());
         drop(paper); // Closing it also needs a thread.
         result.pages.len()
     });

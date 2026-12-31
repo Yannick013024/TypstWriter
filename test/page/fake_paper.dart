@@ -28,7 +28,11 @@ class FakePaper implements Paper {
   List<int> get drawn => [for (final call in drawing) call.page];
 
   @override
-  Future<PageImage?> draw({required int page, required double pixelsPerPoint}) {
+  Future<PageImage?> draw({
+    required int page,
+    required double pixelsPerPoint,
+    required bool dark,
+  }) {
     final answer = Completer<PageImage?>();
     drawing.add((page: page, pixelsPerPoint: pixelsPerPoint, answer: answer));
     return answer.future;
