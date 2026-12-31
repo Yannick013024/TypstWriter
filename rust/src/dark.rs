@@ -18,8 +18,10 @@ use typst_render::RenderOptions;
 const MAX_PIXELS: f64 = 4096.0;
 
 /// The dark versions of the colours in drawings. The app draws a page again after
-/// every edit, and calculating a colour is slow.
-static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
+/// every edit, and calculating a colour is slow. The room is reserved at once,
+/// at the first drawing: growing step by step needs twice the memory for a while.
+static KNOWN: LazyLock<Mutex<Known>> =
+    LazyLock::new(|| Mutex::new(HashMap::with_capacity(MAX_KNOWN)));
 
 /// Like a `Map` in JavaScript: from red, green and blue to the dark version.
 type Known = HashMap<[u8; 3], [u8; 3]>;
