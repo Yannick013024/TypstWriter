@@ -269,11 +269,23 @@ fn r019_a_logo_as_pdf_is_light_a9() {
 }
 
 #[test]
-fn r019_coloured_text_keeps_its_contrast_with_the_page_a2() {
-    for name in ["blue", "maroon", "purple", "green", "red", "eastern"] {
+fn r019_clear_coloured_text_keeps_its_contrast_with_the_page_a2() {
+    for name in ["blue", "maroon", "purple"] {
         let (light, dark) = contrasts(&format!("{LARGE}#text({name})[I]"));
 
         assert!((light - dark).abs() < 0.15, "{name}: {light} became {dark}");
+    }
+}
+
+/// With the same contrast as on the light page, these colours are hard to see:
+/// a dark colour on a dark page looks weaker than a light one on a light page.
+#[test]
+fn r019_strong_colours_are_clearly_visible_a2() {
+    for name in ["green", "orange", "red", "eastern"] {
+        let (light, dark) = contrasts(&format!("{LARGE}#text({name})[I]"));
+
+        assert!(dark >= 3.75, "{name}: {light} became {dark}");
+        assert!(dark <= 4.7, "{name} is brighter than needed: {dark}");
     }
 }
 
