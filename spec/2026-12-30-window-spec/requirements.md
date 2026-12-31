@@ -67,4 +67,5 @@ Facts the builder needs:
 | If the app starts without focus, a change of the accent colour before the first focus is only seen at the next return | Rare, and the app asks only once at the start | Asking twice |
 | On Linux, the question for the accent colour may block the app if the system does not answer: about 25 seconds, read in the source code | Rare, and the app asks only once at the start. To check on a real Linux computer | No accent colour on Linux, or our own C++ code |
 | A screen reader says which menu line is chosen, but reads each name twice | The double names come from the package. Solving that moves the check marks | Solving both, or neither |
+| The app opens the path of a `.typ` file, and no longer a folder. The five tests of the folder search were removed for that reason | In phase 3 the user chooses a file, so searching a folder for `main.typ` is not needed | Searching the folder for `main.typ`, as in phase 1 |
 | `material_3_expressive` stays behind our own layer in `lib/window/` | If it fails, `material_ui` replaces it in one place | Using it directly everywhere |
