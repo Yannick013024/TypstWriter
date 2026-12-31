@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/page/paper_view.dart';
+import 'package:typst_writer/src/rust/api.dart';
 
 import '../window/window_tester.dart';
 
@@ -37,4 +38,19 @@ void main() {
     final picture = await takePicture(window.tester);
     expect(picture.at(page), const Color(0xFF1F1F1F));
   });
+
+  testWindow(
+    'R-019: a message in the place of a page is readable',
+    dark: true,
+    (window) async {
+      await window.answer();
+      const problem = Problem(message: 'Page 1 is too large', hints: []);
+      window.typst.drawing.single.answer.completeError(problem);
+      await window.wait(milliseconds: 0);
+      await window.wait(milliseconds: 0);
+      final message = window.tester.getRect(find.text(problem.message));
+      final picture = await takePicture(window.tester);
+      expect(picture.contrast(message), greaterThanOrEqualTo(4.5));
+    },
+  );
 }
