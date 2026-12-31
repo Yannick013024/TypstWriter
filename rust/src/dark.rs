@@ -252,6 +252,19 @@ mod tests {
         assert_eq!((picture.width(), picture.height()), (4096.0, 2458.0));
     }
 
+    #[test]
+    fn r019_the_remembered_colours_are_right_and_have_a_limit() {
+        let mut known = HashMap::new();
+        // Twice, so also after the memory was full and emptied.
+        for colour in many_colours().take(100).chain(many_colours().take(100)) {
+            let [red, green, blue, _] = colour.to_vec4_u8();
+            let dark = remembered(&mut known, [red, green, blue], 30);
+
+            assert_eq!(dark, dark_colour(&colour).to_vec4_u8()[..3]);
+            assert!(known.len() <= 30, "{} colours", known.len());
+        }
+    }
+
     /// 5832 colours, evenly over everything that a screen can show.
     fn many_colours() -> impl Iterator<Item = Color> {
         let part = |i: u32| (i % 18 * 15) as u8;

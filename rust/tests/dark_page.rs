@@ -264,6 +264,32 @@ fn r019_a_logo_with_a_strange_size_does_not_crash() {
     }
 }
 
+/// The app remembers the dark colours of drawings, because it draws the page
+/// again after every edit.
+#[test]
+fn r019_a_drawing_stays_the_same_when_it_is_drawn_again() {
+    let file = |name: &str| draw(&format!("#image(\"{name}\", width: 300pt)"), true);
+    let first = file("chart.svg");
+    file("logo.pdf");
+    draw("#image(\"chart.svg\", width: 300pt)", false);
+
+    assert!(first == file("chart.svg"));
+}
+
+/// The same blue twice: first as it is, then half transparent.
+#[test]
+fn r019_a_drawing_keeps_its_transparency() {
+    let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='60'>\
+        <rect width='50' height='60' fill='blue'/>\
+        <rect x='50' width='50' height='60' fill='blue' fill-opacity='0.5'/></svg>";
+    let text = format!("#set page(margin: 0pt)\n#image(bytes(\"{svg}\"), width: 100pt)");
+    let page = draw(&text, true);
+    let blue = |x| pixels(&page).nth(30 * page.width as usize + x).unwrap()[2];
+
+    let (whole, half) = (blue(25), blue(75));
+    assert!(half.abs_diff(whole / 2) <= 1, "{whole} and {half}");
+}
+
 #[test]
 fn r019_a_logo_as_pdf_is_light_a9() {
     let text = "#image(\"logo.pdf\", width: 300pt)";
