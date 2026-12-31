@@ -53,4 +53,19 @@ void main() {
       expect(picture.contrast(message), greaterThanOrEqualTo(4.5));
     },
   );
+
+  testWindow('R-020: one button shows the real colours and back', dark: true, (
+    window,
+  ) async {
+    await window.answer(pages: 3);
+    final pages = window.typst.drawn;
+    await window.answerDrawings();
+    for (final dark in const [false, true]) {
+      window.typst.drawing.clear();
+      await window.click(window.button('Show real colours'));
+      expect(window.typst.drawn, pages);
+      expect(window.typst.drawing.map((call) => call.dark), everyElement(dark));
+      await window.answerDrawings();
+    }
+  });
 }
