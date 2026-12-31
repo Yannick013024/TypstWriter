@@ -201,13 +201,13 @@ fn r019_a_page_without_a_colour_is_dark_a5() {
 }
 
 /// A black bar on a transparent background, 100 by 60 points.
-const LOGO: &str = "#let logo = image(width: 100pt, bytes(\"<svg \
+const LOGO: &str = "#let logo(..size) = image(..size, bytes(\"<svg \
     xmlns='http://www.w3.org/2000/svg' width='100' height='60'>\
     <rect x='10' y='20' width='80' height='20'/></svg>\"))\n";
 
 #[test]
 fn r019_a_logo_as_svg_is_light_a9() {
-    let page = draw(&format!("{LOGO}#logo"), true);
+    let page = draw(&format!("{LOGO}#logo(width: 100pt)"), true);
 
     assert_eq!(main_colour(&page), INK);
     assert_eq!(darker_than_the_page(&page), 0);
@@ -222,8 +222,21 @@ fn mixed(image: &PageImage) -> usize {
 
 #[test]
 fn r019_an_enlarged_logo_is_as_sharp_as_on_the_light_page_a9() {
-    let text = format!("{LOGO}#place(dx: 150pt, dy: 200pt, scale(400%, rotate(90deg, logo)))");
+    let text = format!(
+        "{LOGO}#place(dx: 150pt, dy: 200pt, scale(400%, rotate(90deg, logo(width: 100pt))))"
+    );
     let [light, dark] = [false, true].map(|dark| mixed(&draw(&text, dark)));
 
     assert!(dark <= light + light / 10, "{light} became {dark}");
+}
+
+/// A picture is seldom a whole number of pixels wide.
+#[test]
+fn r019_a_logo_of_any_size_is_as_sharp_as_on_the_light_page_a9() {
+    for width in ["60.1pt", "77.3pt", "99.5pt", "120.8pt", "333.3pt"] {
+        let text = format!("{LOGO}#place(logo(width: {width}))");
+        let [light, dark] = [false, true].map(|dark| mixed(&draw(&text, dark)));
+
+        assert!(dark <= light + light / 10, "{width}: {light} became {dark}");
+    }
 }
