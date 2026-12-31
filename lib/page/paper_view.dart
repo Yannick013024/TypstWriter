@@ -162,12 +162,13 @@ class _PageViewState extends State<_PageView> {
   String? _message;
   bool _drawing = false;
 
-  /// What the image should show: a version and a size. A record, like a tuple
-  /// in Python: two of them are equal if their values are.
-  (int, double) get _wanted => (widget.version, widget.pixelsPerPoint);
+  /// What the image should show: a version, a size, and dark or light. A record,
+  /// like a tuple in Python: two of them are equal if their values are.
+  (int, double, bool) get _wanted =>
+      (widget.version, widget.pixelsPerPoint, widget.dark);
 
   /// What the last drawing showed.
-  (int, double)? _drawn;
+  (int, double, bool)? _drawn;
 
   @override
   void initState() {
@@ -175,7 +176,7 @@ class _PageViewState extends State<_PageView> {
     _draw();
   }
 
-  /// After an edit, or when the window gets another size.
+  /// After an edit, a switch to dark, or when the window gets another size.
   @override
   void didUpdateWidget(_PageView old) {
     super.didUpdateWidget(old);
