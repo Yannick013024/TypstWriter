@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_3_expressive/material_3_expressive.dart' show M3EIcons;
 import 'package:typst_writer/page/paper_view.dart';
 import 'package:typst_writer/src/rust/api.dart';
 
@@ -80,6 +81,24 @@ void main() {
     setComputer(window.tester, dark: false);
     await window.wait(milliseconds: 1000);
     expect(button, findsNothing);
+  });
+
+  testWindow('R-020: a sun on the dark page, a moon with the real colours', (
+    window,
+  ) async {
+    final sun = find.byIcon(M3EIcons.light_mode);
+    final moon = find.byIcon(M3EIcons.dark_mode);
+    await window.answer();
+    setComputer(window.tester, dark: true);
+    await window.wait(milliseconds: 1000);
+    for (final (now, next) in [(sun, moon), (moon, sun)]) {
+      expect(now, findsOneWidget);
+      expect(next, findsNothing);
+      await window.click(now);
+      await window.wait(milliseconds: 1000);
+      expect(now, findsNothing);
+      expect(next, findsOneWidget);
+    }
   });
 
   testWindow('R-020, A10: real colours, then scroll and type', dark: true, (
