@@ -217,3 +217,22 @@ fn light(colour: &Color) -> f32 {
 fn solid([red, green, blue]: [u8; 3]) -> Color {
     Color::from_u8(red, green, blue, 255)
 }
+
+#[cfg(test)]
+mod tests {
+    use typst::visualize::SvgImage;
+
+    use super::*;
+
+    /// Someone can enlarge a logo a thousand times. Every pixel needs memory.
+    #[test]
+    fn the_picture_of_an_enormous_drawing_has_a_limit() {
+        let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='60'/>";
+        let svg = SvgImage::new(Bytes::from_string(svg)).unwrap();
+        let size = Size::new(Abs::pt(100.0), Abs::pt(60.0));
+
+        let (picture, _) = dark_drawing(&Image::plain(svg), size, 50.0);
+
+        assert_eq!((picture.width(), picture.height()), (4096.0, 2458.0));
+    }
+}
