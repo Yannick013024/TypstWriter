@@ -45,7 +45,12 @@ fn dark_item(item: &FrameItem, pixels_per_point: f64) -> FrameItem {
     let mut dark = item.clone();
     // `&mut dark` lets the lines below change the copy itself.
     match &mut dark {
-        FrameItem::Group(group) => group.frame = dark_frame(&group.frame, pixels_per_point),
+        FrameItem::Group(group) => {
+            // A group can be enlarged or rotated. This is how Typst calculates
+            // the size of a picture in it.
+            let enlarged = group.transform.sx.get().hypot(group.transform.kx.get());
+            group.frame = dark_frame(&group.frame, pixels_per_point * enlarged);
+        }
         FrameItem::Text(text) => {
             darken(&mut text.fill);
             if let Some(outline) = &mut text.stroke {
