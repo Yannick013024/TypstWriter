@@ -159,3 +159,15 @@ fn r019_the_outline_of_a_letter_is_light() {
 
     assert_eq!(darker_than_the_page(&draw(text, true)), 0);
 }
+
+#[test]
+fn r019_a_gradient_is_inverted_a6() {
+    for kind in ["linear", "radial", "conic"] {
+        let fill = format!("gradient.{kind}(black, rgb(\"#333333\"))");
+        let page = draw(&format!("#circle(radius: 50pt, fill: {fill})"), true);
+
+        assert_eq!(darker_than_the_page(&page), 0, "{kind}");
+        let lightest = pixels(&page).map(|pixel| pixel[0]).max();
+        assert_eq!(lightest, Some(INK[0]), "{kind}");
+    }
+}
