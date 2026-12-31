@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:typst_writer/page/paper_view.dart';
 
 import '../window/window_tester.dart';
 
@@ -24,5 +26,15 @@ void main() {
       expect(window.typst.drawing.map((call) => call.dark), everyElement(dark));
       await window.answerDrawings();
     }
+  });
+
+  // Otherwise a white page flashes at every page that comes into sight.
+  testWindow('R-019: a page that is not drawn yet is dark too', dark: true, (
+    window,
+  ) async {
+    await window.answer();
+    final page = window.tester.getCenter(find.byType(PaperView));
+    final picture = await takePicture(window.tester);
+    expect(picture.at(page), const Color(0xFF1F1F1F));
   });
 }
