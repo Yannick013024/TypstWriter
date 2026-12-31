@@ -4,7 +4,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/widgets.dart';
 
 import 'components.dart';
-import 'menu_bar.dart';
+import 'mac_menu_bar.dart';
 import 'settings.dart';
 
 /// The accent colour in the settings of the computer. Null if there is none, or if
