@@ -209,11 +209,37 @@ fn dark_stops(gradient: &Gradient) -> Vec<(Color, Ratio)> {
     stops
 }
 
-/// The dark version of a colour. White becomes black, and black becomes white.
-/// Every two colours keep the same contrast with each other, so what is clear
-/// stays clear and what is faint stays faint. The hue and the transparency also
-/// stay the same.
+/// The dark version of a colour, with the same transparency. What someone sees is
+/// a half-transparent colour mixed with the page. So this turns that mix into its
+/// dark version, and finds the colour that gives it on the black page.
+///
+/// On top of something else than the page, this is an approximation. The same is
+/// true for a colour that would have to be brighter than the screen can show.
 fn dark_colour(colour: &Color) -> Color {
+    let start = colour.to_rgb();
+    let visible = start.alpha;
+    let on_white = |part: f32| part * visible + 1.0 - visible;
+    let (red, green, blue) = (start.red, start.green, start.blue);
+    let mix = Rgb::new(on_white(red), on_white(green), on_white(blue), 1.0);
+
+    let dark = inverted(&mix.into()).to_rgb();
+    // An invisible colour does not matter: this prevents 0 / 0.
+    let from_black = |part: f32| (part / visible.max(1e-6)).min(1.0);
+    let (red, green, blue) = (dark.red, dark.green, dark.blue);
+    Rgb::new(
+        from_black(red),
+        from_black(green),
+        from_black(blue),
+        visible,
+    )
+    .into()
+}
+
+/// The dark version of a colour without transparency. White becomes black, and
+/// black becomes white. Every two colours keep the same contrast with each other,
+/// so what is clear stays clear and what is faint stays faint. The hue also stays
+/// the same.
+fn inverted(colour: &Color) -> Color {
     // The contrast of two colours is (light of one + 0.05) / (light of the other
     // + 0.05). This turns each of those numbers n into 0.0525 / n, so the
     // contrast stays the same, but what was lighter is now darker.
@@ -234,8 +260,7 @@ fn dark_colour(colour: &Color) -> Color {
     let now = strongest(wanted, hue).max(1e-6);
     let too_much = (1.0 / now - 1.0 / before).max(0.0);
     let strength = strength / (1.0 + strength * too_much);
-    let dark = with_light(wanted, hue.0 * strength, hue.1 * strength);
-    Color::from(dark).with_alpha(start.alpha)
+    with_light(wanted, hue.0 * strength, hue.1 * strength).into()
 }
 
 /// The largest strength that a screen can show in this hue with this much light.
