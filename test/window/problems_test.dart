@@ -79,6 +79,50 @@ void main() {
     }
   });
 
+  for (final (name, error, english, dutch)
+      in <(String, Object, String, String)>[
+        (
+          'that is too large',
+          Problem(
+            kind: _messages[1].$1,
+            message: '',
+            values: _messages[1].$2,
+            hints: const [],
+          ),
+          _messages[1].$3,
+          _messages[1].$4,
+        ),
+        (
+          'that cannot be drawn',
+          StateError('no memory'),
+          'This page cannot be shown.',
+          'Deze pagina kan niet worden getoond.',
+        ),
+      ]) {
+    testWindow('R-015: the message of a page $name is in both languages', (
+      window,
+    ) async {
+      await window.answer();
+      window.typst.drawing.single.answer.completeError(error);
+      await window.wait(milliseconds: 0);
+      expect(find.text(english), findsOneWidget);
+      // Without drawing the page again.
+      await window.click(window.button('Settings'));
+      await window.click(find.text('Nederlands'));
+      expect(find.text(dutch), findsOneWidget);
+      expect(window.typst.drawing, hasLength(1));
+    });
+  }
+
+  testWindow('R-015: an exception while compiling gives a message in Dutch', (
+    window,
+  ) async {
+    window.typst.compiling.last.answer.completeError(StateError('no thread'));
+    await window.wait(milliseconds: 1000);
+    await window.wait(milliseconds: 1000);
+    expect(find.text(_messages[0].$4), findsOneWidget);
+  }, languages: const [Locale('nl')]);
+
   test('R-015: no kind of message is forgotten in the test above', () {
     final tested = {for (final (kind, _, _, _) in _messages) kind};
     expect(tested, ProblemKind.values.toSet()..remove(ProblemKind.other));
