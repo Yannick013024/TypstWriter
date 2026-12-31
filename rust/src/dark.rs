@@ -35,6 +35,9 @@ fn dark_item(item: &FrameItem) -> FrameItem {
     match &mut dark {
         FrameItem::Text(text) => darken(&mut text.fill),
         FrameItem::Shape(shape, _) => {
+            if let Some(inside) = &mut shape.fill {
+                darken(inside);
+            }
             if let Some(line) = &mut shape.stroke {
                 darken(&mut line.paint);
             }
