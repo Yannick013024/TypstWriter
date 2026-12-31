@@ -1,7 +1,7 @@
 //! Makes the dark version of a page.
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock, Mutex};
 
 use typst::foundations::{Bytes, Content, Smart};
 use typst::layout::{Abs, Frame, FrameItem, Point, Sides, Size};
@@ -16,6 +16,16 @@ use typst_render::RenderOptions;
 /// The most pixels in the width or height of an SVG or PDF. Typst enlarges a
 /// picture that needs more. A page on the screen is seldom larger than this.
 const MAX_PIXELS: f64 = 4096.0;
+
+/// The dark versions of the colours in drawings. The app draws a page again after
+/// every edit, and calculating a colour is slow.
+static KNOWN: LazyLock<Mutex<Known>> = LazyLock::new(Mutex::default);
+
+/// Like a `Map` in JavaScript: from red, green and blue to the dark version.
+type Known = HashMap<[u8; 3], [u8; 3]>;
+
+/// The most colours to remember. These need about 15 MB.
+const MAX_KNOWN: usize = 1_800_000;
 
 /// A copy of this page in dark mode. The original page stays as it is, because
 /// the light page and the PDF need it.
@@ -108,17 +118,13 @@ fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> (Image, S
     let drawn = typst_render::render(&page, &options);
 
     let mut pixels = Vec::new();
-    // A drawing has few colours, so each one is calculated once.
-    let mut known = HashMap::new();
+    let mut known = KNOWN.lock().unwrap();
     for pixel in drawn.pixels() {
         // The colour was multiplied by its transparency.
         let pixel = pixel.demultiply();
-        let colour = [pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()];
-        let dark = known.entry(colour).or_insert_with(|| {
-            let [red, green, blue, alpha] = colour;
-            dark_colour(&Color::from_u8(red, green, blue, alpha)).to_vec4_u8()
-        });
-        pixels.extend(*dark);
+        let colour = [pixel.red(), pixel.green(), pixel.blue()];
+        pixels.extend(remembered(&mut known, colour, MAX_KNOWN));
+        pixels.push(pixel.alpha());
     }
     let format = PixelFormat {
         encoding: PixelEncoding::Rgba8,
@@ -128,6 +134,22 @@ fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> (Image, S
     // Only fails if the number of pixels does not fit the size.
     let picture = RasterImage::plain(Bytes::new(pixels), format).unwrap();
     (Image::plain(picture), whole_size)
+}
+
+/// The dark version of this colour, calculated only once. When the memory is
+/// full, it starts again from empty.
+fn remembered(known: &mut Known, colour: [u8; 3], most: usize) -> [u8; 3] {
+    if let Some(dark) = known.get(&colour) {
+        return *dark;
+    }
+    if known.len() >= most {
+        known.clear();
+    }
+    let [red, green, blue] = colour;
+    let dark = dark_colour(&Color::from_u8(red, green, blue, 255));
+    let [red, green, blue, _] = dark.to_vec4_u8();
+    known.insert(colour, [red, green, blue]);
+    [red, green, blue]
 }
 
 /// Replaces the colour of a letter, a line or a shape.
