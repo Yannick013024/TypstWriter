@@ -217,6 +217,8 @@ fn light(colour: &Color) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use typst::visualize::SvgImage;
 
     use super::*;
@@ -231,5 +233,47 @@ mod tests {
         let (picture, _) = dark_drawing(&Image::plain(svg), size, 50.0);
 
         assert_eq!((picture.width(), picture.height()), (4096.0, 2458.0));
+    }
+
+    /// 5832 colours, evenly over everything that a screen can show.
+    fn many_colours() -> impl Iterator<Item = Color> {
+        let part = |i: u32| (i % 18 * 15) as u8;
+        (0..18 * 18 * 18).map(move |i| Color::from_u8(part(i / 324), part(i / 18), part(i), 255))
+    }
+
+    /// A screen rounds colours, so there a few of them can still be the same.
+    #[test]
+    fn r019_no_two_colours_become_the_same() {
+        // In steps that are a thousand times smaller than those of a screen.
+        let dark = many_colours().map(|colour| {
+            let dark = dark_colour(&colour).to_rgb();
+            [dark.red, dark.green, dark.blue].map(|part| (part * 255_000.0).round() as i32)
+        });
+
+        assert_eq!(dark.collect::<HashSet<_>>().len(), 5832);
+    }
+
+    /// A pale and a strong yellow with the same light only differ in strength.
+    /// The dark page cannot show the strong one, but it must stay the stronger.
+    #[test]
+    fn r019_a_stronger_colour_stays_stronger() {
+        for degrees in (0..360).step_by(30) {
+            let (a, b) = (degrees as f32).to_radians().sin_cos();
+            for light in [0.05, 0.2, 0.5, 0.7, 0.9] {
+                let mut before = -1.0;
+                for strength in (0..).map(|i| i as f32 * 0.02) {
+                    let colour = with_light(light, a * strength, b * strength);
+                    let parts = [colour.red, colour.green, colour.blue];
+                    if parts.iter().any(|part| *part <= 0.0 || *part >= 1.0) {
+                        break; // Not even a light page can show this.
+                    }
+                    let dark = dark_colour(&colour.into()).to_oklab();
+                    let after = dark.a.hypot(dark.b);
+                    let place = format!("{degrees} degrees, light {light}, strength {strength}");
+                    assert!(after > before + 0.0002, "{place}: {before} became {after}");
+                    before = after;
+                }
+            }
+        }
     }
 }

@@ -342,6 +342,26 @@ fn r019_every_two_colours_keep_their_contrast() {
     }
 }
 
+/// Two lines in a chart or two cells that differ may not become the same.
+#[test]
+fn r019_different_colours_stay_different() {
+    let greys = "000000 111111 1a1a1a 222222 333333 00002a eeeeee fefefe ffffff";
+    let mut dark = HashMap::new();
+    for colours in COLOURS
+        .map(|(_, colours)| colours)
+        .into_iter()
+        .chain([greys])
+    {
+        for (light, dark_one) in squares(colours, false)
+            .into_iter()
+            .zip(squares(colours, true))
+        {
+            let other = dark.insert(dark_one, light).unwrap_or(light);
+            assert_eq!(light, other, "both became {dark_one:?}");
+        }
+    }
+}
+
 /// A white letter on a dark cell becomes a dark letter on a light cell.
 #[test]
 fn r019_a_cell_is_inverted_together_with_its_text_a4() {
