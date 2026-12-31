@@ -39,7 +39,7 @@ void main() {
     await window.answer();
     final page = window.tester.getCenter(find.byType(PaperView));
     final picture = await takePicture(window.tester);
-    expect(picture.at(page), const Color(0xFF1F1F1F));
+    expect(picture.at(page), const Color(0xFF000000));
   });
 
   testWindow(

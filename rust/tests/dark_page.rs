@@ -7,10 +7,10 @@ use rust_lib_typst_writer::api::{PageImage, Paper};
 use typst::visualize::Color;
 
 /// The colour of the page in dark mode.
-const PAGE: [u8; 4] = [0x1f, 0x1f, 0x1f, 255];
+const PAGE: [u8; 4] = [0, 0, 0, 255];
 
 /// What black becomes in dark mode.
-const INK: [u8; 4] = [0xec, 0xec, 0xec, 255];
+const INK: [u8; 4] = [255, 255, 255, 255];
 
 /// Letters this large are drawn as a shape, so their inside has exactly the
 /// colour of the text. Typst rounds the colour of smaller letters.
@@ -36,7 +36,7 @@ fn pixels(image: &PageImage) -> impl Iterator<Item = [u8; 4]> {
 }
 
 #[test]
-fn r019_an_empty_page_is_dark_grey() {
+fn r019_an_empty_page_is_black() {
     let page = draw("", true);
 
     let other = pixels(&page).find(|pixel| *pixel != PAGE);
@@ -57,7 +57,7 @@ fn main_colour(image: &PageImage) -> [u8; 4] {
 }
 
 #[test]
-fn r019_black_text_becomes_light_grey_a1() {
+fn r019_black_text_becomes_white_a1() {
     let page = draw(&format!("{LARGE}I"), true);
 
     assert_eq!(main_colour(&page), INK);
@@ -124,10 +124,19 @@ fn r019_a_transparent_watermark_stays_faint_a3() {
     assert!((light - dark).abs() < 0.2, "{light} became {dark}");
 }
 
-/// The pixels that are darker than the page. Things that Typst draws in black
-/// must not be there in dark mode: nobody would see them.
-fn darker_than_the_page(image: &PageImage) -> usize {
-    pixels(image).filter(|pixel| pixel[0] < PAGE[0]).count()
+/// Checks that everything on the light page is also there on the dark page.
+/// What stays black by mistake is not: nobody can see it on a black page.
+fn assert_nothing_is_lost(text: &str) {
+    let [light, dark] = [false, true].map(|dark| {
+        let image = draw(text, dark);
+        let page = pixels(&image).next().unwrap();
+        pixels(&image).filter(|pixel| *pixel != page).count()
+    });
+    // At the edge of a letter, the faintest pixels can differ.
+    assert!(
+        light.abs_diff(dark) <= light / 100,
+        "{light} became {dark}: {text}"
+    );
 }
 
 #[test]
@@ -135,7 +144,7 @@ fn r019_the_line_of_a_fraction_is_light_a1() {
     // A root has a line too.
     let formula = "#set text(size: 150pt)\n$ frac(1, sqrt(2)) $";
 
-    assert_eq!(darker_than_the_page(&draw(formula, true)), 0);
+    assert_nothing_is_lost(formula);
 }
 
 #[test]
@@ -150,27 +159,25 @@ fn r019_a_filled_shape_is_light_a6() {
 fn r019_text_in_a_rotated_box_is_light() {
     let text = format!("{LARGE}#rotate(12deg, box(clip: true, [I #rotate(9deg)[I]]))");
 
-    let page = draw(&text, true);
-
-    assert_eq!(darker_than_the_page(&page), 0);
-    assert_eq!(main_colour(&page), INK);
+    assert_nothing_is_lost(&text);
+    assert_eq!(main_colour(&draw(&text, true)), INK);
 }
 
 #[test]
 fn r019_the_outline_of_a_letter_is_light() {
     let text = "#set text(size: 150pt, fill: white, stroke: 5pt + black)\nI";
 
-    assert_eq!(darker_than_the_page(&draw(text, true)), 0);
+    assert_nothing_is_lost(text);
 }
 
 #[test]
 fn r019_a_gradient_is_inverted_a6() {
     for kind in ["linear", "radial", "conic"] {
         let fill = format!("gradient.{kind}(black, rgb(\"#333333\"))");
-        let page = draw(&format!("#circle(radius: 50pt, fill: {fill})"), true);
+        let text = format!("#circle(radius: 50pt, fill: {fill})");
 
-        assert_eq!(darker_than_the_page(&page), 0, "{kind}");
-        let lightest = pixels(&page).map(|pixel| pixel[0]).max();
+        assert_nothing_is_lost(&text);
+        let lightest = pixels(&draw(&text, true)).map(|pixel| pixel[0]).max();
         assert_eq!(lightest, Some(INK[0]), "{kind}");
     }
 }
@@ -181,7 +188,7 @@ fn r019_a_gradient_of_a_printing_ink_is_inverted() {
     let text = "#let ink = color.spot(\"Test ink\", black)
         #circle(radius: 50pt, fill: gradient.linear(ink.tint(100%), ink.tint(80%)))";
 
-    assert_eq!(darker_than_the_page(&draw(text, true)), 0);
+    assert_nothing_is_lost(text);
 }
 
 #[test]
@@ -210,10 +217,10 @@ const LOGO: &str = "#let logo(..size) = image(..size, bytes(\"<svg \
 
 #[test]
 fn r019_a_logo_as_svg_is_light_a9() {
-    let page = draw(&format!("{LOGO}#logo(width: 100pt)"), true);
+    let text = format!("{LOGO}#logo(width: 100pt)");
 
-    assert_eq!(main_colour(&page), INK);
-    assert_eq!(darker_than_the_page(&page), 0);
+    assert_eq!(main_colour(&draw(&text, true)), INK);
+    assert_nothing_is_lost(&text);
 }
 
 /// The pixels with a mix of the two colours of a page. More of them make an
@@ -262,63 +269,79 @@ fn r019_a_logo_with_a_strange_size_does_not_crash() {
 
 #[test]
 fn r019_a_logo_as_pdf_is_light_a9() {
-    let page = draw("#image(\"logo.pdf\", width: 300pt)", true);
+    let text = "#image(\"logo.pdf\", width: 300pt)";
 
-    assert_eq!(main_colour(&page), INK);
-    assert_eq!(darker_than_the_page(&page), 0);
+    assert_eq!(main_colour(&draw(text, true)), INK);
+    assert_nothing_is_lost(text);
 }
 
 #[test]
-fn r019_clear_coloured_text_keeps_its_contrast_with_the_page_a2() {
-    for name in ["blue", "maroon", "purple"] {
+fn r019_coloured_text_keeps_its_contrast_with_the_page_a2() {
+    for name in ["blue", "maroon", "purple", "green", "red", "eastern"] {
         let (light, dark) = contrasts(&format!("{LARGE}#text({name})[I]"));
 
         assert!((light - dark).abs() < 0.15, "{name}: {light} became {dark}");
     }
 }
 
-/// With the same contrast as on the light page, these colours are hard to see:
-/// a dark colour on a dark page looks weaker than a light one on a light page.
-#[test]
-fn r019_strong_colours_are_clearly_visible_a2() {
-    for name in ["green", "orange", "red", "eastern"] {
-        let (light, dark) = contrasts(&format!("{LARGE}#text({name})[I]"));
+/// Colours that students meet: the 18 names of Typst, and the colours of charts
+/// in Matplotlib and other programs (tab10, Okabe-Ito and Set3).
+const COLOURS: [(&str, &str); 4] = [
+    (
+        "Typst",
+        "000000 aaaaaa dddddd ffffff 001f3f 0074d9 7fdbff 39cccc 239dad \
+         b10dc9 f012be 85144b ff4136 ff851b ffdc00 3d9970 2ecc40 01ff70",
+    ),
+    (
+        "tab10",
+        "1f77b4 ff7f0e 2ca02c d62728 9467bd 8c564b e377c2 7f7f7f bcbd22 17becf",
+    ),
+    (
+        "Okabe-Ito",
+        "000000 e69f00 56b4e9 009e73 f0e442 0072b2 d55e00 cc79a7",
+    ),
+    (
+        "Set3",
+        "8dd3c7 ffffb3 bebada fb8072 80b1d3 fdb462 b3de69 fccde5 d9d9d9 \
+         bc80bd ccebc5 ffed6f",
+    ),
+];
 
-        assert!(dark >= 3.75, "{name}: {light} became {dark}");
-        assert!(dark <= 4.7, "{name} is brighter than needed: {dark}");
-    }
+/// Draws a square in each of these colours. Gives the colours on the page.
+fn squares(colours: &str, dark: bool) -> Vec<[u8; 4]> {
+    let page = draw(
+        &format!(
+            "#set page(width: auto, height: auto, margin: 0pt)
+            #stack(dir: ltr, ..\"{colours}\".split().map(name =>
+                square(size: 10pt, fill: rgb(name))))"
+        ),
+        dark,
+    );
+    // The middle of every square, in the fifth row of pixels.
+    let row = pixels(&page).skip(5 * page.width as usize);
+    row.take(page.width as usize).skip(5).step_by(10).collect()
 }
 
+/// Colours can also come from a package. So this is about every two colours, not
+/// only about a colour and the page.
 #[test]
-fn r019_a_highlight_is_clearly_visible_a4() {
-    for (name, least) in [("#fffd11a1", 1.18), ("#c8f0c8", 1.35), ("#ffdc00", 1.9)] {
-        let page = draw(&format!("#rect(fill: rgb(\"{name}\"))[]"), true);
-        let dark = contrast(main_colour(&page), PAGE);
-
-        assert!(dark >= least, "{name}: {dark}");
-    }
-}
-
-/// From grey to a strong colour in small steps, no step may stand out.
-#[test]
-fn r019_no_jump_between_grey_and_a_strong_colour() {
-    for name in ["green", "orange", "yellow"] {
-        // 50 squares in a row, each with 2% more of the colour.
-        let page = draw(
-            &format!(
-                "#set page(width: 500pt, height: 10pt, margin: 0pt)
-                #stack(dir: ltr, ..range(50).map(i => square(size: 10pt,
-                    fill: color.mix(({name}, i * 2%), (gray, 100% - i * 2%)))))"
-            ),
-            true,
-        );
-        let row: Vec<_> = pixels(&page).skip(5 * 500).take(500).collect();
-        let steps: Vec<_> = (0..50).map(|i| contrast(row[i * 10 + 5], PAGE)).collect();
-
-        for pair in steps.windows(2) {
-            assert!((pair[0] - pair[1]).abs() < 0.2, "{name}: {steps:.2?}");
+fn r019_every_two_colours_keep_their_contrast() {
+    for (set, colours) in COLOURS {
+        let (light, dark) = (squares(colours, false), squares(colours, true));
+        assert_eq!(light.len(), colours.split_whitespace().count());
+        for i in 0..light.len() {
+            for j in 0..i {
+                let before = contrast(light[i], light[j]);
+                let after = contrast(dark[i], dark[j]);
+                // A colour on the screen has whole numbers from 0 to 255.
+                assert!(
+                    (after / before - 1.0).abs() < 0.015,
+                    "{set}, {:?} and {:?}: {before:.2} became {after:.2}",
+                    light[i],
+                    light[j],
+                );
+            }
         }
-        println!("{name}: {steps:.2?}");
     }
 }
 
@@ -345,14 +368,6 @@ fn r019_a_cell_is_inverted_together_with_its_text_a4() {
 
         assert!(dark >= 4.5, "{text} on {cell}: {dark}");
     }
-}
-
-/// This was hard to read on the light page already. It may not become worse.
-#[test]
-fn r019_blue_on_a_black_cell_does_not_become_worse_a4() {
-    let (_, dark) = contrasts(&format!("#set page(fill: black)\n{LARGE}#text(blue)[I]"));
-
-    assert!(dark >= 2.95, "{dark}");
 }
 
 /// The pixels of a photo that must not change: those that do not depend on the
