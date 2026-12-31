@@ -9,6 +9,7 @@ import 'package:typst_writer/page/live_paper.dart';
 import 'package:typst_writer/page/paper_view.dart';
 
 import 'package:typst_writer/src/rust/api.dart';
+import 'package:typst_writer/window/english.dart';
 
 import 'fake_paper.dart';
 
@@ -496,7 +497,11 @@ void testView(
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: PaperView(paper: view.paper, dark: false),
+        child: PaperView(
+          paper: view.paper,
+          dark: false,
+          texts: const EnglishTexts(),
+        ),
       ),
     );
     await test(view);

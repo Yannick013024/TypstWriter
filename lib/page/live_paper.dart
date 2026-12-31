@@ -57,12 +57,7 @@ class LivePaper extends ChangeNotifier {
       } catch (_) {
         // For example if the computer has no room for another thread.
         _problems = const [
-          Problem(
-            kind: ProblemKind.other,
-            message: 'Typst stopped unexpectedly on this text.',
-            values: [],
-            hints: [],
-          ),
+          Problem(kind: ProblemKind.crash, message: '', values: [], hints: []),
         ];
       }
       if (_closed) return;

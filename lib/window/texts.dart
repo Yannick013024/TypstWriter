@@ -57,6 +57,9 @@ abstract interface class Texts {
   String hint(String hint);
   String more(int count);
 
+  /// In the place of a page that cannot be drawn.
+  String get noImage;
+
   /// What is wrong: a sentence of the app, or else what Typst itself says.
   String problem(Problem problem);
 

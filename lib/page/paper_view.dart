@@ -6,16 +6,25 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 
 import '../src/rust/api.dart';
+import '../window/texts.dart';
 import 'live_paper.dart';
 
 /// Shows the pages of a paper below each other.
 class PaperView extends StatefulWidget {
-  const PaperView({super.key, required this.paper, required this.dark});
+  const PaperView({
+    super.key,
+    required this.paper,
+    required this.dark,
+    required this.texts,
+  });
 
   final LivePaper paper;
 
   /// Whether the pages have a dark background and light letters.
   final bool dark;
+
+  /// The language of a message in the place of a page.
+  final Texts texts;
 
   @override
   State<PaperView> createState() => _PaperViewState();
@@ -88,6 +97,7 @@ class _PaperViewState extends State<PaperView> {
                   page: i,
                   pixelsPerPoint: steady.scale(pages[i]) * pixels,
                   dark: widget.dark,
+                  texts: widget.texts,
                 ),
               ),
             ),
@@ -143,6 +153,7 @@ class _PageView extends StatefulWidget {
     required this.page,
     required this.pixelsPerPoint,
     required this.dark,
+    required this.texts,
   });
 
   final LivePaper paper;
@@ -150,6 +161,7 @@ class _PageView extends StatefulWidget {
   final int page;
   final double pixelsPerPoint;
   final bool dark;
+  final Texts texts;
 
   @override
   State<_PageView> createState() => _PageViewState();
@@ -158,8 +170,8 @@ class _PageView extends StatefulWidget {
 class _PageViewState extends State<_PageView> {
   ui.Image? _image;
 
-  /// Why there is no image.
-  String? _message;
+  /// Why there is no image. A function, so that the message follows the language.
+  String Function(Texts texts)? _message;
   bool _drawing = false;
 
   /// What the image should show: a version, a size, and dark or light. A record,
@@ -190,7 +202,7 @@ class _PageViewState extends State<_PageView> {
     while (_drawn != _wanted) {
       _drawn = _wanted;
       ui.Image? image;
-      String? message;
+      String Function(Texts texts)? message;
       try {
         final page = await widget.paper.draw(
           widget.page,
@@ -201,9 +213,9 @@ class _PageViewState extends State<_PageView> {
         // a newer version is shorter. Then the view gets that version next.
         if (mounted && page != null) image = await _toImage(page);
       } on Problem catch (problem) {
-        message = problem.message;
+        message = (texts) => texts.problem(problem);
       } catch (_) {
-        message = 'This page cannot be shown.';
+        message = (texts) => texts.noImage;
       }
       if (!mounted) {
         image?.dispose();
@@ -217,7 +229,7 @@ class _PageViewState extends State<_PageView> {
   }
 
   /// Images are not in the memory that Dart cleans up by itself.
-  void _show(ui.Image? image, String? message) {
+  void _show(ui.Image? image, String Function(Texts texts)? message) {
     _image?.dispose();
     _image = image;
     _message = message;
@@ -244,7 +256,7 @@ class _PageViewState extends State<_PageView> {
             delegate: _InSight(page: context, view: Scrollable.of(context)),
             children: [
               Text(
-                _message!,
+                _message!(widget.texts),
                 style: TextStyle(
                   color: Color(widget.dark ? 0xFFECECEC : 0xFF000000),
                 ),

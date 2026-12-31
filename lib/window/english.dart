@@ -76,6 +76,8 @@ class EnglishTexts implements Texts {
   @override
   String more(int count) => 'and $count more';
   @override
+  String get noImage => 'This page cannot be shown.';
+  @override
   String problem(Problem problem) {
     final values = problem.values;
     String number(int i) => grouped(values[i], ',');

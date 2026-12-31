@@ -98,6 +98,7 @@ class _PaperWindowState extends State<PaperWindow> {
                           child: PaperView(
                             paper: _paper,
                             dark: colours.dark && !settings.realColours,
+                            texts: settings.texts,
                           ),
                         ),
                         _Messages(paper: _paper),

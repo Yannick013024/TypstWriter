@@ -78,6 +78,8 @@ class DutchTexts implements Texts {
   @override
   String more(int count) => 'en nog $count';
   @override
+  String get noImage => 'Deze pagina kan niet worden getoond.';
+  @override
   String problem(Problem problem) {
     final values = problem.values;
     String number(int i) => grouped(values[i], '.');
