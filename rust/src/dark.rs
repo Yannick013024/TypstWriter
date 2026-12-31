@@ -173,15 +173,32 @@ fn dark_colour(colour: &Color) -> Color {
     // contrast stays the same, but what was lighter is now darker.
     let wanted = 0.05 * 1.05 / (light(colour) + 0.05) - 0.05;
 
-    // Oklab is a way to write colours: a lightness, and two numbers for the hue
-    // and its strength. A strong colour does not exist in every lightness. So
-    // this looks for the largest part of its strength that does: 0 is grey.
+    // Oklab is a way to write colours: a lightness, and two numbers a and b. Seen
+    // as a point, its direction is the hue and its distance to 0 the strength.
     let start = colour.to_oklab();
-    let (a, b) = (start.a, start.b);
-    let (mut possible, mut too_strong) = (0.0, 1.0);
-    for _ in 0..10 {
+    let strength = start.a.hypot(start.b);
+    let length = strength.max(1e-6); // Grey has no hue: this prevents 0 / 0.
+    let hue = (start.a / length, start.b / length);
+
+    // A light yellow can be strong, but a dark one cannot. Cutting off what does
+    // not fit would make a pale and a strong yellow the same. This formula makes
+    // the strongest colour of before the strongest one of now, and hardly
+    // changes a pale colour.
+    let before = strongest(light(colour), hue).max(length);
+    let now = strongest(wanted, hue).max(1e-6);
+    let too_much = (1.0 / now - 1.0 / before).max(0.0);
+    let strength = strength / (1.0 + strength * too_much);
+    let dark = with_light(wanted, hue.0 * strength, hue.1 * strength);
+    Color::from(dark).with_alpha(start.alpha)
+}
+
+/// The largest strength that a screen can show in this hue with this much light.
+/// Each step halves the range in which it must be.
+fn strongest(wanted: f32, hue: (f32, f32)) -> f32 {
+    let (mut possible, mut too_strong) = (0.0, 0.4);
+    for _ in 0..12 {
         let strength = (possible + too_strong) / 2.0;
-        let found = with_light(wanted, a * strength, b * strength);
+        let found = with_light(wanted, hue.0 * strength, hue.1 * strength);
         // Typst cuts off what a screen cannot show: exactly at 0 or 1.
         let parts = [found.red, found.green, found.blue];
         if parts.iter().all(|part| *part > 0.0 && *part < 1.0) {
@@ -190,7 +207,7 @@ fn dark_colour(colour: &Color) -> Color {
             too_strong = strength;
         }
     }
-    Color::from(with_light(wanted, a * possible, b * possible)).with_alpha(start.alpha)
+    possible
 }
 
 /// The colour with these two numbers of Oklab that gives this much light. Each
@@ -251,6 +268,21 @@ mod tests {
         });
 
         assert_eq!(dark.collect::<HashSet<_>>().len(), 5832);
+    }
+
+    #[test]
+    fn r019_every_colour_keeps_its_hue_and_contrast() {
+        for colour in many_colours() {
+            let dark = dark_colour(&colour);
+            let product = (light(&colour) + 0.05) * (light(&dark) + 0.05);
+            assert!((product / 0.0525 - 1.0).abs() < 0.001, "{colour:?}");
+
+            let (before, after) = (colour.to_oklab(), dark.to_oklab());
+            if before.a.hypot(before.b) > 0.01 && after.a.hypot(after.b) > 0.001 {
+                let turned = before.b.atan2(before.a) - after.b.atan2(after.a);
+                assert!(turned.sin().abs() < 0.02, "{colour:?} became {dark:?}");
+            }
+        }
     }
 
     /// A pale and a strong yellow with the same light only differ in strength.
