@@ -45,7 +45,7 @@ Facts the builder needs:
 |---|---|---|
 | "Window and files" is split in two phases | Together they had about 1,500 lines and more than 4 features | One large phase |
 | One rule for the dark page: everything is inverted, and each colour keeps its contrast with the page | Decision of the programmer. Readable text stays readable, and a cell and its text change together | Exceptions for light cells and for text on photos: complicated |
-| The page is dark grey (`#1f1f1f`) and black becomes light grey (`#ececec`) | As in the example of the programmer. The exact shades are judged in task 2.5 | Pure black |
+| The page is black (`#000000`) and black becomes white (`#ffffff`), so the contrast between any two colours stays identical | Decision of the programmer in task 2.5 (2026-12-31): one-to-one, also for colours from packages | A dark grey page: every contrast becomes smaller. Brighter strong colours: the differences change |
 | The hue stays the same | A red line stays reddish | Plain inversion: red becomes cyan |
 | SVG and PDF pictures are inverted, photos never | Logos and graphs are usually SVG or PDF, and black lines would disappear on a dark page | Recognising logos inside PNG files: guessing |
 | Our own search in Dart, behind the editor layer | The search of `re_editor` makes mistakes when replacing | Using the search of `re_editor` |
