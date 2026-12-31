@@ -240,3 +240,19 @@ fn r019_a_logo_of_any_size_is_as_sharp_as_on_the_light_page_a9() {
         assert!(dark <= light + light / 10, "{width}: {light} became {dark}");
     }
 }
+
+#[test]
+fn r019_a_logo_with_a_strange_size_does_not_crash() {
+    for logo in [
+        "#scale(0%, logo(width: 100pt))",
+        "#scale(x: 0%, logo(width: 100pt))",
+        "#scale(-100%, logo(width: 100pt))",
+        "#logo(width: 0pt)",
+        "#logo(width: 0.001pt)",
+        "#logo(width: 100pt, height: 0pt)",
+    ] {
+        println!("{logo}");
+        draw(&format!("{LOGO}{logo}"), false);
+        draw(&format!("{LOGO}{logo}"), true);
+    }
+}
