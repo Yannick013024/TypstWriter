@@ -4,11 +4,11 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
 use typst::foundations::{Bytes, Content, Smart};
-use typst::layout::{Abs, Frame, FrameItem, Point, Sides, Size};
+use typst::layout::{Abs, Frame, FrameItem, Point, Ratio, Sides, Size};
 use typst::syntax::Span;
 use typst::visualize::{
     Color, ColorSpace, Gradient, Image, ImageKind, Oklab, Paint, PixelEncoding, PixelFormat,
-    ProcessColorSpace, RasterImage, Rgb,
+    ProcessColorSpace, RasterImage, RatioOrAngle, Rgb,
 };
 use typst_layout::Page;
 use typst_render::RenderOptions;
@@ -28,6 +28,9 @@ type Known = HashMap<[u8; 3], [u8; 3]>;
 
 /// The most colours to remember. These need about 15 MB.
 const MAX_KNOWN: usize = 1_800_000;
+
+/// In how many steps the colour between two stops of a gradient changes.
+const STEPS: u32 = 32;
 
 /// A copy of this page in dark mode. The original page stays as it is, because
 /// the light page and the PDF need it.
@@ -159,6 +162,7 @@ fn darken(paint: &mut Paint) {
     match paint {
         Paint::Solid(colour) => *colour = dark_colour(colour),
         Paint::Gradient(gradient) => {
+            let dark = dark_stops(gradient);
             // `make_mut` copies the gradient first if the original page uses it.
             let (stops, space) = match gradient {
                 Gradient::Linear(linear) => {
@@ -174,17 +178,35 @@ fn darken(paint: &mut Paint) {
                     (&mut conic.stops, &mut conic.space)
                 }
             };
-            for (colour, _) in stops {
-                *colour = dark_colour(colour);
-            }
-            // An ink for a printer cannot be mixed with the colours of a screen.
-            if let ColorSpace::Spot(_) = space {
-                *space = ColorSpace::Process(ProcessColorSpace::Oklab);
-            }
+            *stops = dark;
+            // The way of mixing hardly matters any more: the stops are close.
+            *space = ColorSpace::Process(ProcessColorSpace::Srgb);
         }
         // A pattern of the user keeps its own colours.
         Paint::Tiling(_) => {}
     }
+}
+
+/// The colours of a gradient with their places, called stops. Typst mixes the
+/// colours between two stops, and a mix of two dark colours is not the dark
+/// version of the mix. So this adds many stops, each with its own dark colour.
+fn dark_stops(gradient: &Gradient) -> Vec<(Color, Ratio)> {
+    let mut stops = Vec::new();
+    let mut previous: Option<&(Color, Ratio)> = None;
+    for stop in gradient.stops_ref() {
+        // Two stops at one place are a hard edge: nothing comes between them.
+        if let Some(previous) = previous.filter(|previous| previous.1 < stop.1) {
+            for step in 1..STEPS {
+                let part = f64::from(step) / f64::from(STEPS);
+                let place = previous.1 + (stop.1 - previous.1) * part;
+                let colour = gradient.sample(RatioOrAngle::Ratio(place));
+                stops.push((dark_colour(&colour), place));
+            }
+        }
+        stops.push((dark_colour(&stop.0), stop.1));
+        previous = Some(stop);
+    }
+    stops
 }
 
 /// The dark version of a colour. White becomes black, and black becomes white.
