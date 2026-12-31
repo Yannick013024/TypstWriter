@@ -8,6 +8,8 @@ class DutchTexts implements Texts {
   String get language => 'Nederlands';
 
   @override
+  String get realColours => 'Toon echte kleuren';
+  @override
   String get settings => 'Instellingen';
   @override
   String get languages => 'Taal';

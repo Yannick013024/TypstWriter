@@ -108,6 +108,30 @@ class Toolbar extends StatelessWidget {
   );
 }
 
+/// The button with a palette in the toolbar, which is on or off.
+class ColoursButton extends StatelessWidget {
+  const ColoursButton({
+    super.key,
+    required this.name,
+    required this.isOn,
+    required this.onPressed,
+  });
+
+  /// In the tooltip, and for screen readers.
+  final String name;
+  final bool isOn;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => M3EIconButton(
+    icon: const Icon(M3EIcons.color_lens),
+    variant: M3EIconButtonVariant.tonal,
+    tooltip: name,
+    isSelected: isOn,
+    onPressed: onPressed,
+  );
+}
+
 /// A part of a menu, with a heading above it.
 class MenuSection {
   const MenuSection({this.heading, required this.items});

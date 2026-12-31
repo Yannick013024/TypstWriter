@@ -8,6 +8,8 @@ class EnglishTexts implements Texts {
   String get language => 'English';
 
   @override
+  String get realColours => 'Show real colours';
+  @override
   String get settings => 'Settings';
   @override
   String get languages => 'Language';

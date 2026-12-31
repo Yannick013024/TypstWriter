@@ -47,17 +47,15 @@ class _PaperWindowState extends State<PaperWindow> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      KeepsKeyboard(child: _content(WindowColours.of(context)));
+  Widget build(BuildContext context) => KeepsKeyboard(
+    child: _content(WindowColours.of(context), WindowSettings.of(context)),
+  );
 
-  Widget _content(WindowColours colours) => Column(
+  Widget _content(WindowColours colours, WindowSettings settings) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const WindowToolbar(),
-      _Bar(
-        color: colours.notice,
-        child: Text(WindowSettings.of(context).texts.nothingIsSaved),
-      ),
+      _Bar(color: colours.notice, child: Text(settings.texts.nothingIsSaved)),
       Expanded(
         child: LayoutBuilder(
           builder: (context, space) {
@@ -97,7 +95,10 @@ class _PaperWindowState extends State<PaperWindow> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
-                          child: PaperView(paper: _paper, dark: colours.dark),
+                          child: PaperView(
+                            paper: _paper,
+                            dark: colours.dark && !settings.realColours,
+                          ),
                         ),
                         _Messages(paper: _paper),
                       ],
