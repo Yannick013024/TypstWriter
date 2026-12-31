@@ -216,20 +216,31 @@ fn dark_colour(colour: &Color) -> Color {
 
 /// The largest strength that a screen can show in this hue with this much light.
 /// Each step halves the range in which it must be.
+///
+/// Twice the lightness and twice the strength give the same mix of red, green
+/// and blue, with 2 * 2 * 2 times as much light. So one dark example of a mix
+/// tells what the mix looks like with any other light.
 fn strongest(wanted: f32, hue: (f32, f32)) -> f32 {
-    let (mut possible, mut too_strong) = (0.0, 0.4);
-    for _ in 0..12 {
+    // Dark enough to stay below the most that a screen can show.
+    let lightness = 0.1;
+    let (mut possible, mut too_strong) = (0.0, lightness);
+    let mut found = 0.0;
+    for _ in 0..14 {
         let strength = (possible + too_strong) / 2.0;
-        let found = with_light(wanted, hue.0 * strength, hue.1 * strength);
-        // Typst cuts off what a screen cannot show: exactly at 0 or 1.
-        let parts = [found.red, found.green, found.blue];
+        let (a, b) = (hue.0 * strength, hue.1 * strength);
+        let example = Color::from(Oklab::new(lightness, a, b, 1.0));
+        let more_light = wanted / light(&example);
+        let parts = example.to_linear_rgb();
+        let parts = [parts.red, parts.green, parts.blue].map(|part| part * more_light);
+        // Typst cuts off what a screen cannot show below 0.
         if parts.iter().all(|part| *part > 0.0 && *part < 1.0) {
             possible = strength;
+            found = strength * more_light.cbrt();
         } else {
             too_strong = strength;
         }
     }
-    possible
+    found
 }
 
 /// The colour with these two numbers of Oklab that gives this much light. Each
