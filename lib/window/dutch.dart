@@ -1,3 +1,4 @@
+import '../src/rust/api.dart';
 import 'settings.dart';
 import 'texts.dart';
 
@@ -76,6 +77,26 @@ class DutchTexts implements Texts {
   String hint(String hint) => 'Tip: $hint';
   @override
   String more(int count) => 'en nog $count';
+  @override
+  String problem(Problem problem) {
+    final values = problem.values;
+    String number(int i) => grouped(values[i], '.');
+    return switch (problem.kind) {
+      ProblemKind.other => problem.message,
+      ProblemKind.crash =>
+        'Typst stopte onverwacht bij het genereren van deze tekst.',
+      ProblemKind.pageTooLarge =>
+        'Pagina ${values[0]} is te groot om op dit formaat te tonen: '
+            '${number(1)} × ${number(2)} pixels. '
+            'Het maximum is ${number(3)} in breedte en hoogte.',
+      ProblemKind.noFolder => 'Deze map bestaat niet: ${values[0]}',
+      ProblemKind.notAFolder => 'Dit is geen map: ${values[0]}',
+      ProblemKind.notText => '${values[0]} is geen leesbare tekst (UTF-8)',
+      ProblemKind.noPackages => 'TypstWriter ondersteunt nog geen packages',
+      ProblemKind.linkToOutside =>
+        'Deze link verwijst naar een plek buiten de projectmap.',
+    };
+  }
 
   @override
   String get notFound => 'Dit bestand bestaat niet.';

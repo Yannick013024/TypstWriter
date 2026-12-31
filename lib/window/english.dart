@@ -1,3 +1,4 @@
+import '../src/rust/api.dart';
 import 'settings.dart';
 import 'texts.dart';
 
@@ -74,6 +75,25 @@ class EnglishTexts implements Texts {
   String hint(String hint) => 'Hint: $hint';
   @override
   String more(int count) => 'and $count more';
+  @override
+  String problem(Problem problem) {
+    final values = problem.values;
+    String number(int i) => grouped(values[i], ',');
+    return switch (problem.kind) {
+      ProblemKind.other => problem.message,
+      ProblemKind.crash => 'Typst stopped unexpectedly on this text.',
+      ProblemKind.pageTooLarge =>
+        'Page ${values[0]} is too large to show at this size: '
+            '${number(1)} × ${number(2)} pixels. '
+            'The maximum is ${number(3)} in width and height.',
+      ProblemKind.noFolder => 'This folder does not exist: ${values[0]}',
+      ProblemKind.notAFolder => 'This is not a folder: ${values[0]}',
+      ProblemKind.notText => '${values[0]} is not readable text (UTF-8)',
+      ProblemKind.noPackages => 'TypstWriter does not support packages yet',
+      ProblemKind.linkToOutside =>
+        'This link points to a place outside the project folder.',
+    };
+  }
 
   @override
   String get notFound => 'This file does not exist.';

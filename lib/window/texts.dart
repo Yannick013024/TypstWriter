@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../src/rust/api.dart';
 import 'dutch.dart';
 import 'english.dart';
 import 'settings.dart';
@@ -56,7 +57,17 @@ abstract interface class Texts {
   String hint(String hint);
   String more(int count);
 
+  /// What is wrong: a sentence of the app, or else what Typst itself says.
+  String problem(Problem problem);
+
   // The messages when no paper can be opened.
   String get notFound;
   String get notAPaper;
 }
+
+/// Writes 200000 as 200,000 or 200.000.
+String grouped(String number, String separator) => number.replaceAllMapped(
+  // The places with a digit before them, and groups of three digits after them.
+  RegExp(r'(?<=\d)(?=(\d{3})+$)'),
+  (_) => separator,
+);

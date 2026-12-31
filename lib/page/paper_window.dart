@@ -169,7 +169,7 @@ class _MessagesState extends State<_Messages> {
       ];
     } else if (_longEnough) {
       lines = [
-        problems.first.message,
+        texts.problem(problems.first),
         for (final hint in problems.first.hints) texts.hint(hint),
         if (problems.length > 1) texts.more(problems.length - 1),
       ];
