@@ -2,7 +2,7 @@
 
 use typst::foundations::Smart;
 use typst::layout::{Frame, FrameItem};
-use typst::visualize::{Color, LinearRgb, Paint};
+use typst::visualize::{Color, LinearRgb, Oklab, Paint};
 use typst_layout::Page;
 
 /// The colour of a dark page. White becomes this.
@@ -45,12 +45,45 @@ fn dark_item(item: &FrameItem) -> FrameItem {
 
 /// The colour that has the same contrast with the dark page as this colour has
 /// with a white page. So clear text stays clear and faint text stays faint. No
-/// colour becomes lighter than black does.
+/// colour becomes lighter than black does. The hue stays the same.
 fn dark_colour(colour: &Color) -> Color {
     let contrast = (light(&Color::WHITE) + 0.05) / (light(colour) + 0.05);
     let wanted = contrast * (light(&solid(PAGE)) + 0.05) - 0.05;
     let wanted = wanted.min(light(&solid(INK)));
-    Color::from(LinearRgb::new(wanted, wanted, wanted, 1.0))
+
+    // Oklab is a way to write colours: a lightness, and two numbers for the hue
+    // and its strength. A strong colour does not exist in every lightness. So
+    // this looks for the largest part of its strength that does: 0 is grey.
+    let start = colour.to_oklab();
+    let (a, b) = (start.a, start.b);
+    let (mut possible, mut too_strong) = (0.0, 1.0);
+    for _ in 0..10 {
+        let strength = (possible + too_strong) / 2.0;
+        let found = with_light(wanted, a * strength, b * strength);
+        // Typst cuts off what a screen cannot show: exactly at 0 or 1.
+        let parts = [found.red, found.green, found.blue];
+        if parts.iter().all(|part| *part > 0.0 && *part < 1.0) {
+            possible = strength;
+        } else {
+            too_strong = strength;
+        }
+    }
+    Color::from(with_light(wanted, a * possible, b * possible))
+}
+
+/// The colour with these two numbers of Oklab that gives this much light. Each
+/// step halves the range in which the lightness must be.
+fn with_light(wanted: f32, a: f32, b: f32) -> LinearRgb {
+    let (mut dark, mut bright) = (0.0, 1.0);
+    for _ in 0..16 {
+        let middle = (dark + bright) / 2.0;
+        if light(&Color::from(Oklab::new(middle, a, b, 1.0))) < wanted {
+            dark = middle;
+        } else {
+            bright = middle;
+        }
+    }
+    Color::from(Oklab::new(dark, a, b, 1.0)).to_linear_rgb()
 }
 
 /// How much light a colour gives, from 0 for black to 1 for white. The WCAG
