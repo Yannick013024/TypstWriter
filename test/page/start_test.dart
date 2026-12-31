@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/main.dart';
+import 'package:typst_writer/src/rust/api.dart';
+import 'package:typst_writer/src/rust/frb_generated.dart';
 
 import '../window/window_tester.dart';
 
@@ -31,6 +35,25 @@ void main() {
     );
   });
 
+  testWidgets('R-015: a file that is no text gives a message in Dutch', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('nl')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final folder = Directory.systemTemp.createTempSync('typstwriter_start_');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    File('${folder.path}/main.typ').createSync();
+    RustLib.initMock(api: _OpensNothing());
+    addTearDown(RustLib.dispose);
+
+    await tester.pumpWidget(await openPaper('${folder.path}/main.typ'));
+
+    expect(
+      find.text('main.typ is geen leesbare tekst (UTF-8)'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('R-017: the message is readable on a dark computer', (
     tester,
   ) async {
@@ -43,4 +66,22 @@ void main() {
     expect(picture.at(Offset.zero).computeLuminance(), lessThan(0.1));
     expect(picture.contrast(message), greaterThanOrEqualTo(4.5));
   });
+}
+
+/// Stands in for the Rust part. `noSuchMethod` gets every other call, as with a
+/// Proxy in JavaScript.
+class _OpensNothing implements RustLibApi {
+  @override
+  Future<Paper> crateApiPaperOpen({
+    required String folder,
+    required String mainFile,
+  }) async => throw Problem(
+    kind: ProblemKind.notText,
+    message: '',
+    values: [mainFile],
+    hints: const [],
+  );
+
+  @override
+  Object? noSuchMethod(Invocation call) => throw UnimplementedError('$call');
 }
