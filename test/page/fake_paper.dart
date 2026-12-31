@@ -22,7 +22,14 @@ class FakePaper implements Paper {
 
   /// Every request to draw a page, in this order.
   final drawing =
-      <({int page, double pixelsPerPoint, Completer<PageImage?> answer})>[];
+      <
+        ({
+          int page,
+          double pixelsPerPoint,
+          bool dark,
+          Completer<PageImage?> answer,
+        })
+      >[];
 
   /// The numbers of the pages in [drawing]. The first page is 0.
   List<int> get drawn => [for (final call in drawing) call.page];
@@ -34,7 +41,12 @@ class FakePaper implements Paper {
     required bool dark,
   }) {
     final answer = Completer<PageImage?>();
-    drawing.add((page: page, pixelsPerPoint: pixelsPerPoint, answer: answer));
+    drawing.add((
+      page: page,
+      pixelsPerPoint: pixelsPerPoint,
+      dark: dark,
+      answer: answer,
+    ));
     return answer.future;
   }
 
