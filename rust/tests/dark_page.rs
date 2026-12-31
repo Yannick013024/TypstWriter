@@ -120,3 +120,17 @@ fn r019_a_transparent_watermark_stays_faint_a3() {
     // Not exactly equal, because the colour is mixed with that of the page.
     assert!((light - dark).abs() < 0.2, "{light} became {dark}");
 }
+
+/// The pixels that are darker than the page. Things that Typst draws in black
+/// must not be there in dark mode: nobody would see them.
+fn darker_than_the_page(image: &PageImage) -> usize {
+    pixels(image).filter(|pixel| pixel[0] < PAGE[0]).count()
+}
+
+#[test]
+fn r019_the_line_of_a_fraction_is_light_a1() {
+    // A root has a line too.
+    let formula = "#set text(size: 150pt)\n$ frac(1, sqrt(2)) $";
+
+    assert_eq!(darker_than_the_page(&draw(formula, true)), 0);
+}
