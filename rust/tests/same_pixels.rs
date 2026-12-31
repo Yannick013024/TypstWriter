@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use common::TestFolder;
 use official::{assert_same_as_official, official_pages};
+use rust_lib_typst_writer::api::ProblemKind;
 
 /// C4: 100.3 × 50.3 points at 2 pixels per point is 200.6 × 100.6 pixels.
 #[test]
@@ -56,11 +57,9 @@ fn a_page_that_is_too_large_gives_a_message() {
 
     let problem = paper.draw(0, 2.0, false).expect_err("a message");
 
-    assert_eq!(
-        problem.message,
-        "Page 1 is too large to show at this size: 200 × 200,000 pixels. \
-         The maximum is 8,192 in width and height."
-    );
+    assert_eq!(problem.kind, ProblemKind::PageTooLarge);
+    // The page, its width and height, and the maximum.
+    assert_eq!(problem.values, ["1", "200", "200000", "8192"]);
 }
 
 /// C7: the maximum itself is allowed.

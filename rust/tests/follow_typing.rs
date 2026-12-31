@@ -8,6 +8,7 @@ use std::thread;
 use std::time::Duration;
 
 use common::{RED_PNG, TestFolder};
+use rust_lib_typst_writer::api::ProblemKind;
 
 /// B6: page 3 is visible while the text becomes one page.
 #[test]
@@ -147,10 +148,7 @@ fn a_crash_in_typst_keeps_the_last_correct_version() {
 
     let result = paper.compile(CRASHES_TYPST.into());
 
-    assert_eq!(
-        result.problems[0].message,
-        "Typst stopped unexpectedly on this text."
-    );
+    assert_eq!(result.problems[0].kind, ProblemKind::Crash);
     assert_eq!(result.pages.len(), 2);
     assert!(paper.draw(1, 1.0, false).unwrap().is_some());
 }
@@ -179,10 +177,7 @@ fn a_crash_in_the_parallel_work_of_typst_is_shown_too() {
     let crashed = paper.compile(format!("{title}[#context {crash}]"));
     let next = paper.compile(format!("{title}[End]"));
 
-    assert_eq!(
-        crashed.problems[0].message,
-        "Typst stopped unexpectedly on this text."
-    );
+    assert_eq!(crashed.problems[0].kind, ProblemKind::Crash);
     assert_eq!(next.problems, []);
     assert_eq!(next.pages.len(), 3);
 }

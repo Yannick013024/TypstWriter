@@ -3,7 +3,7 @@
 mod common;
 
 use common::{LINK_REFUSED, TestFolder, link_file};
-use rust_lib_typst_writer::api::Paper;
+use rust_lib_typst_writer::api::{Paper, ProblemKind};
 
 #[test]
 fn a_folder_that_does_not_exist_gives_a_message() {
@@ -11,10 +11,8 @@ fn a_folder_that_does_not_exist_gives_a_message() {
 
     let problem = Paper::open(path.clone(), "main.typ".into()).err().unwrap();
 
-    assert_eq!(
-        problem.message,
-        format!("This folder does not exist: {path}")
-    );
+    assert_eq!(problem.kind, ProblemKind::NoFolder);
+    assert_eq!(problem.values, [path]);
 }
 
 #[test]
@@ -25,7 +23,8 @@ fn a_file_in_the_place_of_the_folder_gives_a_message() {
 
     let problem = Paper::open(path.clone(), "main.typ".into()).err().unwrap();
 
-    assert_eq!(problem.message, format!("This is not a folder: {path}"));
+    assert_eq!(problem.kind, ProblemKind::NotAFolder);
+    assert_eq!(problem.values, [path]);
 }
 
 #[test]
@@ -46,7 +45,8 @@ fn a_main_file_that_is_not_text_gives_a_message() {
     let path = folder.path("").display().to_string();
     let problem = Paper::open(path, "main.typ".into()).err().unwrap();
 
-    assert_eq!(problem.message, "main.typ is not readable text (UTF-8)");
+    assert_eq!(problem.kind, ProblemKind::NotText);
+    assert_eq!(problem.values, ["main.typ"]);
 }
 
 #[test]
@@ -63,6 +63,7 @@ fn a_missing_main_file_gives_a_message() {
         path.join("main.typ").display()
     );
     assert_eq!(problem.message, expected);
+    assert_eq!(problem.kind, ProblemKind::Other);
 }
 
 /// A1: the main file is guarded like every other file.
@@ -77,6 +78,7 @@ fn a_main_file_that_is_a_link_to_outside_is_refused() {
     let problem = Paper::open(path, "main.typ".into()).err().unwrap();
 
     assert_eq!(problem.message, LINK_REFUSED);
+    assert_eq!(problem.kind, ProblemKind::LinkToOutside);
 }
 
 #[test]
