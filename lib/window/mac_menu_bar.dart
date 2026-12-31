@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'components.dart';
 import 'mac.dart';
 import 'settings.dart';
-import 'toolbar.dart';
+import 'settings_menu.dart';
 
 /// The menu bar at the top of the screen of a Mac. Windows and Linux have none.
 class MacMenuBar extends StatelessWidget {
