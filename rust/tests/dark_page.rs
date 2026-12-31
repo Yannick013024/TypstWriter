@@ -478,6 +478,30 @@ fn r019_a_cell_is_inverted_together_with_its_text_a4() {
     }
 }
 
+/// A half-transparent colour is mixed with the page. The result has to keep its
+/// contrast, with the page and with the text on it.
+#[test]
+fn r019_text_on_a_half_transparent_cell_keeps_its_contrast_a4() {
+    for (cell, transparent, text) in [
+        ("navy", 40, "black"),
+        ("black", 50, "black"),
+        ("navy", 50, "navy"),
+        ("black", 70, "maroon"),
+        ("yellow", 30, "purple"),
+        ("red", 80, "blue"),
+    ] {
+        let paper = format!(
+            "#set page(margin: 0pt)
+            #place(rect(width: 100%, height: 100%, fill: {cell}.transparentize({transparent}%)))
+            {LARGE}#text({text})[I]"
+        );
+        let (light, dark) = contrasts(&paper);
+
+        let change = (dark / light - 1.0).abs();
+        assert!(change < 0.03, "{text} on {cell}: {light} became {dark}");
+    }
+}
+
 /// The pixels of a photo that must not change: those that do not depend on the
 /// page. These are the same on a white and on a black page.
 fn photo_pixels(photo: &str) -> Vec<(usize, [u8; 4])> {
