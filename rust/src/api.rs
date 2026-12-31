@@ -7,6 +7,7 @@ use typst::layout::Abs;
 use typst_layout::PagedDocument;
 use typst_render::RenderOptions;
 
+use crate::dark::dark_page;
 use crate::large_stack::{Deep, with_large_stack};
 use crate::paper_world::PaperWorld;
 
@@ -121,8 +122,14 @@ impl Paper {
     }
 
     /// Draws one page of the last correct version. The first page is 0.
-    /// Gives nothing if that version does not have this page.
-    pub fn draw(&self, page: u32, pixels_per_point: f64, dark: bool) -> Result<Option<PageImage>, Problem> {
+    /// Gives nothing if that version does not have this page. A dark page only
+    /// changes the screen: the document keeps its real colours.
+    pub fn draw(
+        &self,
+        page: u32,
+        pixels_per_point: f64,
+        dark: bool,
+    ) -> Result<Option<PageImage>, Problem> {
         let document = self.document.lock().unwrap().clone();
         let pages = document
             .as_ref()
@@ -151,7 +158,11 @@ impl Paper {
             pixel_per_pt: pixels_per_point.into(),
             ..Default::default()
         };
-        let image = typst_render::render(found, &options);
+        let image = if dark {
+            typst_render::render(&dark_page(found), &options)
+        } else {
+            typst_render::render(found, &options)
+        };
         Ok(Some(PageImage {
             width: image.width(),
             height: image.height(),
