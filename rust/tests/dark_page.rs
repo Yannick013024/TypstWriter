@@ -14,6 +14,10 @@ const PAGE: [u8; 4] = [0x1f, 0x1f, 0x1f, 255];
 /// What black becomes in dark mode.
 const INK: [u8; 4] = [0xec, 0xec, 0xec, 255];
 
+/// Letters this large are drawn as a shape, so their inside has exactly the
+/// colour of the text. Typst rounds the colour of smaller letters.
+const LARGE: &str = "#set text(size: 150pt)\n";
+
 /// Draws the first page of this text, one pixel per point.
 fn draw(text: &str, dark: bool) -> PageImage {
     let paper = TestFolder::new().open_paper();
@@ -50,7 +54,7 @@ fn main_colour(image: &PageImage) -> [u8; 4] {
 
 #[test]
 fn r019_black_text_becomes_light_grey_a1() {
-    let page = draw("#set text(size: 99pt)\nI", true);
+    let page = draw(&format!("{LARGE}I"), true);
 
     assert_eq!(main_colour(&page), INK);
 }
