@@ -6,12 +6,12 @@ import 'package:typst_writer/main.dart';
 import '../window/window_tester.dart';
 
 void main() {
-  // A right folder needs Rust, so that is in integration_test/app_test.dart.
-  testWidgets('a wrong folder shows only the message', (tester) async {
+  // A right path needs Rust, so that is in integration_test/app_test.dart.
+  testWidgets('a wrong path shows only the message', (tester) async {
     await tester.pumpWidget(await openPaper('does/not/exist'));
 
     expect(
-      find.text('This folder or file does not exist.\ndoes/not/exist'),
+      find.text('This file does not exist.\ndoes/not/exist'),
       findsOneWidget,
     );
     expect(find.byType(Text), findsOneWidget);
@@ -26,7 +26,7 @@ void main() {
     await tester.pumpWidget(await openPaper('does/not/exist'));
 
     expect(
-      find.text('Deze map of dit bestand bestaat niet.\ndoes/not/exist'),
+      find.text('Dit bestand bestaat niet.\ndoes/not/exist'),
       findsOneWidget,
     );
   });

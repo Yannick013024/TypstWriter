@@ -103,9 +103,7 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('without a folder, the app shows the sample paper', (
-    tester,
-  ) async {
+  testWidgets('without a path, the app shows the sample paper', (tester) async {
     await _start(tester, []);
     final page = await _pageUntil(tester, (page) => page.count(_isDark) > 5000);
 
@@ -191,12 +189,12 @@ Future<MacKeyboard> _openEmptyPaper(WidgetTester tester) async {
   return MacKeyboard(tester);
 }
 
-/// Starts the app as from the terminal, with a folder with this main file.
+/// Starts the app as from the terminal, with the path of this main file.
 Future<void> _open(WidgetTester tester, List<int> mainFile) async {
   final folder = Directory.systemTemp.createTempSync('typstwriter_app_');
   addTearDown(() => folder.deleteSync(recursive: true));
-  File('${folder.path}/main.typ').writeAsBytesSync(mainFile);
-  await _start(tester, [folder.path]);
+  final file = File('${folder.path}/main.typ')..writeAsBytesSync(mainFile);
+  await _start(tester, [file.path]);
 }
 
 /// Every test starts the whole app, with Rust, and stops it.

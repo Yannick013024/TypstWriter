@@ -48,7 +48,7 @@ void main() {
     keepKeyboard();
 
     tester.testTextInput.register();
-    await tester.pumpWidget(await openPaper(folder.path));
+    await tester.pumpWidget(await openPaper('${folder.path}/main.typ'));
     final controller = tester
         .widget<EditorView>(find.byType(EditorView))
         .controller;

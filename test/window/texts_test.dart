@@ -8,10 +8,9 @@ void main() {
   test('R-015: no English in the Dutch texts, and no Dutch in the English', () {
     const inBoth = {
       // Names.
-      'typstwriter', 'typst', 'typ', 'main', 'apache',
+      'typstwriter', 'typst', 'typ', 'apache',
       // Words that are the same in both languages.
-      'computer', 'editor', 'is', 'of', 'papers', 'software', 'start', 'stop',
-      'zoom',
+      'computer', 'editor', 'is', 'of', 'papers', 'software', 'stop', 'zoom',
     };
     final source = File('lib/window/texts.dart').readAsStringSync();
     final [_, english, dutch] = source.split(RegExp(r'\nclass \w+ '));
