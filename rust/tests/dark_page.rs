@@ -180,3 +180,15 @@ fn r019_a_gradient_of_a_printing_ink_is_inverted() {
 
     assert_eq!(darker_than_the_page(&draw(text, true)), 0);
 }
+
+#[test]
+fn r019_a_page_with_its_own_colour_is_dark_a5() {
+    let page = draw("#set page(fill: rgb(\"#fffbe6\"))", true);
+
+    let colour = pixels(&page).next().unwrap();
+    println!("{colour:?}");
+    // As close to the ordinary dark page as it was to white.
+    assert!(contrast(colour, PAGE) < 1.1, "{colour:?}");
+    assert_ne!(colour, PAGE, "the page keeps a colour of its own");
+    assert_eq!(pixels(&page).find(|pixel| *pixel != colour), None);
+}
