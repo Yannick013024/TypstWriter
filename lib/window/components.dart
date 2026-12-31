@@ -108,7 +108,8 @@ class Toolbar extends StatelessWidget {
   );
 }
 
-/// The button with a palette in the toolbar, which is on or off.
+/// The day and night button in the toolbar. The icon is what a click gives: a
+/// sun when it is off, a moon when it is on.
 class ColoursButton extends StatelessWidget {
   const ColoursButton({
     super.key,
@@ -124,7 +125,8 @@ class ColoursButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => M3EIconButton(
-    icon: const Icon(M3EIcons.color_lens),
+    icon: const Icon(M3EIcons.light_mode),
+    selectedIcon: const Icon(M3EIcons.dark_mode),
     variant: M3EIconButtonVariant.tonal,
     tooltip: name,
     isSelected: isOn,

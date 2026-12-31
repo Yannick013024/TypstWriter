@@ -192,7 +192,7 @@ void main() {
       await _goTo(tester, pages);
     }
 
-    await tester.tap(find.byIcon(M3EIcons.color_lens));
+    await tester.tap(find.byIcon(M3EIcons.light_mode));
     await expectLight();
     await _pageUntil(tester, (page) => page.isSameAs(light[pages]));
 
