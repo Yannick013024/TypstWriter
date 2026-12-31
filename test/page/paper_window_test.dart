@@ -97,6 +97,11 @@ void main() {
       },
       'a click on the toolbar': (window) =>
           click(window, find.text('TypstWriter')),
+      'a click on the button for the real colours': (window) async {
+        setComputer(window.tester, dark: true);
+        await window.wait(milliseconds: 1000);
+        await click(window, window.button('Show real colours'));
+      },
       'a click on the notice': (window) => click(window, find.text(notice)),
       'a click on the error': (window) => click(window, find.text('an error')),
       'scrolling in the page': (window) async {

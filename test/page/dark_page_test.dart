@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/page/paper_view.dart';
@@ -79,4 +81,81 @@ void main() {
     await window.wait(milliseconds: 1000);
     expect(button, findsNothing);
   });
+
+  testWindow('R-020, A10: real colours, then scroll and type', dark: true, (
+    window,
+  ) async {
+    await window.answer(pages: 9);
+    await window.answerDrawings();
+    await window.click(window.button('Show real colours'));
+    await window.answerDrawings();
+
+    window.typst.drawing.clear();
+    final view = find.byType(PaperView);
+    await window.tester.drag(view, const Offset(0, -3000));
+    await window.wait(milliseconds: 1000);
+    expect(window.typst.drawn, contains(greaterThan(3)), reason: 'new pages');
+    await window.answerDrawings();
+    final before = window.typst.drawing.length;
+    await window.type('a');
+    await window.answer(pages: 9);
+    expect(window.typst.drawing.length, greaterThan(before));
+    expect(window.typst.drawing.map((call) => call.dark), everyElement(false));
+  });
+
+  testWindow('R-020: a click while a page is being drawn', dark: true, (
+    window,
+  ) async {
+    await window.answer();
+    await window.click(window.button('Show real colours'));
+    expect(window.typst.drawn, [0], reason: 'one drawing at a time');
+    await window.answerDrawings();
+    expect(window.typst.drawing.map((call) => call.dark), [true, false]);
+  });
+
+  testWindow('R-020: the real colours stay on until the next click', (
+    window,
+  ) async {
+    Future<void> expectPage({required bool dark}) async {
+      await window.wait(milliseconds: 1000);
+      await window.answerDrawings();
+      expect(window.typst.drawing.last.dark, dark);
+    }
+
+    await window.answer();
+    setComputer(window.tester, dark: true);
+    await expectPage(dark: true);
+    await window.click(window.button('Show real colours'));
+    await expectPage(dark: false);
+    setComputer(window.tester, dark: false);
+    await expectPage(dark: false);
+    setComputer(window.tester, dark: true);
+    await expectPage(dark: false);
+    await window.click(window.button('Show real colours'));
+    await expectPage(dark: true);
+  });
+
+  for (final (language, name) in const [
+    ('en', 'Show real colours'),
+    ('nl', 'Toon echte kleuren'),
+  ]) {
+    testWindow(
+      'R-015, R-020: a screen reader hears the button and its state in $language',
+      dark: true,
+      languages: [Locale(language)],
+      (window) async {
+        final screenReader = window.tester.ensureSemantics();
+        Tristate state() => window.tester
+            .getSemantics(find.bySemanticsLabel(name).first)
+            .getSemanticsData()
+            .flagsCollection
+            .isSelected;
+        expect(window.allTexts, contains(name));
+        expect(state(), Tristate.isFalse);
+        await window.click(window.button(name));
+        expect(state(), Tristate.isTrue);
+        screenReader.dispose();
+      },
+    );
+  }
 }
