@@ -13,12 +13,6 @@ use typst::visualize::{
 use typst_layout::Page;
 use typst_render::RenderOptions;
 
-/// The colour of a dark page. White becomes this.
-const PAGE: [u8; 3] = [0x1f, 0x1f, 0x1f];
-
-/// The lightest colour on a dark page. Black becomes this.
-const INK: [u8; 3] = [0xec, 0xec, 0xec];
-
 /// The most pixels in the width or height of an SVG or PDF. Typst enlarges a
 /// picture that needs more. A page on the screen is seldom larger than this.
 const MAX_PIXELS: f64 = 4096.0;
@@ -169,23 +163,15 @@ fn darken(paint: &mut Paint) {
     }
 }
 
-/// Strong colours get up to this contrast with the dark page: the least that
-/// the WCAG rules for websites ask for text.
-const CLEAR: f32 = 4.5;
-
-/// The colour that has the same contrast with the dark page as this colour has
-/// with a white page. So clear text stays clear and faint text stays faint. No
-/// colour becomes lighter than black does. The hue and the transparency stay
-/// the same.
-///
-/// A strong colour with less contrast than `CLEAR` looks weaker on a dark page
-/// than on a white one, so it moves towards that contrast.
+/// The dark version of a colour. White becomes black, and black becomes white.
+/// Every two colours keep the same contrast with each other, so what is clear
+/// stays clear and what is faint stays faint. The hue and the transparency also
+/// stay the same.
 fn dark_colour(colour: &Color) -> Color {
-    let contrast = (light(&Color::WHITE) + 0.05) / (light(colour) + 0.05);
-    let missing = (CLEAR - contrast).max(0.0);
-    let contrast = contrast + missing * brighter(colour, contrast);
-    let wanted = contrast * (light(&solid(PAGE)) + 0.05) - 0.05;
-    let wanted = wanted.min(light(&solid(INK)));
+    // The contrast of two colours is (light of one + 0.05) / (light of the other
+    // + 0.05). This turns each of those numbers n into 0.0525 / n, so the
+    // contrast stays the same, but what was lighter is now darker.
+    let wanted = 0.05 * 1.05 / (light(colour) + 0.05) - 0.05;
 
     // Oklab is a way to write colours: a lightness, and two numbers for the hue
     // and its strength. A strong colour does not exist in every lightness. So
@@ -205,18 +191,6 @@ fn dark_colour(colour: &Color) -> Color {
         }
     }
     Color::from(with_light(wanted, a * possible, b * possible)).with_alpha(start.alpha)
-}
-
-/// Which part of the missing contrast this colour gets, from 0 to 1. It grows
-/// with the strength of the colour: a grey gets nothing, and there is no jump
-/// between a grey and a colour. It also grows with the contrast: yellow behind
-/// text must stay dark enough to read that text.
-fn brighter(colour: &Color, contrast: f32) -> f32 {
-    let colour = colour.to_oklab();
-    // The strength is 0 for grey, 0.03 for a very light blue and 0.2 for green.
-    let strength = (colour.a.hypot(colour.b) - 0.04) / 0.1;
-    let distance = (contrast - 0.95) / 1.6;
-    strength.clamp(0.0, 1.0) * distance.clamp(0.0, 1.0)
 }
 
 /// The colour with these two numbers of Oklab that gives this much light. Each
@@ -239,10 +213,6 @@ fn with_light(wanted: f32, a: f32, b: f32) -> Rgb {
 fn light(colour: &Color) -> f32 {
     let colour = colour.to_linear_rgb();
     0.2126 * colour.red + 0.7152 * colour.green + 0.0722 * colour.blue
-}
-
-fn solid([red, green, blue]: [u8; 3]) -> Color {
-    Color::from_u8(red, green, blue, 255)
 }
 
 #[cfg(test)]

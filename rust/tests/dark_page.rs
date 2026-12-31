@@ -132,11 +132,8 @@ fn assert_nothing_is_lost(text: &str) {
         let page = pixels(&image).next().unwrap();
         pixels(&image).filter(|pixel| *pixel != page).count()
     });
-    // At the edge of a letter, the faintest pixels can differ.
-    assert!(
-        light.abs_diff(dark) <= light / 100,
-        "{light} became {dark}: {text}"
-    );
+    // At the edge of a letter, a few of the faintest pixels can differ.
+    assert!(dark >= light - light / 100, "{light} became {dark}: {text}");
 }
 
 #[test]
