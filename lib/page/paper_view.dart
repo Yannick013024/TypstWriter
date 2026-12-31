@@ -231,7 +231,7 @@ class _PageViewState extends State<_PageView> {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    // As PAGE in rust/src/dark.rs.
+    // As PAGE and INK in rust/src/dark.rs.
     color: Color(widget.dark ? 0xFF1F1F1F : 0xFFFFFFFF),
     child: _message == null
         ? RawImage(
@@ -243,7 +243,12 @@ class _PageViewState extends State<_PageView> {
         : Flow(
             delegate: _InSight(page: context, view: Scrollable.of(context)),
             children: [
-              Text(_message!, style: const TextStyle(color: Color(0xFF000000))),
+              Text(
+                _message!,
+                style: TextStyle(
+                  color: Color(widget.dark ? 0xFFECECEC : 0xFF000000),
+                ),
+              ),
             ],
           ),
   );
