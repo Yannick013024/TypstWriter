@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use common::TestFolder;
 use rust_lib_typst_writer::api::PageImage;
+use typst::visualize::Color;
 
 /// The colour of the page in dark mode.
 const PAGE: [u8; 4] = [0x1f, 0x1f, 0x1f, 255];
@@ -92,4 +93,21 @@ fn r019_grey_text_stays_as_faint_as_it_was_a3() {
     let (light, dark) = contrasts(&format!("{LARGE}#text(gray)[I]"));
 
     assert!((light - dark).abs() < 0.1, "{light} became {dark}");
+}
+
+/// The hue in degrees: about 30 for red, 140 for green and 260 for blue. This
+/// is the one of Oklch, in which colours of one hue also look like one hue.
+fn hue([red, green, blue, _]: [u8; 4]) -> f32 {
+    let colour = Color::from_u8(red, green, blue, 255);
+    colour.to_oklch().hue.into_positive_degrees()
+}
+
+#[test]
+fn r019_coloured_text_keeps_its_hue_a2() {
+    for name in ["blue", "maroon", "purple", "green", "red", "navy", "orange"] {
+        let text = format!("{LARGE}#text({name})[I]");
+        let [light, dark] = [false, true].map(|dark| hue(main_colour(&draw(&text, dark))));
+
+        assert!((light - dark).abs() < 4.0, "{name}: {light} became {dark}");
+    }
 }
