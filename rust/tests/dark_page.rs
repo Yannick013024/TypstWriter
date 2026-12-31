@@ -141,3 +141,14 @@ fn r019_a_filled_shape_is_light_a6() {
 
     assert_eq!(main_colour(&dot), INK);
 }
+
+/// Typst puts what is rotated, cut off or in a box in a group of its own.
+#[test]
+fn r019_text_in_a_rotated_box_is_light() {
+    let text = format!("{LARGE}#rotate(12deg, box(clip: true, [I #rotate(9deg)[I]]))");
+
+    let page = draw(&text, true);
+
+    assert_eq!(darker_than_the_page(&page), 0);
+    assert_eq!(main_colour(&page), INK);
+}
