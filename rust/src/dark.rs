@@ -45,7 +45,7 @@ fn dark_item(item: &FrameItem) -> FrameItem {
 
 /// The colour that has the same contrast with the dark page as this colour has
 /// with a white page. So clear text stays clear and faint text stays faint. No
-/// colour becomes lighter than black does. The hue stays the same.
+/// colour becomes lighter than black does. The hue and the transparency stay the same.
 fn dark_colour(colour: &Color) -> Color {
     let contrast = (light(&Color::WHITE) + 0.05) / (light(colour) + 0.05);
     let wanted = contrast * (light(&solid(PAGE)) + 0.05) - 0.05;
@@ -68,7 +68,7 @@ fn dark_colour(colour: &Color) -> Color {
             too_strong = strength;
         }
     }
-    Color::from(with_light(wanted, a * possible, b * possible))
+    Color::from(with_light(wanted, a * possible, b * possible)).with_alpha(start.alpha)
 }
 
 /// The colour with these two numbers of Oklab that gives this much light. Each
