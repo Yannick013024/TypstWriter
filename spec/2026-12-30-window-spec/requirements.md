@@ -61,6 +61,10 @@ Facts the builder needs:
 | The Mac menu bar has "Settings…" under TypstWriter, which opens the same menu | Mac users look for it there | Only the gear and Cmd+, |
 | A held Enter that closes the menu or the dialog types empty lines in the paper | Undo removes them | Ignoring the key until it is released: built, but on Linux it could swallow a typed letter |
 | The About dialog ignores the repeats of a held key | Otherwise a held Enter on "About" closes the dialog at once | Leaving it as it is |
+| The menu closes after every choice | As menus usually work | A menu that stays open |
+| A computer in another language than Dutch or English starts the app in English | There are only two languages | Asking at the first start |
+| "Settings…" does nothing if a paper cannot be opened | That screen has no gear. Look at it again with the start screen | A menu on that screen |
+| If the app starts without focus, a change of the accent colour before the first focus is only seen at the next return | Rare, and the app asks only once at the start | Asking twice |
 | On Linux, the question for the accent colour may block the app if the system does not answer: about 25 seconds, read in the source code | Rare, and the app asks only once at the start. To check on a real Linux computer | No accent colour on Linux, or our own C++ code |
 | A screen reader says which menu line is chosen, but reads each name twice | The double names come from the package. Solving that moves the check marks | Solving both, or neither |
 | `material_3_expressive` stays behind our own layer in `lib/window/` | If it fails, `material_ui` replaces it in one place | Using it directly everywhere |

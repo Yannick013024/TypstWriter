@@ -41,6 +41,9 @@ The test for R-021 is also broken on purpose once, to see that it really fails.
 
 | Feature | Supported input | Where users get it | Example |
 |---|---|---|---|
+| Window | macOS, Windows and Linux, in light or dark mode, with or without an accent colour | The settings of the computer | Dark mode with a green accent |
+| Window | A window from 400 x 300, and texts from 100% to 200% | Dragging the window, the settings of the computer | Texts at 150% |
+| Window | Mouse, keyboard and screen reader | The user | Cmd+, then the arrow keys and Enter |
 | Dark page | Every paper that Typst can compile | Their own papers | Text, formulas, tables, drawings, highlights |
 | Dark page | Photos: PNG, JPG, GIF and WebP. Never changed | Phone, camera, website, screenshot | `photo.jpg` |
 | Dark page | Drawings: SVG and PDF. Inverted | A logo, or a graph from R, Python or Excel | `logo.svg` |
@@ -48,6 +51,7 @@ The test for R-021 is also broken on purpose once, to see that it really fails.
 
 Other input:
 
+- Texts above 200%, and typing Chinese or Japanese, are not supported.
 - A photo inside an SVG or PDF is inverted together with the drawing.
 - A logo or graph saved as PNG keeps its colours. With a transparent background and black lines it is hard to see on the dark page.
 - Pattern fills and emoji keep their own colours.
