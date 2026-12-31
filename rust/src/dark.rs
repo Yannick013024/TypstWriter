@@ -17,11 +17,8 @@ const INK: [u8; 3] = [0xec, 0xec, 0xec];
 /// the light page and the PDF need it.
 pub fn dark_page(page: &Page) -> Page {
     let mut dark = page.clone();
-    // `Custom` means: chosen by the user. That can also be: no colour at all.
-    let fill = match &page.fill {
-        Smart::Custom(Some(fill)) => dark_paint(fill),
-        Smart::Custom(None) | Smart::Auto => Paint::Solid(solid(PAGE)),
-    };
+    let mut fill = page.fill_or_white().unwrap_or(Color::WHITE.into());
+    darken(&mut fill);
     dark.fill = Smart::Custom(Some(fill));
     dark.frame = dark_frame(&page.frame);
     dark
@@ -60,12 +57,6 @@ fn dark_item(item: &FrameItem) -> FrameItem {
     dark
 }
 
-fn dark_paint(paint: &Paint) -> Paint {
-    let mut dark = paint.clone();
-    darken(&mut dark);
-    dark
-}
-
 /// Replaces the colour of a letter, a line or a shape.
 fn darken(paint: &mut Paint) {
     match paint {
@@ -101,7 +92,8 @@ fn darken(paint: &mut Paint) {
 
 /// The colour that has the same contrast with the dark page as this colour has
 /// with a white page. So clear text stays clear and faint text stays faint. No
-/// colour becomes lighter than black does. The hue and the transparency stay the same.
+/// colour becomes lighter than black does. The hue and the transparency stay
+/// the same.
 fn dark_colour(colour: &Color) -> Color {
     let contrast = (light(&Color::WHITE) + 0.05) / (light(colour) + 0.05);
     let wanted = contrast * (light(&solid(PAGE)) + 0.05) - 0.05;
