@@ -179,6 +179,71 @@ fn r019_a_gradient_is_inverted_a6() {
     }
 }
 
+/// Checks that every pixel differs as much from the dark page as it differs from
+/// the light page. The part is the largest difference allowed: 0.02 is 2%.
+fn assert_every_pixel_keeps_its_contrast(text: &str, part: f64) {
+    let text = format!("#set page(width: 300pt, height: 300pt, margin: 0pt)\n{text}");
+    let (light, dark) = (draw(&text, false), draw(&text, true));
+    let mut worst = (0.0, String::new());
+    for (light, dark) in pixels(&light).zip(pixels(&dark)) {
+        let (before, after) = (contrast(light, [255; 4]), contrast(dark, PAGE));
+        let change = (after / before - 1.0).abs();
+        if change > worst.0 {
+            worst = (
+                change,
+                format!("{light:?} {before:.2}, {dark:?} {after:.2}"),
+            );
+        }
+    }
+    println!("{worst:?}: {text}");
+    assert!(worst.0 <= part, "{worst:?}: {text}");
+}
+
+/// Not only the colours that the user chose, but also every mix between them.
+#[test]
+fn r019_every_place_in_a_gradient_keeps_its_contrast_a6() {
+    for gradient in [
+        "linear(black, white)",
+        "linear(navy, white, angle: 30deg)",
+        "linear(white, blue)",
+        "linear(red, blue, space: oklch)",
+        "linear(red, yellow, space: color.hsl)",
+        "linear((red, 0%), (blue, 50%), (white, 50%), (green, 100%))",
+        "linear(black, white).sharp(5)",
+        "linear(black, white).repeat(4, mirror: true)",
+        "linear(..color.map.viridis)",
+        "radial(yellow, purple, center: (30%, 40%))",
+        "conic(white, maroon, angle: 45deg)",
+    ] {
+        let fill = format!("#rect(width: 100%, height: 100%, fill: gradient.{gradient})");
+        assert_every_pixel_keeps_its_contrast(&fill, 0.02);
+    }
+}
+
+/// The legend of a map is a gradient, and its cells are samples of it.
+#[test]
+fn r019_a_legend_and_its_cells_keep_the_same_colours_a6() {
+    for gradient in [
+        "linear(white, blue)",
+        "linear(white, black)",
+        "linear(navy, white)",
+    ] {
+        let map = format!(
+            "#set page(width: 300pt, height: 20pt, margin: 0pt)
+            #let map = gradient.{gradient}
+            #place(rect(width: 100%, height: 10pt, fill: map))
+            #place(dy: 10pt, stack(dir: ltr, ..range(30).map(i =>
+                rect(width: 10pt, height: 10pt, fill: map.sample((i + 0.5) * 100% / 30)))))"
+        );
+        let page = draw(&map, true);
+        let at = |x: usize, y: usize| pixels(&page).nth(y * 300 + x).unwrap();
+        for middle in (5..300).step_by(10) {
+            let difference = contrast(at(middle, 5), at(middle, 15));
+            assert!(difference < 1.03, "{gradient}, {middle}: {difference}");
+        }
+    }
+}
+
 /// An ink for a printer has its own way of mixing, which refuses other colours.
 #[test]
 fn r019_a_gradient_of_a_printing_ink_is_inverted() {
