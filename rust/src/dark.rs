@@ -33,6 +33,7 @@ fn dark_item(item: &FrameItem) -> FrameItem {
     let mut dark = item.clone();
     // `&mut dark` lets the lines below change the copy itself.
     match &mut dark {
+        FrameItem::Group(group) => group.frame = dark_frame(&group.frame),
         FrameItem::Text(text) => darken(&mut text.fill),
         FrameItem::Shape(shape, _) => {
             if let Some(inside) = &mut shape.fill {
