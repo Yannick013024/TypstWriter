@@ -169,12 +169,21 @@ fn darken(paint: &mut Paint) {
     }
 }
 
+/// Strong colours get up to this contrast with the dark page: the least that
+/// the WCAG rules for websites ask for text.
+const CLEAR: f32 = 4.5;
+
 /// The colour that has the same contrast with the dark page as this colour has
 /// with a white page. So clear text stays clear and faint text stays faint. No
 /// colour becomes lighter than black does. The hue and the transparency stay
 /// the same.
+///
+/// A strong colour with less contrast than `CLEAR` looks weaker on a dark page
+/// than on a white one, so it moves towards that contrast.
 fn dark_colour(colour: &Color) -> Color {
     let contrast = (light(&Color::WHITE) + 0.05) / (light(colour) + 0.05);
+    let missing = (CLEAR - contrast).max(0.0);
+    let contrast = contrast + missing * brighter(colour, contrast);
     let wanted = contrast * (light(&solid(PAGE)) + 0.05) - 0.05;
     let wanted = wanted.min(light(&solid(INK)));
 
@@ -196,6 +205,18 @@ fn dark_colour(colour: &Color) -> Color {
         }
     }
     Color::from(with_light(wanted, a * possible, b * possible)).with_alpha(start.alpha)
+}
+
+/// Which part of the missing contrast this colour gets, from 0 to 1. It grows
+/// with the strength of the colour: a grey gets nothing, and there is no jump
+/// between a grey and a colour. It also grows with the contrast: yellow behind
+/// text must stay dark enough to read that text.
+fn brighter(colour: &Color, contrast: f32) -> f32 {
+    let colour = colour.to_oklab();
+    // The strength is 0 for grey, 0.03 for a very light blue and 0.2 for green.
+    let strength = (colour.a.hypot(colour.b) - 0.04) / 0.1;
+    let distance = (contrast - 0.95) / 1.6;
+    strength.clamp(0.0, 1.0) * distance.clamp(0.0, 1.0)
 }
 
 /// The colour with these two numbers of Oklab that gives this much light. Each
