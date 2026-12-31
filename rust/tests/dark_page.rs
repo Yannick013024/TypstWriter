@@ -124,15 +124,15 @@ fn r019_a_transparent_watermark_stays_faint_a3() {
     assert!((light - dark).abs() < 0.2, "{light} became {dark}");
 }
 
-/// Checks that everything on the light page is also there on the dark page.
-/// What stays black by mistake is not: nobody can see it on a black page.
+/// Checks that everything that is clearly visible on the light page is so on the
+/// dark page too. What stays black by mistake is not, on a black page.
 fn assert_nothing_is_lost(text: &str) {
     let [light, dark] = [false, true].map(|dark| {
         let image = draw(text, dark);
         let page = pixels(&image).next().unwrap();
-        pixels(&image).filter(|pixel| *pixel != page).count()
+        pixels(&image).filter(|p| contrast(*p, page) > 3.0).count()
     });
-    // At the edge of a letter, a few of the faintest pixels can differ.
+    // At the edge of a letter, a few pixels can differ.
     assert!(dark >= light - light / 100, "{light} became {dark}: {text}");
 }
 
