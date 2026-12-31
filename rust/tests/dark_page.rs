@@ -1,12 +1,9 @@
 //! The page in dark mode: requirements R-019 and R-021. The numbers A1 to A9 are
 //! the difficult cases in validation.md of the window phase.
 
-mod common;
-
 use std::collections::HashMap;
 
-use common::TestFolder;
-use rust_lib_typst_writer::api::PageImage;
+use rust_lib_typst_writer::api::{PageImage, Paper};
 use typst::visualize::Color;
 
 /// The colour of the page in dark mode.
@@ -19,11 +16,17 @@ const INK: [u8; 4] = [0xec, 0xec, 0xec, 255];
 /// colour of the text. Typst rounds the colour of smaller letters.
 const LARGE: &str = "#set text(size: 150pt)\n";
 
+/// A paper with this text, that can use the pictures in test_papers/dark/.
+fn paper(text: &str) -> Paper {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../test_papers/dark");
+    let paper = Paper::open(folder.into(), "main.typ".into()).unwrap();
+    assert_eq!(paper.compile(text.into()).problems, []);
+    paper
+}
+
 /// Draws the first page of this text, one pixel per point.
 fn draw(text: &str, dark: bool) -> PageImage {
-    let paper = TestFolder::new().open_paper();
-    assert_eq!(paper.compile(text.into()).problems, []);
-    paper.draw(0, 1.0, dark).unwrap().expect("page 1")
+    paper(text).draw(0, 1.0, dark).unwrap().expect("page 1")
 }
 
 /// Every pixel of an image, row by row.
@@ -255,4 +258,122 @@ fn r019_a_logo_with_a_strange_size_does_not_crash() {
         draw(&format!("{LOGO}{logo}"), false);
         draw(&format!("{LOGO}{logo}"), true);
     }
+}
+
+#[test]
+fn r019_a_logo_as_pdf_is_light_a9() {
+    let page = draw("#image(\"logo.pdf\", width: 300pt)", true);
+
+    assert_eq!(main_colour(&page), INK);
+    assert_eq!(darker_than_the_page(&page), 0);
+}
+
+#[test]
+fn r019_coloured_text_keeps_its_contrast_with_the_page_a2() {
+    for name in ["blue", "maroon", "purple", "green", "red", "eastern"] {
+        let (light, dark) = contrasts(&format!("{LARGE}#text({name})[I]"));
+
+        assert!((light - dark).abs() < 0.15, "{name}: {light} became {dark}");
+    }
+}
+
+/// A white letter on a dark cell becomes a dark letter on a light cell.
+#[test]
+fn r019_a_cell_is_inverted_together_with_its_text_a4() {
+    for (cell, text) in [
+        ("rgb(\"#dde8ff\")", "black"),
+        ("rgb(\"#fffd11a1\")", "black"), // The colour of `highlight`.
+        ("navy", "white"),
+        ("black", "white"),
+    ] {
+        let paper = format!("#set page(fill: {cell})\n{LARGE}#text({text})[I]");
+        let (_, dark) = contrasts(&paper);
+
+        assert!(dark >= 4.5, "{text} on {cell}: {dark}");
+    }
+}
+
+/// The pixels of a photo that must not change: those that do not depend on the
+/// page. These are the same on a white and on a black page.
+fn photo_pixels(photo: &str) -> Vec<(usize, [u8; 4])> {
+    let on = |page: &str| draw(&format!("#set page(fill: {page})\n{photo}"), false);
+    let (white, black) = (on("white"), on("black"));
+    let both = pixels(&white).zip(pixels(&black)).enumerate();
+    both.filter(|(_, (white, black))| white == black)
+        .map(|(place, (pixel, _))| (place, pixel))
+        .collect()
+}
+
+fn assert_photo_is_unchanged(photo: &str) {
+    let expected = photo_pixels(photo);
+    assert!(expected.len() > 1000, "only {} pixels", expected.len());
+
+    let dark: Vec<_> = pixels(&draw(photo, true)).collect();
+    let changed = expected.iter().filter(|(i, pixel)| dark[*i] != *pixel);
+    assert_eq!(changed.count(), 0, "changed pixels in {photo}");
+}
+
+#[test]
+fn r021_a_photo_keeps_its_pixels() {
+    for name in [
+        "landscape.png",
+        "photo.jpg",
+        "landscape.gif",
+        "landscape.webp",
+    ] {
+        assert_photo_is_unchanged(&format!("#image(\"{name}\", width: 170pt)"));
+    }
+}
+
+#[test]
+fn r021_a_rotated_photo_and_round_corners_keep_their_pixels_a7() {
+    assert_photo_is_unchanged("#rotate(12deg, image(\"landscape.png\"))");
+    assert_photo_is_unchanged("#box(clip: true, radius: 8pt, image(\"photo.jpg\"))");
+}
+
+/// Only the middle of this picture is not transparent. Around it, the page must
+/// shine through, so there it is darker than on the light page.
+#[test]
+fn r021_a_half_transparent_photo_lets_the_dark_page_through_a8() {
+    let glass = "#set page(margin: 0pt)\n#image(\"glass.png\", width: 80pt)";
+    let [light, dark] = [false, true].map(|dark| {
+        let page = draw(glass, dark);
+        move |x: usize, y: usize| pixels(&page).nth(y * page.width as usize + x).unwrap()
+    });
+
+    assert_eq!(light(40, 40), dark(40, 40), "the middle");
+    assert_eq!(light(0, 0), [255; 4], "the corner");
+    assert_eq!(dark(0, 0), PAGE, "the corner");
+}
+
+/// Typst gives no access to the inside of a pattern. An emoji also keeps its
+/// colours, but not every computer has a font to test that with.
+#[test]
+fn r019_a_pattern_keeps_its_colours() {
+    let pattern = "tiling(size: (9pt, 9pt), rect(width: 9pt, height: 9pt, fill: teal))";
+    let pattern = format!("#rect(width: 90pt, height: 90pt, stroke: none, fill: {pattern})");
+    assert_photo_is_unchanged(&pattern);
+}
+
+/// The document has the real colours, also for the PDF later.
+#[test]
+fn r020_the_light_page_is_the_same_after_a_dark_one() {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../test_papers/dark");
+    let paper = Paper::open(folder.into(), "main.typ".into()).unwrap();
+    let pages = paper.compile(paper.text()).pages.len();
+    let all = |dark| {
+        let draw = |page| paper.draw(page, 1.0, dark).unwrap().unwrap();
+        (0..pages as u32).map(draw).collect::<Vec<_>>()
+    };
+
+    let before = all(false);
+    let dark = all(true);
+    let after = all(false);
+
+    assert!(before == after, "a light page has changed");
+    let changed = before
+        .iter()
+        .zip(&dark)
+        .filter(|(light, dark)| light != dark);
+    assert_eq!(changed.count(), pages, "every page can be dark");
 }

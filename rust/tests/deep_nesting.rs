@@ -35,6 +35,7 @@ fn a_deeply_nested_text_does_not_end_the_app() {
 
         assert_eq!(result.problems, [], "{name}");
         assert!(paper.draw(0, 1.0, false).unwrap().is_some(), "{name}");
+        assert!(paper.draw(0, 1.0, true).unwrap().is_some(), "{name}, dark");
     }
 }
 
