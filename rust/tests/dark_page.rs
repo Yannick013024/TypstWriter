@@ -111,3 +111,12 @@ fn r019_coloured_text_keeps_its_hue_a2() {
         assert!((light - dark).abs() < 4.0, "{name}: {light} became {dark}");
     }
 }
+
+#[test]
+fn r019_a_transparent_watermark_stays_faint_a3() {
+    let draft = "#set text(size: 150pt, fill: rgb(0, 0, 0, 10%))\nDRAFT";
+    let (light, dark) = contrasts(draft);
+
+    // Not exactly equal, because the colour is mixed with that of the page.
+    assert!((light - dark).abs() < 0.2, "{light} became {dark}");
+}
