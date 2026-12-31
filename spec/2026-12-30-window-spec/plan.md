@@ -7,10 +7,12 @@ Goal: you write in a real window with menus, in light or dark mode, and search y
 - Install: `flutter pub get`, Rust 1.100.1 through `rust/rust-toolchain.toml`, and the official Typst program 0.15.1.
 - Configuration: none, and no secrets.
 - Separate per worktree: `build/`, `.dart_tool/` and `rust/target/` are already separate. Each test makes its own temporary folder.
-- Check: `cargo test --manifest-path rust/Cargo.toml`, `flutter analyze`, `flutter test`, `flutter test integration_test -d macos`. `tool/test_macos.sh` runs all four.
+- Quick check: cargo test, flutter analyze and flutter test
+- Full check: tool/test_macos.sh, once per phase
 - Memory: follow "Memory of the computer" in `CLAUDE.md`, also in subagents.
 
 ## Feature 1: Window in light and dark mode, in Dutch and English
+Status: done
 Requirements: R-014, R-015, R-016, R-017, R-018, R-128
 Depends on: none
 Mode: sequential, because features 2 and 3 add buttons and texts to its files
@@ -28,6 +30,7 @@ Size: about 350 lines, of which 30 test tools + 250 lines of tests
 1.8 Refactor and review. Also solve the 0 x 0 window on Windows, and correct the old phase numbers in the comments of `lib/editor/underlines.dart` and `integration_test/app_test.dart`.
 
 ## Feature 2: Dark page with a button for the real colours
+Status: todo
 Requirements: R-019, R-020, R-021, and R-015 for the messages from the Rust part
 Depends on: 1
 Mode: sequential, because feature 3 changes the same toolbar and text files in `lib/window/`
@@ -47,6 +50,7 @@ Size: about 200 lines + 200 lines of tests
 If text stays unreadable: the page stays light in dark mode, as in the tech stack.
 
 ## Feature 3: Search bar, undo and redo buttons, Page Up and Page Down
+Status: todo
 Requirements: R-120, R-125, R-126, R-127
 Depends on: 1
 Mode: sequential, after feature 2, because both change the toolbar and text files in `lib/window/`
