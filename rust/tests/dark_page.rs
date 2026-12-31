@@ -171,3 +171,12 @@ fn r019_a_gradient_is_inverted_a6() {
         assert_eq!(lightest, Some(INK[0]), "{kind}");
     }
 }
+
+/// An ink for a printer has its own way of mixing, which refuses other colours.
+#[test]
+fn r019_a_gradient_of_a_printing_ink_is_inverted() {
+    let text = "#let ink = color.spot(\"Test ink\", black)
+        #circle(radius: 50pt, fill: gradient.linear(ink.tint(100%), ink.tint(80%)))";
+
+    assert_eq!(darker_than_the_page(&draw(text, true)), 0);
+}
