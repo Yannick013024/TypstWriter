@@ -212,3 +212,18 @@ fn r019_a_logo_as_svg_is_light_a9() {
     assert_eq!(main_colour(&page), INK);
     assert_eq!(darker_than_the_page(&page), 0);
 }
+
+/// The pixels with a mix of the two colours of a page. More of them make an
+/// image less sharp.
+fn mixed(image: &PageImage) -> usize {
+    let (page, main) = (pixels(image).next().unwrap(), main_colour(image));
+    pixels(image).filter(|p| *p != page && *p != main).count()
+}
+
+#[test]
+fn r019_an_enlarged_logo_is_as_sharp_as_on_the_light_page_a9() {
+    let text = format!("{LOGO}#place(dx: 150pt, dy: 200pt, scale(400%, rotate(90deg, logo)))");
+    let [light, dark] = [false, true].map(|dark| mixed(&draw(&text, dark)));
+
+    assert!(dark <= light + light / 10, "{light} became {dark}");
+}
