@@ -66,9 +66,13 @@ fn dark_item(item: &FrameItem, pixels_per_point: f64) -> FrameItem {
             }
         }
         FrameItem::Image(image, size, _) => {
-            // `Raster` is a photo, which keeps its colours.
-            if let ImageKind::Svg(_) | ImageKind::Pdf(_) = image.kind() {
-                (*image, *size) = dark_drawing(image, *size, pixels_per_point);
+            let visible = size.x.min(size.y).to_pt() * pixels_per_point > 0.0;
+            match image.kind() {
+                ImageKind::Svg(_) | ImageKind::Pdf(_) if visible => {
+                    (*image, *size) = dark_drawing(image, *size, pixels_per_point);
+                }
+                // `Raster` is a photo, which keeps its colours.
+                _ => {}
             }
         }
         _ => {}
