@@ -382,12 +382,16 @@ class WindowTester {
     int pages = 1,
     List<String> errors = const [],
     List<String> hints = const [],
-  }) async {
+  }) => _answer(pages, [
+    for (final error in errors) typstSays(error, hints: hints),
+  ]);
+
+  /// Typst cannot make pages, for this reason.
+  Future<void> answerProblem(Problem problem) => _answer(1, [problem]);
+
+  Future<void> _answer(int pages, List<Problem> problems) async {
     typst.compiling.last.answer.complete(
-      Compiled(
-        pages: List.filled(pages, a4),
-        problems: [for (final error in errors) typstSays(error, hints: hints)],
-      ),
+      Compiled(pages: List.filled(pages, a4), problems: problems),
     );
     await tester.pump();
     await tester.pump();
