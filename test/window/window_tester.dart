@@ -394,6 +394,21 @@ class WindowTester {
     await tester.pump();
   }
 
+  /// Typst draws every page that the window asked for: one pixel of this colour.
+  Future<void> answerDrawings([Color colour = const Color(0xFFFFFFFF)]) async {
+    for (final call in typst.drawing) {
+      if (call.answer.isCompleted) continue;
+      final pixel = Uint8List(4)
+        ..buffer.asByteData().setUint32(0, colour.toARGB32() << 8 | 0xFF);
+      call.answer.complete(PageImage(width: 1, height: 1, rgba: pixel));
+    }
+    // Making an image takes real time, outside the clock of the test.
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(() => Future.delayed(Duration.zero));
+      await tester.pump();
+    }
+  }
+
   /// Looks at the first letter of every line on the screen. Every letter must be
   /// a square, so not with Roboto.
   Future<void> expectNewColourInEveryLine() async {
