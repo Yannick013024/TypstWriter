@@ -159,7 +159,7 @@ impl Paper {
             ..Default::default()
         };
         let image = if dark {
-            typst_render::render(&dark_page(found), &options)
+            typst_render::render(&dark_page(found, pixels_per_point), &options)
         } else {
             typst_render::render(found, &options)
         };

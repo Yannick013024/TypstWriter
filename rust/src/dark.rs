@@ -1,11 +1,17 @@
 //! Makes the dark version of a page.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
-use typst::foundations::Smart;
-use typst::layout::{Frame, FrameItem};
-use typst::visualize::{Color, ColorSpace, Gradient, LinearRgb, Oklab, Paint, ProcessColorSpace};
+use typst::foundations::{Bytes, Content, Smart};
+use typst::layout::{Frame, FrameItem, Point, Sides, Size};
+use typst::syntax::Span;
+use typst::visualize::{
+    Color, ColorSpace, Gradient, Image, ImageKind, Oklab, Paint, PixelEncoding, PixelFormat,
+    ProcessColorSpace, RasterImage, Rgb,
+};
 use typst_layout::Page;
+use typst_render::RenderOptions;
 
 /// The colour of a dark page. White becomes this.
 const PAGE: [u8; 3] = [0x1f, 0x1f, 0x1f];
@@ -15,29 +21,31 @@ const INK: [u8; 3] = [0xec, 0xec, 0xec];
 
 /// A copy of this page in dark mode. The original page stays as it is, because
 /// the light page and the PDF need it.
-pub fn dark_page(page: &Page) -> Page {
+///
+/// Pictures in it are made for this number of pixels per point.
+pub fn dark_page(page: &Page, pixels_per_point: f64) -> Page {
     let mut dark = page.clone();
     let mut fill = page.fill_or_white().unwrap_or(Color::WHITE.into());
     darken(&mut fill);
     dark.fill = Smart::Custom(Some(fill));
-    dark.frame = dark_frame(&page.frame);
+    dark.frame = dark_frame(&page.frame, pixels_per_point);
     dark
 }
 
 /// A frame is a list of things on the page, each with its place.
-fn dark_frame(frame: &Frame) -> Frame {
+fn dark_frame(frame: &Frame, pixels_per_point: f64) -> Frame {
     let mut dark = Frame::new(frame.size(), frame.kind());
     for (place, item) in frame.items() {
-        dark.push(*place, dark_item(item));
+        dark.push(*place, dark_item(item, pixels_per_point));
     }
     dark
 }
 
-fn dark_item(item: &FrameItem) -> FrameItem {
+fn dark_item(item: &FrameItem, pixels_per_point: f64) -> FrameItem {
     let mut dark = item.clone();
     // `&mut dark` lets the lines below change the copy itself.
     match &mut dark {
-        FrameItem::Group(group) => group.frame = dark_frame(&group.frame),
+        FrameItem::Group(group) => group.frame = dark_frame(&group.frame, pixels_per_point),
         FrameItem::Text(text) => {
             darken(&mut text.fill);
             if let Some(outline) = &mut text.stroke {
@@ -52,9 +60,57 @@ fn dark_item(item: &FrameItem) -> FrameItem {
                 darken(&mut line.paint);
             }
         }
+        FrameItem::Image(image, size, _) => {
+            // `Raster` is a photo, which keeps its colours.
+            if let ImageKind::Svg(_) | ImageKind::Pdf(_) = image.kind() {
+                *image = dark_drawing(image, *size, pixels_per_point);
+            }
+        }
         _ => {}
     }
     dark
+}
+
+/// Draws an SVG or PDF alone on a transparent page, and makes a picture of it
+/// with inverted pixels.
+fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> Image {
+    let mut frame = Frame::hard(size);
+    let item = FrameItem::Image(drawing.clone(), size, Span::detached());
+    frame.push(Point::zero(), item);
+    let page = Page {
+        frame,
+        bleed: Sides::default(),
+        fill: Smart::Custom(None),
+        numbering: None,
+        supplement: Content::empty(),
+        number: 1,
+    };
+    let options = RenderOptions {
+        pixel_per_pt: pixels_per_point.into(),
+        ..Default::default()
+    };
+    let drawn = typst_render::render(&page, &options);
+
+    let mut pixels = Vec::new();
+    // A drawing has few colours, so each one is calculated once.
+    let mut known = HashMap::new();
+    for pixel in drawn.pixels() {
+        // The colour was multiplied by its transparency.
+        let pixel = pixel.demultiply();
+        let colour = [pixel.red(), pixel.green(), pixel.blue(), pixel.alpha()];
+        let dark = known.entry(colour).or_insert_with(|| {
+            let [red, green, blue, alpha] = colour;
+            dark_colour(&Color::from_u8(red, green, blue, alpha)).to_vec4_u8()
+        });
+        pixels.extend(*dark);
+    }
+    let format = PixelFormat {
+        encoding: PixelEncoding::Rgba8,
+        width: drawn.width(),
+        height: drawn.height(),
+    };
+    // Only fails if the number of pixels does not fit the size.
+    Image::plain(RasterImage::plain(Bytes::new(pixels), format).unwrap())
 }
 
 /// Replaces the colour of a letter, a line or a shape.
@@ -121,7 +177,7 @@ fn dark_colour(colour: &Color) -> Color {
 
 /// The colour with these two numbers of Oklab that gives this much light. Each
 /// step halves the range in which the lightness must be.
-fn with_light(wanted: f32, a: f32, b: f32) -> LinearRgb {
+fn with_light(wanted: f32, a: f32, b: f32) -> Rgb {
     let (mut dark, mut bright) = (0.0, 1.0);
     for _ in 0..16 {
         let middle = (dark + bright) / 2.0;
@@ -131,7 +187,7 @@ fn with_light(wanted: f32, a: f32, b: f32) -> LinearRgb {
             bright = middle;
         }
     }
-    Color::from(Oklab::new(dark, a, b, 1.0)).to_linear_rgb()
+    Color::from(Oklab::new(dark, a, b, 1.0)).to_rgb()
 }
 
 /// How much light a colour gives, from 0 for black to 1 for white. The WCAG
