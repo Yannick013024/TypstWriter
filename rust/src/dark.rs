@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use typst::foundations::{Bytes, Content, Smart};
-use typst::layout::{Frame, FrameItem, Point, Sides, Size};
+use typst::layout::{Abs, Frame, FrameItem, Point, Sides, Size};
 use typst::syntax::Span;
 use typst::visualize::{
     Color, ColorSpace, Gradient, Image, ImageKind, Oklab, Paint, PixelEncoding, PixelFormat,
@@ -68,7 +68,7 @@ fn dark_item(item: &FrameItem, pixels_per_point: f64) -> FrameItem {
         FrameItem::Image(image, size, _) => {
             // `Raster` is a photo, which keeps its colours.
             if let ImageKind::Svg(_) | ImageKind::Pdf(_) = image.kind() {
-                *image = dark_drawing(image, *size, pixels_per_point);
+                (*image, *size) = dark_drawing(image, *size, pixels_per_point);
             }
         }
         _ => {}
@@ -77,9 +77,16 @@ fn dark_item(item: &FrameItem, pixels_per_point: f64) -> FrameItem {
 }
 
 /// Draws an SVG or PDF alone on a transparent page, and makes a picture of it
-/// with inverted pixels.
-fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> Image {
-    let mut frame = Frame::hard(size);
+/// with inverted pixels. Also gives the size of that picture: up to one pixel
+/// larger, because half a pixel would make Typst stretch it, and less sharp.
+fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> (Image, Size) {
+    // A little less than whole, because Typst rounds up after calculating.
+    let whole = |length: Abs| {
+        let pixels = (length.to_pt() * pixels_per_point).ceil();
+        Abs::pt((pixels - 0.01) / pixels_per_point)
+    };
+    let whole_size = Size::new(whole(size.x), whole(size.y));
+    let mut frame = Frame::hard(whole_size);
     let item = FrameItem::Image(drawing.clone(), size, Span::detached());
     frame.push(Point::zero(), item);
     let page = Page {
@@ -115,7 +122,8 @@ fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> Image {
         height: drawn.height(),
     };
     // Only fails if the number of pixels does not fit the size.
-    Image::plain(RasterImage::plain(Bytes::new(pixels), format).unwrap())
+    let picture = RasterImage::plain(Bytes::new(pixels), format).unwrap();
+    (Image::plain(picture), whole_size)
 }
 
 /// Replaces the colour of a letter, a line or a shape.
