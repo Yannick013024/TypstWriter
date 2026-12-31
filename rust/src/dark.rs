@@ -19,6 +19,10 @@ const PAGE: [u8; 3] = [0x1f, 0x1f, 0x1f];
 /// The lightest colour on a dark page. Black becomes this.
 const INK: [u8; 3] = [0xec, 0xec, 0xec];
 
+/// The most pixels in the width or height of an SVG or PDF. Typst enlarges a
+/// picture that needs more. A page on the screen is seldom larger than this.
+const MAX_PIXELS: f64 = 4096.0;
+
 /// A copy of this page in dark mode. The original page stays as it is, because
 /// the light page and the PDF need it.
 ///
@@ -84,6 +88,8 @@ fn dark_item(item: &FrameItem, pixels_per_point: f64) -> FrameItem {
 /// with inverted pixels. Also gives the size of that picture: up to one pixel
 /// larger, because half a pixel would make Typst stretch it, and less sharp.
 fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> (Image, Size) {
+    let longest = size.x.max(size.y).to_pt();
+    let pixels_per_point = pixels_per_point.min(MAX_PIXELS / longest);
     // A little less than whole, because Typst rounds up after calculating.
     let whole = |length: Abs| {
         let pixels = (length.to_pt() * pixels_per_point).ceil();
