@@ -55,7 +55,6 @@ Other input:
 - A photo inside an SVG or PDF is inverted together with the drawing.
 - A logo or graph saved as PNG keeps its colours. With a transparent background and black lines it is hard to see on the dark page.
 - Pattern fills and emoji keep their own colours.
-- Coloured text on a dark cell can become harder to read. Blue on black goes from 4.5:1 to 3.0:1 (calculated).
 - In all these cases, the button shows the real colours.
 - A line break in pasted search text becomes a space. A phrase that runs over two lines in the source is not found.
 - An accent stored as a separate character, sometimes in text copied from a PDF, is not found when searching for the ordinary letter.
