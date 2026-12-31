@@ -33,14 +33,22 @@ fn dark_item(item: &FrameItem) -> FrameItem {
     let mut dark = item.clone();
     // `&mut dark` lets the lines below change the copy itself.
     match &mut dark {
-        FrameItem::Text(text) => {
-            if let Paint::Solid(colour) = &text.fill {
-                text.fill = Paint::Solid(dark_colour(colour));
+        FrameItem::Text(text) => darken(&mut text.fill),
+        FrameItem::Shape(shape, _) => {
+            if let Some(line) = &mut shape.stroke {
+                darken(&mut line.paint);
             }
         }
         _ => {}
     }
     dark
+}
+
+/// Replaces the colour of a letter, a line or a shape.
+fn darken(paint: &mut Paint) {
+    if let Paint::Solid(colour) = paint {
+        *colour = dark_colour(colour);
+    }
 }
 
 /// The colour that has the same contrast with the dark page as this colour has
