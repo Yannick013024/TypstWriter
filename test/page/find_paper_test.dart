@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/page/find_paper.dart';
 import 'package:typst_writer/src/rust/api.dart';
-import 'package:typst_writer/window/texts.dart';
+import 'package:typst_writer/window/english.dart';
 
 void main() {
   late String folder;

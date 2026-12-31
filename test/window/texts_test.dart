@@ -12,8 +12,14 @@ void main() {
       // Words that are the same in both languages.
       'computer', 'editor', 'is', 'papers', 'software', 'stop', 'zoom',
     };
-    final source = File('lib/window/texts.dart').readAsStringSync();
-    final [_, english, dutch] = source.split(RegExp(r'\nclass \w+ '));
+    // Without the imports.
+    String source(String language) =>
+        File('lib/window/$language.dart')
+            .readAsStringSync()
+            .split('\nclass ')
+            .last;
+    final english = source('english');
+    final dutch = source('dutch');
     expect(english, contains('const EnglishTexts();'));
     expect(dutch, contains('const DutchTexts();'));
 

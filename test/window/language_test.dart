@@ -125,7 +125,7 @@ void main() {
     });
   });
 
-  test('R-015: no text for the user outside texts.dart', () {
+  test('R-015: no text for the user outside the two languages', () {
     // Two known gaps. These files change in feature 2, which translates them.
     const later = {
       'Typst stopped unexpectedly on this text.',
@@ -135,7 +135,11 @@ void main() {
     final sentence = RegExp(r'''['"]([A-Z][a-z]*( [^'"]+)+)['"]''');
     final found = [
       for (final file in Directory('lib').listSync(recursive: true))
-        if (file is File && !file.path.endsWith('texts.dart'))
+        if (file is File &&
+            !const {
+              'english.dart',
+              'dutch.dart',
+            }.contains(file.uri.pathSegments.last))
           for (final line in file.readAsLinesSync())
             if (!line.trimLeft().startsWith('//'))
               for (final match in sentence.allMatches(line)) match[1],
