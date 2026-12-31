@@ -152,3 +152,10 @@ fn r019_text_in_a_rotated_box_is_light() {
     assert_eq!(darker_than_the_page(&page), 0);
     assert_eq!(main_colour(&page), INK);
 }
+
+#[test]
+fn r019_the_outline_of_a_letter_is_light() {
+    let text = "#set text(size: 150pt, fill: white, stroke: 5pt + black)\nI";
+
+    assert_eq!(darker_than_the_page(&draw(text, true)), 0);
+}
