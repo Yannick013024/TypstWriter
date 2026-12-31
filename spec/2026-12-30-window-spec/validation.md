@@ -67,7 +67,7 @@ Other input:
 
 | Case | Input | Expected result | Source |
 |---|---|---|---|
-| A1 Ordinary text and formulas | Black text, a fraction and a root | Light grey, also the lines of the fraction and the root | R-019 |
+| A1 Ordinary text and formulas | Black text, a fraction and a root | White, also the lines of the fraction and the root | R-019 |
 | A2 Coloured text | A link in `blue`, code, `maroon`, `purple` | The same hue, with at least 4.5:1 where the light page has that too | Calculated |
 | A3 Faint text | `gray` text and a light "DRAFT" watermark | As faint as on the light page, not brighter | Calculated |
 | A4 Cells and highlights | Black text on `#dde8ff` and in `#highlight`, white text on `navy` and `black` | The cell and its text are inverted together, and stay at least 4.5:1 | Calculated |
