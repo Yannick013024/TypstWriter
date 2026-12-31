@@ -17,6 +17,7 @@ Branches:
 - Never pull from, commit to, push to or merge into main without the programmer's explicit permission, given for that one action. This includes merging developer into main. A release goes through a pull request from developer to main.
 - Never merge into developer without the programmer's explicit approval.
 - Before a merge into `developer` or `main`, run `tool/test_macos.sh` for the macOS check.
+- Every feature has one pull request into the spec branch. Every phase has one pull request into developer, when it is finished. Never open a pull request as a trial or to start a test run.
 - Never add collaborators or loosen rulesets, pull request access or GitHub Actions permissions without the programmer's explicit approval.
 
 Credentials:
@@ -26,6 +27,7 @@ Credentials:
 
 Small changes:
 - A bug fix or small change without a new requirement skips the spec. It needs a branch from developer, a test, a review, a pull request with a green test run, and approval.
+- While a phase is in progress, a small change starts from the spec branch and goes back into it.
 
 Memory of the computer:
 - The programmer works on this Mac (24 GB) at the same time. Do not overload its memory. These rules also apply to subagents, so put them in their instructions.
