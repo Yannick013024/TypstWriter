@@ -58,3 +58,38 @@ fn r019_black_text_becomes_light_grey_a1() {
 
     assert_eq!(main_colour(&page), INK);
 }
+
+/// How clearly two colours differ, from 1 to 21, as in the WCAG rules for
+/// websites. Text needs 4.5.
+fn contrast(one: [u8; 4], other: [u8; 4]) -> f64 {
+    let light = |colour: [u8; 4]| {
+        let [red, green, blue] = [0, 1, 2].map(|i| {
+            let part = f64::from(colour[i]) / 255.0;
+            if part <= 0.04045 {
+                part / 12.92
+            } else {
+                ((part + 0.055) / 1.055).powf(2.4)
+            }
+        });
+        0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05
+    };
+    let (one, other) = (light(one), light(other));
+    one.max(other) / one.min(other)
+}
+
+/// The contrast of this text with the page, on the light and on the dark page.
+fn contrasts(text: &str) -> (f64, f64) {
+    let [light, dark] = [false, true].map(|dark| {
+        let page = draw(text, dark);
+        contrast(main_colour(&page), pixels(&page).next().unwrap())
+    });
+    println!("light {light:.2}, dark {dark:.2}: {text:?}");
+    (light, dark)
+}
+
+#[test]
+fn r019_grey_text_stays_as_faint_as_it_was_a3() {
+    let (light, dark) = contrasts(&format!("{LARGE}#text(gray)[I]"));
+
+    assert!((light - dark).abs() < 0.1, "{light} became {dark}");
+}
