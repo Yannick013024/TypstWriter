@@ -231,7 +231,8 @@ class _PageViewState extends State<_PageView> {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: const Color(0xFFFFFFFF),
+    // As PAGE in rust/src/dark.rs.
+    color: Color(widget.dark ? 0xFF1F1F1F : 0xFFFFFFFF),
     child: _message == null
         ? RawImage(
             image: _image,
