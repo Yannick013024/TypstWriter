@@ -289,20 +289,70 @@ fn r019_strong_colours_are_clearly_visible_a2() {
     }
 }
 
+#[test]
+fn r019_a_highlight_is_clearly_visible_a4() {
+    for (name, least) in [("#fffd11a1", 1.18), ("#c8f0c8", 1.35), ("#ffdc00", 1.9)] {
+        let page = draw(&format!("#rect(fill: rgb(\"{name}\"))[]"), true);
+        let dark = contrast(main_colour(&page), PAGE);
+
+        assert!(dark >= least, "{name}: {dark}");
+    }
+}
+
+/// From grey to a strong colour in small steps, no step may stand out.
+#[test]
+fn r019_no_jump_between_grey_and_a_strong_colour() {
+    for name in ["green", "orange", "yellow"] {
+        // 50 squares in a row, each with 2% more of the colour.
+        let page = draw(
+            &format!(
+                "#set page(width: 500pt, height: 10pt, margin: 0pt)
+                #stack(dir: ltr, ..range(50).map(i => square(size: 10pt,
+                    fill: color.mix(({name}, i * 2%), (gray, 100% - i * 2%)))))"
+            ),
+            true,
+        );
+        let row: Vec<_> = pixels(&page).skip(5 * 500).take(500).collect();
+        let steps: Vec<_> = (0..50).map(|i| contrast(row[i * 10 + 5], PAGE)).collect();
+
+        for pair in steps.windows(2) {
+            assert!((pair[0] - pair[1]).abs() < 0.2, "{name}: {steps:.2?}");
+        }
+        println!("{name}: {steps:.2?}");
+    }
+}
+
 /// A white letter on a dark cell becomes a dark letter on a light cell.
 #[test]
 fn r019_a_cell_is_inverted_together_with_its_text_a4() {
     for (cell, text) in [
         ("rgb(\"#dde8ff\")", "black"),
         ("rgb(\"#fffd11a1\")", "black"), // The colour of `highlight`.
+        ("rgb(\"#fffd11a1\")", "maroon"),
+        ("rgb(\"#fffd11a1\")", "purple"),
+        ("rgb(\"#c8f0c8\")", "black"),
+        ("rgb(\"#dde8ff\")", "maroon"),
+        ("yellow", "black"),
         ("navy", "white"),
         ("black", "white"),
     ] {
-        let paper = format!("#set page(fill: {cell})\n{LARGE}#text({text})[I]");
+        let paper = format!(
+            "#set page(margin: 0pt)
+            #place(rect(width: 100%, height: 100%, fill: {cell}))
+            {LARGE}#text({text})[I]"
+        );
         let (_, dark) = contrasts(&paper);
 
         assert!(dark >= 4.5, "{text} on {cell}: {dark}");
     }
+}
+
+/// This was hard to read on the light page already. It may not become worse.
+#[test]
+fn r019_blue_on_a_black_cell_does_not_become_worse_a4() {
+    let (_, dark) = contrasts(&format!("#set page(fill: black)\n{LARGE}#text(blue)[I]"));
+
+    assert!(dark >= 2.95, "{dark}");
 }
 
 /// The pixels of a photo that must not change: those that do not depend on the
