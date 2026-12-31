@@ -496,7 +496,7 @@ void testView(
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: PaperView(paper: view.paper),
+        child: PaperView(paper: view.paper, dark: false),
       ),
     );
     await test(view);

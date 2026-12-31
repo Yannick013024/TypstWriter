@@ -10,9 +10,12 @@ import 'live_paper.dart';
 
 /// Shows the pages of a paper below each other.
 class PaperView extends StatefulWidget {
-  const PaperView({super.key, required this.paper});
+  const PaperView({super.key, required this.paper, required this.dark});
 
   final LivePaper paper;
+
+  /// Whether the pages have a dark background and light letters.
+  final bool dark;
 
   @override
   State<PaperView> createState() => _PaperViewState();
@@ -84,6 +87,7 @@ class _PaperViewState extends State<PaperView> {
                   version: paper.version,
                   page: i,
                   pixelsPerPoint: steady.scale(pages[i]) * pixels,
+                  dark: widget.dark,
                 ),
               ),
             ),
@@ -138,12 +142,14 @@ class _PageView extends StatefulWidget {
     required this.version,
     required this.page,
     required this.pixelsPerPoint,
+    required this.dark,
   });
 
   final LivePaper paper;
   final int version;
   final int page;
   final double pixelsPerPoint;
+  final bool dark;
 
   @override
   State<_PageView> createState() => _PageViewState();
@@ -188,6 +194,7 @@ class _PageViewState extends State<_PageView> {
         final page = await widget.paper.draw(
           widget.page,
           widget.pixelsPerPoint,
+          widget.dark,
         );
         // `mounted` is false when the page is out of sight. There is no page if
         // a newer version is shorter. Then the view gets that version next.

@@ -96,7 +96,9 @@ class _PaperWindowState extends State<PaperWindow> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(child: PaperView(paper: _paper)),
+                        Expanded(
+                          child: PaperView(paper: _paper, dark: colours.dark),
+                        ),
                         _Messages(paper: _paper),
                       ],
                     ),

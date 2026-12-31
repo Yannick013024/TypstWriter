@@ -68,10 +68,10 @@ class WindowColours {
 
   WindowColours._(M3EThemeData theme)
     : _colours = theme.colorScheme,
-      _dark = theme.brightness == Brightness.dark;
+      dark = theme.brightness == Brightness.dark;
 
   final M3EColorScheme _colours;
-  final bool _dark;
+  final bool dark;
 
   /// The editor, and the text on every background except [problem].
   Color get background => _colours.surface;
@@ -84,7 +84,7 @@ class WindowColours {
   Color get desk => _colours.surfaceContainerHighest;
 
   /// The package has no yellow.
-  Color get notice => Color(_dark ? 0xFF4D4000 : 0xFFFFF3C4);
+  Color get notice => Color(dark ? 0xFF4D4000 : 0xFFFFF3C4);
 
   Color get problem => _colours.errorContainer;
   Color get problemText => _colours.onErrorContainer;
