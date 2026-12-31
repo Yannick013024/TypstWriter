@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'dart:ui' show Tristate;
 
 import 'package:dynamic_color/dynamic_color.dart';
@@ -395,18 +396,32 @@ class WindowTester {
   }
 
   /// Typst draws every page that the window asked for: one pixel of this colour.
+  /// Then waits until all of them are there.
   Future<void> answerDrawings([Color colour = const Color(0xFFFFFFFF)]) async {
+    Set<ui.Image> images() => {
+      for (final page in tester.widgetList<RawImage>(
+        find.byType(RawImage, skipOffstage: false),
+      ))
+        ?page.image,
+    };
+    final before = images();
+    final pixel = Uint8List(4)
+      ..buffer.asByteData().setUint32(0, colour.toARGB32() << 8 | 0xFF);
+    var answers = 0;
     for (final call in typst.drawing) {
       if (call.answer.isCompleted) continue;
-      final pixel = Uint8List(4)
-        ..buffer.asByteData().setUint32(0, colour.toARGB32() << 8 | 0xFF);
       call.answer.complete(PageImage(width: 1, height: 1, rgba: pixel));
+      answers++;
     }
     // Making an image takes real time, outside the clock of the test.
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(() => Future.delayed(Duration.zero));
+    bool ready() => images().difference(before).length == answers;
+    for (var i = 0; i < 500 && !ready(); i++) {
+      await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 1)),
+      );
       await tester.pump();
     }
+    expect(ready(), true, reason: 'an image of every page');
   }
 
   /// Looks at the first letter of every line on the screen. Every letter must be
