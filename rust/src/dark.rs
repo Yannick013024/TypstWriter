@@ -34,7 +34,12 @@ fn dark_item(item: &FrameItem) -> FrameItem {
     // `&mut dark` lets the lines below change the copy itself.
     match &mut dark {
         FrameItem::Group(group) => group.frame = dark_frame(&group.frame),
-        FrameItem::Text(text) => darken(&mut text.fill),
+        FrameItem::Text(text) => {
+            darken(&mut text.fill);
+            if let Some(outline) = &mut text.stroke {
+                darken(&mut outline.paint);
+            }
+        }
         FrameItem::Shape(shape, _) => {
             if let Some(inside) = &mut shape.fill {
                 darken(inside);
