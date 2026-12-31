@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use typst::foundations::Smart;
 use typst::layout::{Frame, FrameItem};
-use typst::visualize::{Color, Gradient, LinearRgb, Oklab, Paint};
+use typst::visualize::{Color, ColorSpace, Gradient, LinearRgb, Oklab, Paint, ProcessColorSpace};
 use typst_layout::Page;
 
 /// The colour of a dark page. White becomes this.
@@ -61,13 +61,26 @@ fn darken(paint: &mut Paint) {
         Paint::Solid(colour) => *colour = dark_colour(colour),
         Paint::Gradient(gradient) => {
             // `make_mut` copies the gradient first if the original page uses it.
-            let stops = match gradient {
-                Gradient::Linear(linear) => &mut Arc::make_mut(linear).stops,
-                Gradient::Radial(radial) => &mut Arc::make_mut(radial).stops,
-                Gradient::Conic(conic) => &mut Arc::make_mut(conic).stops,
+            let (stops, space) = match gradient {
+                Gradient::Linear(linear) => {
+                    let linear = Arc::make_mut(linear);
+                    (&mut linear.stops, &mut linear.space)
+                }
+                Gradient::Radial(radial) => {
+                    let radial = Arc::make_mut(radial);
+                    (&mut radial.stops, &mut radial.space)
+                }
+                Gradient::Conic(conic) => {
+                    let conic = Arc::make_mut(conic);
+                    (&mut conic.stops, &mut conic.space)
+                }
             };
             for (colour, _) in stops {
                 *colour = dark_colour(colour);
+            }
+            // An ink for a printer cannot be mixed with the colours of a screen.
+            if let ColorSpace::Spot(_) = space {
+                *space = ColorSpace::Process(ProcessColorSpace::Oklab);
             }
         }
         // A pattern of the user keeps its own colours.
