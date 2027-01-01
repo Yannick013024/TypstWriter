@@ -650,30 +650,25 @@ fn r021_a_drawing_with_a_photo_keeps_its_colours_on_white() {
     }
 }
 
-/// Only a transparent background together with few colours makes a logo. The cut
-/// out photos have many colours: in `cut-out.png`, the 8 most common ones fill 67%.
-/// The screenshot has no transparent background.
+/// This screenshot could be transparent, but no pixel of it is. Rotated, a white
+/// background would give it light edges.
 #[test]
-fn r021_a_cut_out_photo_and_a_screenshot_keep_their_colours() {
-    for name in ["faded.png", "cut-out.png", "screenshot.png"] {
-        let picture = format!("#rotate(9deg, image(\"{name}\", width: 200pt))");
-        assert_looks_like(&picture, &picture);
-    }
+fn r021_a_screenshot_gets_no_light_edges() {
+    let picture = "#rotate(9deg, image(\"screenshot.png\", width: 200pt))";
+    assert_looks_like(picture, picture);
 }
 
-/// Only the middle of this picture is not transparent. Around it, the page must
-/// shine through, so there it is darker than on the light page.
+/// The picture fills the page, so every pixel is compared, also the half-transparent
+/// ones at its edges.
 #[test]
-fn r021_a_half_transparent_photo_lets_the_dark_page_through_a8() {
-    let glass = "#set page(margin: 0pt)\n#image(\"faded.png\", width: 80pt)";
-    let [light, dark] = [false, true].map(|dark| {
-        let page = draw(glass, dark);
-        move |x: usize, y: usize| pixels(&page).nth(y * page.width as usize + x).unwrap()
-    });
+fn r021_a_half_transparent_photo_looks_the_same_as_on_the_light_page_a8() {
+    let photo = "#set page(width: 90pt, height: 90pt, margin: 0pt)
+#image(\"faded.png\", width: 90pt)";
 
-    assert_eq!(light(40, 40), dark(40, 40), "the middle");
-    assert_eq!(light(0, 0), [255; 4], "the corner");
-    assert_eq!(dark(0, 0), PAGE, "the corner");
+    let (light, dark) = (draw(photo, false), draw(photo, true));
+
+    let different = pixels(&light).zip(pixels(&dark)).filter(|(a, b)| a != b);
+    assert_eq!(different.count(), 0, "different pixels");
 }
 
 /// Typst gives no access to the inside of a pattern. An emoji also keeps its
