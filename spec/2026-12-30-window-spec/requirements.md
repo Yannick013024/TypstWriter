@@ -25,7 +25,7 @@ Facts the builder needs:
 | R-018 | Follows the light or dark setting of the computer until the user chooses | Choices in the menu: light, dark, as the computer |
 | R-019 | The page turns dark together with the app | Text, lines, shapes and background are inverted by one rule |
 | R-020 | One button shows the real colours of the page | Only visible in dark mode. Stays on until the next click, for every page |
-| R-021 | The dark page does not change photos | PNG, JPG, GIF and WebP. SVG and PDF pictures are inverted |
+| R-021 | The dark page does not change photos | PNG, JPG, GIF and WebP, and an SVG or PDF with a photo inside. Inverted are only an SVG or PDF without a photo, and a PNG, GIF or WebP with a transparent background and few colours, such as a logo |
 | R-120 | Find text with Cmd+F, or Ctrl+F on Windows and Linux | "2 of 5", a button for upper and lower case, Enter and Shift+Enter, Esc |
 | R-125 | Replace found text, one at a time or all at once | One undo brings back everything after "Replace all" |
 | R-126 | Page Up and Page Down | Moves the cursor and the view by one screen |
@@ -47,7 +47,7 @@ Facts the builder needs:
 | One rule for the dark page: everything is inverted, and each colour keeps its contrast with the page | Decision of the programmer. Readable text stays readable, and a cell and its text change together | Exceptions for light cells and for text on photos: complicated |
 | The page is black (`#000000`) and black becomes white (`#ffffff`), so the contrast between any two colours stays identical | Decision of the programmer in task 2.5 (2026-12-31): one-to-one, also for colours from packages | A dark grey page: every contrast becomes smaller. Brighter strong colours: the differences change |
 | The hue stays the same | A red line stays reddish | Plain inversion: red becomes cyan |
-| SVG and PDF pictures are inverted, photos never | Logos and graphs are usually SVG or PDF, and black lines would disappear on a dark page | Recognising logos inside PNG files: guessing |
+| Drawings and logos are inverted, photos never. An SVG or PDF with a photo inside keeps its colours, on a white background. A PNG, GIF or WebP is a logo if its background is transparent and its 8 most common colours fill at least 75% of the opaque part, where nearly equal colours count as one | Decision of the programmer (2027-01-01). The Radboud logo is a PNG, and its black lines would disappear on a dark page. In a trial, logos and a graph had 88 to 100%, cut-out pictures at most 60% | Recognising logos on a white background as well: a photo could change by mistake, and a white box is readable |
 | Our own search in Dart, behind the editor layer | The search of `re_editor` makes mistakes when replacing | Using the search of `re_editor` |
 | The search treats every sign as ordinary text | `$x^2$` and `(` are common in Typst | Patterns: unknown to Word users |
 | Toolbar and menu in the window on all platforms, with a short Mac menu bar: TypstWriter, Edit and Window | The same app everywhere, without every command in two places | A full Mac menu bar |
