@@ -16,7 +16,9 @@ class WindowToolbar extends StatelessWidget {
       buttons: [
         if (WindowColours.of(context).dark)
           ColoursButton(
-            name: settings.texts.realColours,
+            name: settings.realColours
+                ? settings.texts.darkMode
+                : settings.texts.realColours,
             isOn: settings.realColours,
             onPressed: () => settings.realColours = !settings.realColours,
           ),

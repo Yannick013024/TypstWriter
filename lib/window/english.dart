@@ -11,6 +11,8 @@ class EnglishTexts implements Texts {
   @override
   String get realColours => 'Show real colours';
   @override
+  String get darkMode => 'Show in dark mode';
+  @override
   String get settings => 'Settings';
   @override
   String get languages => 'Language';

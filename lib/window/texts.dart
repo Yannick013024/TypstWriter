@@ -24,6 +24,7 @@ abstract interface class Texts {
 
   // The toolbar and its menu.
   String get realColours;
+  String get darkMode;
   String get settings;
   String get languages;
   String get appearance;

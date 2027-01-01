@@ -11,6 +11,8 @@ class DutchTexts implements Texts {
   @override
   String get realColours => 'Toon echte kleuren';
   @override
+  String get darkMode => 'Toon in donkere modus';
+  @override
   String get settings => 'Instellingen';
   @override
   String get languages => 'Taal';

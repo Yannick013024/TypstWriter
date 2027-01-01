@@ -63,9 +63,12 @@ void main() {
     await window.answer(pages: 3);
     final pages = window.typst.drawn;
     await window.answerDrawings();
-    for (final dark in const [false, true]) {
+    for (final (button, dark) in const [
+      ('Show real colours', false),
+      ('Show in dark mode', true),
+    ]) {
       window.typst.drawing.clear();
-      await window.click(window.button('Show real colours'));
+      await window.click(window.button(button));
       expect(window.typst.drawn, pages);
       expect(window.typst.drawing.map((call) => call.dark), everyElement(dark));
       await window.answerDrawings();
@@ -108,15 +111,15 @@ void main() {
     setComputer(window.tester, dark: true);
     await window.wait(milliseconds: 1000);
     // Every icon is a square in this test, so every pixel must be the same.
-    for (final shown in ['the dark page', 'the real colours']) {
+    for (final name in ['Show real colours', 'Show in dark mode']) {
       final picture = await takePicture(window.tester);
       final [button, settings] = [
-        for (final name in ['Show real colours', 'Settings'])
-          picture.within(window.tester.getRect(window.button(name))),
+        for (final button in [name, 'Settings'])
+          picture.within(window.tester.getRect(window.button(button))),
       ];
       expect(button.toSet().length, greaterThan(2), reason: 'an icon');
-      expect(_different(button, settings), 0, reason: shown);
-      await window.click(window.button('Show real colours'));
+      expect(_different(button, settings), 0, reason: name);
+      await window.click(window.button(name));
       // Under the mouse, every button is a bit lighter. So to an empty place.
       await window.clickAt(const Offset(500, 30));
     }
@@ -171,7 +174,7 @@ void main() {
     await expectPage(dark: false);
     setComputer(window.tester, dark: true);
     await expectPage(dark: false);
-    await window.click(window.button('Show real colours'));
+    await window.click(window.button('Show in dark mode'));
     await expectPage(dark: true);
   });
 
