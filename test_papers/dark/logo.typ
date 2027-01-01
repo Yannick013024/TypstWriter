@@ -1,10 +1,17 @@
-// Makes logo.pdf, with the official program:
+// Makes the invented logo as a PDF, and as pictures, with the official program:
 // typst compile --creation-timestamp 0 logo.typ
-#set page(width: 170pt, height: 70pt, margin: 8pt)
+// typst compile --ppi 300 logo.typ logo.png
+// typst compile --ppi 60 logo.typ logo-small.png
+// typst compile --ppi 150 --input ink=white logo.typ logo-white.png
+// typst compile --ppi 150 --input page=white logo.typ screenshot.png
+#let ink = if sys.inputs.at("ink", default: "") == "white" { white } else { black }
+#let paper = if sys.inputs.at("page", default: "") == "white" { white }
+#set page(width: 170pt, height: 70pt, margin: 8pt, fill: paper)
+#set text(ink)
 #set align(horizon)
 #stack(
   dir: ltr,
   spacing: 12pt,
-  polygon(stroke: 3pt, (0pt, 40pt), (25pt, 0pt), (50pt, 40pt)),
-  text(20pt, weight: "bold")[Atlas #text(rgb("#0b5fa5"))[Lab]],
+  polygon(stroke: 3pt + ink, (0pt, 40pt), (25pt, 0pt), (50pt, 40pt)),
+  text(20pt, weight: "bold")[Atlas #text(if ink == black { rgb("#0b5fa5") } else { ink })[Lab]],
 )

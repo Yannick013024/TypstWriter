@@ -585,6 +585,37 @@ fn r021_a_rotated_photo_and_round_corners_keep_their_pixels_a7() {
     assert_photo_is_unchanged("#box(clip: true, radius: 8pt, image(\"photo.jpg\"))");
 }
 
+/// Checks the dark page of the first text. It must be equal to the light page of
+/// the second one, on a page that the user made black.
+fn assert_looks_like(text: &str, expected: &str) {
+    let size = "#set page(width: 300pt, height: 300pt, margin: 30pt";
+    let dark = draw(&format!("{size})\n{text}"), true);
+    let expected = draw(&format!("{size}, fill: black)\n{expected}"), false);
+
+    let different = pixels(&dark).zip(pixels(&expected)).filter(|(a, b)| a != b);
+    assert_eq!(different.count(), 0, "different pixels in {text}");
+}
+
+/// The lines and the text around the photo are black. On white, they stay readable.
+#[test]
+fn r021_a_drawing_with_a_photo_keeps_its_colours_on_white() {
+    for name in ["poster.svg", "poster.pdf"] {
+        for around in [
+            "#box(PICTURE)",
+            "#rotate(20deg, PICTURE)",
+            "#scale(x: 250%, y: -300%, PICTURE)",
+            "#box(clip: true, width: 80pt, height: 50pt, radius: 9pt, PICTURE)",
+        ] {
+            let picture = format!("image(\"{name}\", width: 200pt)");
+            let on_white = format!("box(fill: white, {picture})");
+            assert_looks_like(
+                &around.replace("PICTURE", &picture),
+                &around.replace("PICTURE", &on_white),
+            );
+        }
+    }
+}
+
 /// Only the middle of this picture is not transparent. Around it, the page must
 /// shine through, so there it is darker than on the light page.
 #[test]
