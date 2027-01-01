@@ -28,8 +28,9 @@ static KNOWN: LazyLock<Mutex<Known>> =
 /// Like a `Map` in JavaScript: from red, green and blue to the dark version.
 type Known = HashMap<[u8; 3], [u8; 3]>;
 
-/// The most colours to remember. These need about 15 MB.
-const MAX_KNOWN: usize = 1_800_000;
+/// The most colours to remember. These need about 4 MB. A gradient that fills the
+/// whole page has about 100,000.
+const MAX_KNOWN: usize = 450_000;
 
 /// In how many steps the colour between two stops of a gradient changes.
 const STEPS: u32 = 32;
