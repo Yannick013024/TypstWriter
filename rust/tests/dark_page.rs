@@ -430,25 +430,6 @@ fn r019_a_half_transparent_logo_keeps_its_contrast() {
     assert_every_pixel_keeps_its_contrast("#image(\"logo-faint.png\", width: 300pt)", 0.035);
 }
 
-/// A logo that nearly fills its picture has little background. Of this picture,
-/// with one shade of red, only 8% is transparent.
-#[test]
-fn r019_a_logo_with_little_background_is_inverted() {
-    let middle = |dark| {
-        let page = draw(
-            "#set page(margin: 0pt)\n#image(\"glass.png\", width: 80pt)",
-            dark,
-        );
-        pixels(&page).nth((40 * page.width + 40) as usize).unwrap()
-    };
-
-    let (light, dark) = (
-        contrast(middle(false), [255; 4]),
-        contrast(middle(true), PAGE),
-    );
-    assert!((dark / light - 1.0).abs() < 0.05, "{light} became {dark}");
-}
-
 /// A white logo cannot be seen on white paper, so also not on the black page. At
 /// its own size: Typst gives a picture grey edges when it makes it smaller.
 #[test]

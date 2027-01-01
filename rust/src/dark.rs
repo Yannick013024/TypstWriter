@@ -135,34 +135,20 @@ fn remembered_look(image: &Image) -> Look {
     *looks.entry(hash128(image)).or_insert_with(|| look(image))
 }
 
-/// Whether a PNG, GIF or WebP is a logo: it has a transparent background and few
-/// colours. A photo that is cut out has a transparent background too, but many
-/// colours.
+/// Whether a PNG, GIF or WebP is a logo: at least two thirds of its pixels are
+/// background, so less than 10% visible.
 fn is_logo(picture: &RasterImage) -> bool {
     let pixels = picture.dynamic();
     let is_file = matches!(picture.format(), RasterFormat::Exchange(_));
     if !is_file || !pixels.color().has_alpha() {
         return false;
     }
-    let (mut all, mut shown) = (0_u64, 0);
-    // How often each colour occurs. Nearly equal colours count as one: 64 steps
-    // of red, green and blue.
-    let mut count = vec![0_u64; 64 * 64 * 64];
+    let (mut all, mut hidden) = (0_u64, 0);
     for pixel in pixels.to_rgba8().pixels() {
-        let [red, green, blue, visible] = pixel.0;
         all += 1;
-        // Less than 10% visible is background.
-        if visible >= 26 {
-            shown += 1;
-            let [red, green, blue] = [red, green, blue].map(|part| usize::from(part / 4));
-            count[(red * 64 + green) * 64 + blue] += 1;
-        }
+        hidden += u64::from(pixel[3] < 26);
     }
-    // At least 5% is background, more than the round corners of a screenshot. The 8
-    // most common colours fill at least 75% of the rest.
-    count.sort_unstable();
-    let common: u64 = count.iter().rev().take(8).sum();
-    shown > 0 && (all - shown) * 20 >= all && common * 4 >= shown * 3
+    hidden * 3 >= all * 2
 }
 
 /// Whether a file has these two texts after each other. There can be spaces or
