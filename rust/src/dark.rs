@@ -119,8 +119,7 @@ fn look(image: &Image) -> Look {
         ImageKind::Pdf(pdf) => {
             contains(pdf.document().pdf().data().as_ref(), b"/Subtype", b"/Image")
         }
-        ImageKind::Raster(picture) if is_logo(picture) => return Look::Inverted,
-        ImageKind::Raster(_) => return Look::Unchanged,
+        ImageKind::Raster(picture) => return raster_look(picture),
     };
     if photo_inside {
         Look::OnWhite
@@ -135,20 +134,30 @@ fn remembered_look(image: &Image) -> Look {
     *looks.entry(hash128(image)).or_insert_with(|| look(image))
 }
 
-/// Whether a PNG, GIF or WebP is a logo: at least two thirds of its pixels are
-/// background, so less than 10% visible.
-fn is_logo(picture: &RasterImage) -> bool {
+/// A PNG, GIF or WebP is a logo if at least two thirds of its pixels are less than
+/// 10% visible. With less transparency, it gets a white background, as on the
+/// light page. Without any, white would only give a rotated picture light edges.
+fn raster_look(picture: &RasterImage) -> Look {
     let pixels = picture.dynamic();
     let is_file = matches!(picture.format(), RasterFormat::Exchange(_));
     if !is_file || !pixels.color().has_alpha() {
-        return false;
+        return Look::Unchanged;
     }
-    let (mut all, mut hidden) = (0_u64, 0);
+    let (mut all, mut hidden, mut opaque) = (0_u64, 0, 0);
     for pixel in pixels.to_rgba8().pixels() {
+        // How visible it is, from 0 to 255. `u64::from(true)` is 1.
+        let visible = pixel[3];
         all += 1;
-        hidden += u64::from(pixel[3] < 26);
+        hidden += u64::from(visible < 26);
+        opaque += u64::from(visible == 255);
     }
-    hidden * 3 >= all * 2
+    if opaque == all {
+        Look::Unchanged
+    } else if hidden * 3 >= all * 2 {
+        Look::Inverted
+    } else {
+        Look::OnWhite
+    }
 }
 
 /// Whether a file has these two texts after each other. There can be spaces or
