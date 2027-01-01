@@ -678,6 +678,13 @@ fn r021_a_photo_is_found_in_every_kind_of_svg() {
     }
 }
 
+/// A PDF can have a small photo between its drawing instructions, instead of as an
+/// object of its own.
+#[test]
+fn r021_a_photo_between_the_instructions_of_a_pdf_is_found() {
+    assert_is_on_white("\"photo-inline.pdf\"");
+}
+
 /// A photo of one red pixel.
 const DOT: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mM4oaEBAALUARk7rVwIAAAAAElFTkSuQmCC";
 
