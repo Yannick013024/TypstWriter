@@ -56,6 +56,9 @@ Other input:
 - Texts above 200%, and typing Chinese or Japanese, are not supported.
 - An SVG or PDF with a photo inside keeps its colours, also its lines and text, on a white background.
 - A logo or graph saved as PNG or JPG with a white background, or with many colours, keeps its colours. With a transparent background, many colours and black text, that text is hard to see on the dark page.
+- A screenshot of a window with its transparent shadow is inverted, because it looks like a logo.
+- A cut-out photo of almost one colour can be inverted.
+- A photo in a few rare files is not noticed, and becomes a negative: an SVG with a name prefix (`<ns0:image`), a compressed SVG (`.svgz`) and a PDF with an inline image.
 - Pattern fills and emoji keep their own colours.
 - In all these cases, the button shows the real colours.
 - A line break in pasted search text becomes a space. A phrase that runs over two lines in the source is not found.
