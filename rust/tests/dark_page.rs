@@ -151,6 +151,13 @@ fn r019_a_filled_shape_is_light_a6() {
     assert_eq!(main_colour(&dot), INK);
 }
 
+#[test]
+fn r019_the_border_of_a_filled_box_is_light() {
+    let text = "#rect(width: 100pt, height: 60pt, fill: white, stroke: 10pt + black)";
+
+    assert_nothing_is_lost(text);
+}
+
 /// Typst puts what is rotated, cut off or in a box in a group of its own.
 #[test]
 fn r019_text_in_a_rotated_box_is_light() {
@@ -218,6 +225,20 @@ fn r019_every_place_in_a_gradient_keeps_its_contrast_a6() {
         let fill = format!("#rect(width: 100%, height: 100%, fill: gradient.{gradient})");
         assert_every_pixel_keeps_its_contrast(&fill, 0.02);
     }
+}
+
+#[test]
+fn r019_a_page_with_a_gradient_as_its_colour_is_dark_a5() {
+    let page = "#set page(fill: gradient.linear(white, blue))";
+
+    assert_every_pixel_keeps_its_contrast(page, 0.02);
+}
+
+#[test]
+fn r019_text_with_a_gradient_is_inverted() {
+    let text = "#set text(size: 150pt, fill: gradient.linear(black, rgb(\"#333333\")))\nI";
+
+    assert_nothing_is_lost(text);
 }
 
 /// The legend of a map is a gradient, and its cells are samples of it.
@@ -341,18 +362,20 @@ fn r019_a_drawing_stays_the_same_when_it_is_drawn_again() {
     assert!(first == file("chart.svg"));
 }
 
-/// The same blue twice: first as it is, then half transparent.
+/// The same colour twice: first as it is, then half transparent. None of its
+/// parts is 0 or 255, so a mistake cannot be cut off.
 #[test]
-fn r019_a_drawing_keeps_its_transparency() {
-    let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='60'>\
-        <rect width='50' height='60' fill='blue'/>\
-        <rect x='50' width='50' height='60' fill='blue' fill-opacity='0.5'/></svg>";
-    let text = format!("#set page(margin: 0pt)\n#image(bytes(\"{svg}\"), width: 100pt)");
-    let page = draw(&text, true);
-    let blue = |x| pixels(&page).nth(30 * page.width as usize + x).unwrap()[2];
-
-    let (whole, half) = (blue(25), blue(75));
-    assert!(half.abs_diff(whole / 2) <= 1, "{whole} and {half}");
+fn r019_a_half_transparent_part_of_a_drawing_keeps_its_contrast() {
+    for (colour, visible) in [("#b46428", 0.5), ("#2850a0", 0.3), ("#000000", 0.5)] {
+        let svg = format!(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'>\
+            <rect width='150' height='300' fill='{colour}'/><rect x='150' width='150' \
+            height='300' fill='{colour}' fill-opacity='{visible}'/></svg>"
+        );
+        let svg = svg.replace('#', "\\u{23}"); // A # would start code.
+        let image = format!("#image(bytes(\"{svg}\"), width: 300pt)");
+        assert_every_pixel_keeps_its_contrast(&image, 0.03);
+    }
 }
 
 #[test]
