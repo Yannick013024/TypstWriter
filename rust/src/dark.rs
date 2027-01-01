@@ -125,11 +125,17 @@ fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> (Image, S
     let mut pixels = Vec::new();
     let mut known = KNOWN.lock().unwrap();
     for pixel in drawn.pixels() {
-        // The colour was multiplied by its transparency.
-        let pixel = pixel.demultiply();
-        let colour = [pixel.red(), pixel.green(), pixel.blue()];
-        pixels.extend(remembered(&mut known, colour, MAX_KNOWN));
-        pixels.push(pixel.alpha());
+        // The same as in `dark_colour`, with numbers from 0 to 255. The colour is
+        // already multiplied by its transparency.
+        let visible = pixel.alpha();
+        let on_white = |part: u8| part + (255 - visible);
+        let mix = [pixel.red(), pixel.green(), pixel.blue()].map(on_white);
+        let from_black = |part: u8| {
+            let part = f32::from(part) / f32::from(visible.max(1));
+            (part.min(1.0) * 255.0).round() as u8
+        };
+        pixels.extend(remembered(&mut known, mix, MAX_KNOWN).map(from_black));
+        pixels.push(visible);
     }
     let format = PixelFormat {
         encoding: PixelEncoding::Rgba8,
