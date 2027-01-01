@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart' show M3EIcons;
 import 'package:typst_writer/page/paper_view.dart';
+import 'package:typst_writer/window/components.dart';
 
 import '../window/window_tester.dart';
 import 'fake_paper.dart';
@@ -172,6 +173,8 @@ void main() {
     await expectPage(dark: false);
     setComputer(window.tester, dark: false);
     await expectPage(dark: false);
+    // In light mode, the button would do nothing.
+    expect(find.byType(ColoursButton), findsNothing);
     setComputer(window.tester, dark: true);
     await expectPage(dark: false);
     await window.click(window.button('Show in dark mode'));
