@@ -40,7 +40,7 @@ Size: about 200 lines + 200 lines of tests
 
 2.1 Failing tests: cases A1 to A9, on a small paper with our own content.
 2.2 Implement: a copy of the compiled page with inverted text, lines, shapes, gradients and background. The original page stays unchanged.
-2.3 Implement: logos, and SVG and PDF pictures without a photo, are drawn separately and inverted. An SVG or PDF with a photo inside gets a white background. Photos are skipped.
+2.3 Implement: logos, and SVG and PDF pictures without a photo, are drawn separately and inverted. An SVG or PDF with a photo inside, and another picture with transparency, gets a white background. Photos are skipped.
 2.4 Failing tests, then implement: the page follows the theme, and the button shows the real colours for every page (A10).
 2.5 **Stop:** you look at the test paper in dark mode and judge the shades, the highlight and the coloured cells. Only the shades can change here, not the rule.
 2.6 Failing test, then implement: our own messages from the Rust part get a code, and the window shows them in Dutch or English.
