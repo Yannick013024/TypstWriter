@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
 use typst::foundations::{Bytes, Content, Smart};
-use typst::layout::{Abs, Frame, FrameItem, Point, Ratio, Sides, Size};
+use typst::layout::{Abs, Frame, FrameItem, GroupItem, Point, Ratio, Sides, Size, Transform};
 use typst::syntax::Span;
 use typst::visualize::{
     Color, ColorSpace, Gradient, Image, ImageKind, Oklab, Paint, PixelEncoding, PixelFormat,
@@ -108,14 +108,7 @@ fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> (Image, S
     let mut frame = Frame::hard(whole_size);
     let item = FrameItem::Image(drawing.clone(), size, Span::detached());
     frame.push(Point::zero(), item);
-    let page = Page {
-        frame,
-        bleed: Sides::default(),
-        fill: Smart::Custom(None),
-        numbering: None,
-        supplement: Content::empty(),
-        number: 1,
-    };
+    let page = page_with(frame);
     let options = RenderOptions {
         pixel_per_pt: pixels_per_point.into(),
         ..Default::default()
@@ -145,6 +138,18 @@ fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> (Image, S
     // Only fails if the number of pixels does not fit the size.
     let picture = RasterImage::plain(Bytes::new(pixels), format).unwrap();
     (Image::plain(picture), whole_size)
+}
+
+/// A transparent page with only these things on it.
+fn page_with(frame: Frame) -> Page {
+    Page {
+        frame,
+        bleed: Sides::default(),
+        fill: Smart::Custom(None),
+        numbering: None,
+        supplement: Content::empty(),
+        number: 1,
+    }
 }
 
 /// The dark version of this colour, calculated only once. When the memory is
@@ -328,16 +333,45 @@ mod tests {
 
     use super::*;
 
-    /// Someone can enlarge a logo a thousand times. Every pixel needs memory.
+    /// Gives the most pixels in one picture, if Typst draws this frame with one
+    /// pixel per point.
+    fn most_pixels(frame: &Frame, place: Transform) -> f64 {
+        let items = frame.items().map(|(point, item)| {
+            let place = place.pre_concat(Transform::translate(point.x, point.y));
+            match item {
+                FrameItem::Group(group) => {
+                    most_pixels(&group.frame, place.pre_concat(group.transform))
+                }
+                FrameItem::Image(_, size, _) => {
+                    let enlarged = place.sx * place.sy - place.kx * place.ky;
+                    size.x.to_pt() * size.y.to_pt() * enlarged.get().abs()
+                }
+                _ => 0.0,
+            }
+        });
+        items.fold(0.0, f64::max)
+    }
+
+    /// Someone can enlarge a logo a thousand times. Every pixel needs memory, so
+    /// only what is on the page becomes a picture.
     #[test]
-    fn the_picture_of_an_enormous_drawing_has_a_limit() {
+    fn r019_the_picture_of_a_drawing_is_never_larger_than_the_page() {
         let svg = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='60'/>";
-        let svg = SvgImage::new(Bytes::from_string(svg)).unwrap();
+        let svg = Image::plain(SvgImage::new(Bytes::from_string(svg)).unwrap());
         let size = Size::new(Abs::pt(100.0), Abs::pt(60.0));
+        let mut inside = Frame::soft(size);
+        let point = Point::new(Abs::pt(-30.0), Abs::pt(-20.0));
+        inside.push(point, FrameItem::Image(svg, size, Span::detached()));
+        let mut group = GroupItem::new(inside);
+        group.transform = Transform::scale(Ratio::new(9.0), Ratio::new(9.0));
+        let mut frame = Frame::hard(Size::new(Abs::pt(300.0), Abs::pt(200.0)));
+        frame.push(Point::zero(), FrameItem::Group(group));
 
-        let (picture, _) = dark_drawing(&Image::plain(svg), size, 50.0);
+        let dark = dark_page(&page_with(frame), 1.0);
 
-        assert_eq!((picture.width(), picture.height()), (4096.0, 2458.0));
+        // One pixel more on each side, for rounding.
+        let most = most_pixels(&dark.frame, Transform::identity());
+        assert!(most <= 301.0 * 201.0, "{most} pixels");
     }
 
     #[test]

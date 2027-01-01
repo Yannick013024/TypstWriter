@@ -334,6 +334,26 @@ fn r019_a_logo_of_any_size_is_as_sharp_as_on_the_light_page_a9() {
     }
 }
 
+/// Only a part of these drawings is on the page. That part must be the right one.
+#[test]
+fn r019_the_visible_part_of_a_drawing_keeps_its_contrast_a9() {
+    let logo = "image(\"logo.svg\", width: 200pt)";
+    for drawing in [
+        "#place(dx: -400pt, dy: -90pt, image(\"logo.svg\", width: 900pt))".into(),
+        format!("#place(dx: 250pt, dy: 270pt, {logo})"),
+        format!("#place(dx: -50pt, rotate(200deg, scale(x: 300%, y: -400%, {logo})))"),
+        format!(
+            "#place(dx: 20pt, box(clip: true, width: 90pt, height: 80pt, scale(400%, {logo})))"
+        ),
+        format!("#place(dx: 40pt, rotate(30deg, skew(ax: 20deg, {logo})))"),
+        "#place(dy: -30pt, rotate(8deg, image(\"logo.pdf\", width: 500pt)))".into(),
+    ] {
+        // At an edge, the dark colour is sometimes brighter than its transparency
+        // allows.
+        assert_every_pixel_keeps_its_contrast(&drawing, 0.05);
+    }
+}
+
 #[test]
 fn r019_a_logo_with_a_strange_size_does_not_crash() {
     for logo in [
