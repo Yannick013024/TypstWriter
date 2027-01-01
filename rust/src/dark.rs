@@ -6,6 +6,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use typst::foundations::{Bytes, Content, Smart};
 use typst::layout::{Abs, Frame, FrameItem, GroupItem, Point, Ratio, Sides, Size, Transform};
 use typst::syntax::Span;
+use typst::utils::hash128;
 use typst::visualize::{
     Color, ColorSpace, Geometry, Gradient, Image, ImageKind, Oklab, Paint, PixelEncoding,
     PixelFormat, ProcessColorSpace, RasterFormat, RasterImage, RatioOrAngle, Rgb,
@@ -31,6 +32,10 @@ type Known = HashMap<[u8; 3], [u8; 3]>;
 /// The most colours to remember. These need about 4 MB. A gradient that fills the
 /// whole page has about 100,000.
 const MAX_KNOWN: usize = 450_000;
+
+/// How each picture looks, by its hash: a number made from the whole content.
+/// Searching a large file at every edit is slow.
+static LOOKS: LazyLock<Mutex<HashMap<u128, Look>>> = LazyLock::new(Default::default);
 
 /// In how many steps the colour between two stops of a gradient changes.
 const STEPS: u32 = 32;
@@ -86,7 +91,7 @@ fn dark_item(item: &FrameItem, place: Transform, screen: &Screen) -> FrameItem {
                 darken(&mut line.paint);
             }
         }
-        FrameItem::Image(image, size, _) => match look(image) {
+        FrameItem::Image(image, size, _) => match remembered_look(image) {
             // Without a visible part, the drawing can stay as it is.
             Look::Inverted => return dark_drawing(item, *size, place, screen).unwrap_or(dark),
             Look::OnWhite => return on_white(item, *size),
@@ -98,6 +103,7 @@ fn dark_item(item: &FrameItem, place: Transform, screen: &Screen) -> FrameItem {
 }
 
 /// How a picture looks on the dark page.
+#[derive(Clone, Copy)]
 enum Look {
     Inverted,
     OnWhite,
@@ -105,20 +111,28 @@ enum Look {
 }
 
 /// A photo keeps its colours. A drawing or a logo is inverted, because its black
-/// lines would disappear on the black page. A drawing with a photo inside keeps its colours
-/// too, and gets a white background for its lines.
+/// lines would disappear on the black page. A drawing with a photo inside keeps
+/// its colours too, and gets a white background for its lines.
 fn look(image: &Image) -> Look {
-    match image.kind() {
-        ImageKind::Svg(svg) if contains(svg.data(), b"<image", b"") => Look::OnWhite,
-        ImageKind::Pdf(pdf)
-            if contains(pdf.document().pdf().data().as_ref(), b"/Subtype", b"/Image") =>
-        {
-            Look::OnWhite
+    let photo_inside = match image.kind() {
+        ImageKind::Svg(svg) => contains(svg.data(), b"<image", b""),
+        ImageKind::Pdf(pdf) => {
+            contains(pdf.document().pdf().data().as_ref(), b"/Subtype", b"/Image")
         }
-        ImageKind::Svg(_) | ImageKind::Pdf(_) => Look::Inverted,
-        ImageKind::Raster(picture) if is_logo(picture) => Look::Inverted,
-        ImageKind::Raster(_) => Look::Unchanged,
+        ImageKind::Raster(picture) if is_logo(picture) => return Look::Inverted,
+        ImageKind::Raster(_) => return Look::Unchanged,
+    };
+    if photo_inside {
+        Look::OnWhite
+    } else {
+        Look::Inverted
     }
+}
+
+/// The same as `look`, but only calculates the answer if the picture is new.
+fn remembered_look(image: &Image) -> Look {
+    let mut looks = LOOKS.lock().unwrap();
+    *looks.entry(hash128(image)).or_insert_with(|| look(image))
 }
 
 /// Whether a PNG, GIF or WebP is a logo: it has a transparent background and few
