@@ -48,6 +48,7 @@ The test for R-021 is also broken on purpose once, to see that it really fails.
 | Dark page | Photos: PNG, JPG, GIF and WebP. Never changed | Phone, camera, website, screenshot | `photo.jpg` |
 | Dark page | Logos: PNG, GIF and WebP that are at least two thirds transparent. Inverted | The website of a university | The Radboud logo |
 | Dark page | PNG, GIF and WebP with less transparency. Original colours on a white background | A cut-out photo, a compact logo, a screenshot of a window with its shadow | `faded.png` |
+| Dark page | Pictures made of pixel values in Typst code. Same rule as a PNG | Typst code | `image(bytes, format: (encoding: "rgba8", …))` |
 | Dark page | Drawings: SVG and PDF without a photo inside. Inverted | A logo, or a graph from R, Python or Excel | `logo.svg` |
 | Dark page | Drawings: SVG and PDF with a photo inside. Original colours on a white background | A poster, or a heat map from Python | A graph with a photo |
 | Search bar | Typed or pasted text, on one line | Keyboard, or copied from the paper | `$x^2$`, `foto's`, `café` |
@@ -58,6 +59,7 @@ Other input:
 - An SVG or PDF with a photo inside keeps its colours, also its lines and text, on a white background.
 - A logo or graph saved as PNG or JPG with its own white background keeps its colours.
 - A cut-out photo with a lot of empty space around it, at least two thirds of the picture, becomes a negative.
+- A PNG, GIF or WebP that is less than two thirds transparent gets a white box on a coloured block too. A white logo is then not visible.
 - A photo in a few rare files is not noticed, and becomes a negative: an SVG with a name prefix (`<ns0:image`), a compressed SVG (`.svgz`) and a PDF with an inline image.
 - Pattern fills and emoji keep their own colours.
 - In all these cases, the button shows the real colours.
