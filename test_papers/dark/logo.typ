@@ -10,6 +10,7 @@
 //
 // The other pictures in this folder:
 // poster.typ, window.typ and limit.typ say how to make theirs.
+// logo.svg and chart.svg are typed by hand.
 // landscape.png and photo.jpg come from test_papers/everything.
 // landscape.gif and landscape.webp are landscape.png, converted with sips and with
 // cwebp -lossless.
