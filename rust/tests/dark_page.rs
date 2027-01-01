@@ -408,6 +408,28 @@ fn r019_a_logo_as_pdf_is_light_a9() {
     assert_nothing_is_lost(text);
 }
 
+/// Black lines on a transparent background would disappear on the black page. The
+/// small one is 142 pixels wide, so many of its pixels are a mix of colours.
+#[test]
+fn r019_a_logo_as_png_keeps_its_contrast_a9() {
+    for name in ["logo.png", "logo-small.png"] {
+        for picture in [
+            format!("#image(\"{name}\", width: 300pt)"),
+            format!("#rotate(20deg, image(\"{name}\", width: 200pt))"),
+        ] {
+            assert_every_pixel_keeps_its_contrast(&picture, 0.05);
+        }
+    }
+}
+
+/// A white logo cannot be seen on white paper, so also not on the black page.
+#[test]
+fn r019_a_white_logo_becomes_black() {
+    let page = draw("#image(\"logo-white.png\", width: 300pt)", true);
+
+    assert_eq!(pixels(&page).find(|pixel| *pixel != PAGE), None);
+}
+
 #[test]
 fn r019_coloured_text_keeps_its_contrast_with_the_page_a2() {
     for name in ["blue", "maroon", "purple", "green", "red", "eastern"] {
