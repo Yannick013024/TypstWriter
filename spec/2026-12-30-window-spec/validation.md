@@ -46,7 +46,8 @@ The test for R-021 is also broken on purpose once, to see that it really fails.
 | Window | Mouse, keyboard and screen reader | The user | Cmd+, then the arrow keys and Enter |
 | Dark page | Every paper that Typst can compile | Their own papers | Text, formulas, tables, drawings, highlights |
 | Dark page | Photos: PNG, JPG, GIF and WebP. Never changed | Phone, camera, website, screenshot | `photo.jpg` |
-| Dark page | Logos: PNG, GIF and WebP with a transparent background and few colours. Inverted | The website of a university | The Radboud logo |
+| Dark page | Logos: PNG, GIF and WebP that are at least two thirds transparent. Inverted | The website of a university | The Radboud logo |
+| Dark page | PNG, GIF and WebP with less transparency. Original colours on a white background | A cut-out photo, a compact logo, a screenshot of a window with its shadow | `faded.png` |
 | Dark page | Drawings: SVG and PDF without a photo inside. Inverted | A logo, or a graph from R, Python or Excel | `logo.svg` |
 | Dark page | Drawings: SVG and PDF with a photo inside. Original colours on a white background | A poster, or a heat map from Python | A graph with a photo |
 | Search bar | Typed or pasted text, on one line | Keyboard, or copied from the paper | `$x^2$`, `foto's`, `café` |
@@ -55,9 +56,8 @@ Other input:
 
 - Texts above 200%, and typing Chinese or Japanese, are not supported.
 - An SVG or PDF with a photo inside keeps its colours, also its lines and text, on a white background.
-- A logo or graph saved as PNG or JPG with a white background, or with many colours, keeps its colours. With a transparent background, many colours and black text, that text is hard to see on the dark page.
-- A screenshot of a window with its transparent shadow is inverted, because it looks like a logo.
-- A cut-out photo of almost one colour can be inverted.
+- A logo or graph saved as PNG or JPG with its own white background keeps its colours.
+- A cut-out photo with a lot of empty space around it, at least two thirds of the picture, becomes a negative.
 - A photo in a few rare files is not noticed, and becomes a negative: an SVG with a name prefix (`<ns0:image`), a compressed SVG (`.svgz`) and a PDF with an inline image.
 - Pattern fills and emoji keep their own colours.
 - In all these cases, the button shows the real colours.
@@ -79,7 +79,7 @@ Other input:
 | A5 Page with its own colour | `#set page(fill: rgb("#fffbe6"))`, and `fill: none` | A dark page without light edges | `typst-render` 0.15.1, `lib.rs` |
 | A6 Drawing made in Typst | Black arrowheads and dots, dashed lines, a gradient | All visible, and the gradient is inverted | R-019 |
 | A7 Photo that is rotated or has rounded corners | `landscape.png` at 12°, `photo.jpg` with `radius: 8pt` | The same pixels inside the photo. The edge pixels mix with the page and are not compared | Checked |
-| A8 Half-transparent photo | `faded.png`, a photo with many colours | The picture is unchanged and the dark page shines through. Only opaque pixels are compared | Checked |
+| A8 Half-transparent photo | `faded.png` | The picture looks the same as on the light page, on a white background | Checked |
 | A9 Logo as SVG or PDF | Black lines on a transparent background | Light lines on the dark page | Example of the programmer |
 | A10 Real colours, then go on | Click the button, scroll to a page that was not drawn before, type a letter | Every page shows the real colours | R-020 |
 
