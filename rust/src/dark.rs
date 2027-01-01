@@ -115,7 +115,9 @@ enum Look {
 /// its colours too, and gets a white background for its lines.
 fn look(image: &Image) -> Look {
     let photo_inside = match image.kind() {
-        ImageKind::Svg(svg) => contains(svg.data(), b"<image", b""),
+        // The file itself can be compressed, or have other names for its elements.
+        // So this writes the drawing that Typst has read as a new, simple SVG.
+        ImageKind::Svg(svg) => svg.tree().to_string(&Default::default()).contains("<image"),
         ImageKind::Pdf(pdf) => {
             contains(pdf.document().pdf().data().as_ref(), b"/Subtype", b"/Image")
         }
