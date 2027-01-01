@@ -422,12 +422,16 @@ fn r019_a_logo_as_png_keeps_its_contrast_a9() {
     }
 }
 
-/// A white logo cannot be seen on white paper, so also not on the black page.
+/// A white logo cannot be seen on white paper, so also not on the black page. At
+/// its own size: Typst gives a picture grey edges when it makes it smaller.
 #[test]
 fn r019_a_white_logo_becomes_black() {
-    let page = draw("#image(\"logo-white.png\", width: 300pt)", true);
+    let logo = "#set page(margin: 0pt)\n#image(\"logo-white.png\", width: 354pt)";
 
-    assert_eq!(pixels(&page).find(|pixel| *pixel != PAGE), None);
+    let light = draw(logo, false);
+    assert_eq!(pixels(&light).find(|pixel| *pixel != [255; 4]), None);
+    let dark = draw(logo, true);
+    assert_eq!(pixels(&dark).find(|pixel| *pixel != PAGE), None);
 }
 
 #[test]

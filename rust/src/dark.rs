@@ -8,7 +8,7 @@ use typst::layout::{Abs, Frame, FrameItem, GroupItem, Point, Ratio, Sides, Size,
 use typst::syntax::Span;
 use typst::visualize::{
     Color, ColorSpace, Geometry, Gradient, Image, ImageKind, Oklab, Paint, PixelEncoding,
-    PixelFormat, ProcessColorSpace, RasterImage, RatioOrAngle, Rgb,
+    PixelFormat, ProcessColorSpace, RasterFormat, RasterImage, RatioOrAngle, Rgb,
 };
 use typst_layout::Page;
 use typst_render::RenderOptions;
@@ -103,8 +103,8 @@ enum Look {
     Unchanged,
 }
 
-/// A photo keeps its colours. A drawing is inverted, because its black lines would
-/// disappear on the black page. A drawing with a photo inside keeps its colours
+/// A photo keeps its colours. A drawing or a logo is inverted, because its black
+/// lines would disappear on the black page. A drawing with a photo inside keeps its colours
 /// too, and gets a white background for its lines.
 fn look(image: &Image) -> Look {
     match image.kind() {
@@ -115,8 +115,38 @@ fn look(image: &Image) -> Look {
             Look::OnWhite
         }
         ImageKind::Svg(_) | ImageKind::Pdf(_) => Look::Inverted,
+        ImageKind::Raster(picture) if is_logo(picture) => Look::Inverted,
         ImageKind::Raster(_) => Look::Unchanged,
     }
+}
+
+/// Whether a PNG, GIF or WebP is a logo: it has a transparent background and few
+/// colours. A photo that is cut out has a transparent background too, but many
+/// colours.
+fn is_logo(picture: &RasterImage) -> bool {
+    let pixels = picture.dynamic();
+    let is_file = matches!(picture.format(), RasterFormat::Exchange(_));
+    if !is_file || !pixels.color().has_alpha() {
+        return false;
+    }
+    let (mut all, mut transparent, mut opaque) = (0_u64, 0, 0);
+    // How often each colour occurs. Nearly equal colours count as one: 64 steps
+    // of red, green and blue.
+    let mut count = vec![0_u64; 64 * 64 * 64];
+    for pixel in pixels.to_rgba8().pixels() {
+        let [red, green, blue, visible] = pixel.0;
+        all += 1;
+        if visible < 26 {
+            transparent += 1;
+        } else if visible >= 250 {
+            opaque += 1;
+            let [red, green, blue] = [red, green, blue].map(|part| usize::from(part / 4));
+            count[(red * 64 + green) * 64 + blue] += 1;
+        }
+    }
+    count.sort_unstable();
+    let common: u64 = count.iter().rev().take(8).sum();
+    opaque > 0 && transparent * 10 >= all && common * 4 >= opaque * 3
 }
 
 /// Whether a file has these two texts after each other. There can be spaces or
