@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typst_writer/editor/editor.dart';
 import 'package:typst_writer/page/paper_view.dart';
+import 'package:typst_writer/window/components.dart';
 
 import '../window/window_tester.dart';
 import 'fake_paper.dart';
@@ -100,7 +101,8 @@ void main() {
       'a click on the button for the real colours': (window) async {
         setComputer(window.tester, dark: true);
         await window.wait(milliseconds: 1000);
-        await click(window, window.button('Show real colours'));
+        // Not by its name, which changes with every click.
+        await click(window, find.byType(ColoursButton));
       },
       'a click on the notice': (window) => click(window, find.text(notice)),
       'a click on the error': (window) => click(window, find.text('an error')),
