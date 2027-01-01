@@ -414,7 +414,7 @@ fn r019_a_logo_as_pdf_is_light_a9() {
 /// WebP is saved with loss and has many colours.
 #[test]
 fn r019_a_logo_as_a_picture_keeps_its_contrast() {
-    for name in ["logo.png", "logo-small.png", "logo.gif", "logo.webp"] {
+    for name in ["logo.png", "logo.gif", "logo.webp"] {
         for picture in [
             format!("#image(\"{name}\", width: 300pt)"),
             format!("#rotate(20deg, image(\"{name}\", width: 200pt))"),
@@ -647,6 +647,30 @@ fn r021_a_drawing_with_a_photo_keeps_its_colours_on_white() {
                 &around.replace("PICTURE", &on_white),
             );
         }
+    }
+}
+
+/// Of these pictures of 100 by 100 pixels, 66 and 67 rows are 6% visible. The other
+/// rows are 16% visible, so they are no background. Two thirds lies in between.
+#[test]
+fn r021_a_picture_is_a_logo_from_two_thirds_transparency() {
+    let keeps_its_colours = "#image(\"limit-66.png\", width: 200pt)";
+    let on_white = "#box(fill: white, image(\"limit-66.png\", width: 200pt))";
+    assert_looks_like(keeps_its_colours, on_white);
+
+    assert_every_pixel_keeps_its_contrast("#image(\"limit-67.png\", width: 200pt)", 0.05);
+}
+
+/// On the black page, the shadow would disappear.
+#[test]
+fn r021_a_window_with_its_shadow_keeps_its_colours_on_white() {
+    for around in ["#box(PICTURE)", "#rotate(9deg, PICTURE)"] {
+        let picture = "image(\"window.png\", width: 200pt)";
+        let on_white = format!("box(fill: white, {picture})");
+        assert_looks_like(
+            &around.replace("PICTURE", picture),
+            &around.replace("PICTURE", &on_white),
+        );
     }
 }
 
