@@ -661,6 +661,23 @@ fn r021_a_drawing_with_a_photo_keeps_its_colours_on_white() {
     }
 }
 
+/// Checks that this drawing has its own colours, on a white rectangle.
+fn assert_is_on_white(drawing: &str) {
+    let picture = format!("image({drawing}, width: 200pt)");
+    assert_looks_like(
+        &format!("#{picture}"),
+        &format!("#box(fill: white, {picture})"),
+    );
+}
+
+/// The same drawing, but its elements have another name, or it is compressed.
+#[test]
+fn r021_a_photo_is_found_in_every_kind_of_svg() {
+    for name in ["poster-prefix.svg", "poster.svgz"] {
+        assert_is_on_white(&format!("\"{name}\""));
+    }
+}
+
 /// Only a transparent background together with few colours makes a logo. The cut
 /// out photo has many colours, and the screenshot has no transparent background.
 #[test]
