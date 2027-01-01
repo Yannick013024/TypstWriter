@@ -101,9 +101,10 @@ A link: #link("https://example.com", underline(text(blue)[an example])), a footn
   [SVG], [PDF],
   image("chart.svg", width: 190pt),
   rotate(-10deg, image("logo.png", width: 105pt)),
+  [SVG with a white background], [Logo as PNG, rotated],
   image("poster.svg", width: 190pt),
   image("screenshot.png", width: 170pt),
-  [SVG with a white background], [Logo as PNG, rotated], [SVG with a photo], [PNG with a white background],
+  [SVG with a photo], [PNG with a white background],
 )
 
 #set page(fill: rgb("#fffbe6"))
