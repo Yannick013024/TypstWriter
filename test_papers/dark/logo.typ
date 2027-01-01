@@ -7,6 +7,8 @@
 // cwebp -q 50 blend.png -o logo.webp
 // logo.gif is logo.png made smaller, with 2 colours.
 // logo-faint.png is the same in black, with every visible pixel at 59% (alpha 150).
+// logo-grey.png is the logo at 150 ppi, saved by a small Python program as grey with
+// transparency: two numbers per pixel, colour type 4 of PNG.
 //
 // The other pictures in this folder:
 // poster.typ, window.typ and limit.typ say how to make theirs.

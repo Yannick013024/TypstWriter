@@ -430,6 +430,23 @@ fn r019_a_half_transparent_logo_keeps_its_contrast() {
     assert_every_pixel_keeps_its_contrast("#image(\"logo-faint.png\", width: 300pt)", 0.035);
 }
 
+/// This file has two numbers per pixel, grey and how visible it is, instead of four.
+#[test]
+fn r019_a_grey_logo_keeps_its_contrast() {
+    assert_every_pixel_keeps_its_contrast("#image(\"logo-grey.png\", width: 300pt)", 0.05);
+}
+
+/// A picture of 10 by 10 pixels without a file: 7 transparent rows and 3 black ones.
+#[test]
+fn r019_a_logo_made_of_pixel_values_keeps_its_contrast() {
+    let logo = "#image(
+  bytes((0, 0, 0, 0) * 70 + (0, 0, 0, 255) * 30),
+  format: (encoding: \"rgba8\", width: 10, height: 10),
+  width: 200pt,
+)";
+    assert_every_pixel_keeps_its_contrast(logo, 0.05);
+}
+
 /// A white logo cannot be seen on white paper, so also not on the black page. At
 /// its own size: Typst gives a picture grey edges when it makes it smaller.
 #[test]
