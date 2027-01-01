@@ -144,26 +144,25 @@ fn is_logo(picture: &RasterImage) -> bool {
     if !is_file || !pixels.color().has_alpha() {
         return false;
     }
-    let (mut all, mut transparent, mut opaque) = (0_u64, 0, 0);
+    let (mut all, mut shown) = (0_u64, 0);
     // How often each colour occurs. Nearly equal colours count as one: 64 steps
     // of red, green and blue.
     let mut count = vec![0_u64; 64 * 64 * 64];
     for pixel in pixels.to_rgba8().pixels() {
         let [red, green, blue, visible] = pixel.0;
         all += 1;
-        if visible < 26 {
-            transparent += 1;
-        } else if visible >= 250 {
-            opaque += 1;
+        // Less than 10% visible is background.
+        if visible >= 26 {
+            shown += 1;
             let [red, green, blue] = [red, green, blue].map(|part| usize::from(part / 4));
             count[(red * 64 + green) * 64 + blue] += 1;
         }
     }
     // At least 5% is background, more than the round corners of a screenshot. The 8
-    // most common colours fill at least 75% of the opaque part.
+    // most common colours fill at least 75% of the rest.
     count.sort_unstable();
     let common: u64 = count.iter().rev().take(8).sum();
-    opaque > 0 && transparent * 20 >= all && common * 4 >= opaque * 3
+    shown > 0 && (all - shown) * 20 >= all && common * 4 >= shown * 3
 }
 
 /// Whether a file has these two texts after each other. There can be spaces or
