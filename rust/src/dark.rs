@@ -13,9 +13,11 @@ use typst::visualize::{
 use typst_layout::Page;
 use typst_render::RenderOptions;
 
-/// The most pixels in the width or height of an SVG or PDF. Typst enlarges a
-/// picture that needs more. A page on the screen is seldom larger than this.
-const MAX_PIXELS: f64 = 4096.0;
+/// The page on the screen.
+struct Screen {
+    size: Size,
+    pixels_per_point: f64,
+}
 
 /// The dark versions of the colours in drawings. The app draws a page again after
 /// every edit, and calculating a colour is slow. The room is reserved at once,
@@ -41,28 +43,33 @@ pub fn dark_page(page: &Page, pixels_per_point: f64) -> Page {
     let mut fill = page.fill_or_white().unwrap_or(Color::WHITE.into());
     darken(&mut fill);
     dark.fill = Smart::Custom(Some(fill));
-    dark.frame = dark_frame(&page.frame, pixels_per_point);
+    let screen = Screen {
+        size: page.frame.size(),
+        pixels_per_point,
+    };
+    dark.frame = dark_frame(&page.frame, Transform::identity(), &screen);
     dark
 }
 
-/// A frame is a list of things on the page, each with its place.
-fn dark_frame(frame: &Frame, pixels_per_point: f64) -> Frame {
+/// A frame is a list of things on the page, each with its place. A group in it
+/// has a frame of its own, and can be moved, enlarged or rotated: a `Transform`.
+/// This one tells where the frame is on the page.
+fn dark_frame(frame: &Frame, place: Transform, screen: &Screen) -> Frame {
     let mut dark = Frame::new(frame.size(), frame.kind());
-    for (place, item) in frame.items() {
-        dark.push(*place, dark_item(item, pixels_per_point));
+    for (point, item) in frame.items() {
+        // First the own place of the item, then the place of the frame.
+        let place = place.pre_concat(Transform::translate(point.x, point.y));
+        dark.push(*point, dark_item(item, place, screen));
     }
     dark
 }
 
-fn dark_item(item: &FrameItem, pixels_per_point: f64) -> FrameItem {
+fn dark_item(item: &FrameItem, place: Transform, screen: &Screen) -> FrameItem {
     let mut dark = item.clone();
     // `&mut dark` lets the lines below change the copy itself.
     match &mut dark {
         FrameItem::Group(group) => {
-            // A group can be enlarged or rotated. This is how Typst calculates
-            // the size of a picture in it.
-            let enlarged = group.transform.sx.get().hypot(group.transform.kx.get());
-            group.frame = dark_frame(&group.frame, pixels_per_point * enlarged);
+            group.frame = dark_frame(&group.frame, place.pre_concat(group.transform), screen);
         }
         FrameItem::Text(text) => {
             darken(&mut text.fill);
@@ -78,42 +85,41 @@ fn dark_item(item: &FrameItem, pixels_per_point: f64) -> FrameItem {
                 darken(&mut line.paint);
             }
         }
-        FrameItem::Image(image, size, _) => {
-            let visible = size.x.min(size.y).to_pt() * pixels_per_point > 0.0;
-            match image.kind() {
-                ImageKind::Svg(_) | ImageKind::Pdf(_) if visible => {
-                    (*image, *size) = dark_drawing(image, *size, pixels_per_point);
-                }
-                // `Raster` is a photo, which keeps its colours.
-                _ => {}
+        FrameItem::Image(image, size, _) => match image.kind() {
+            ImageKind::Svg(_) | ImageKind::Pdf(_) => {
+                // Without a visible part, the drawing can stay as it is.
+                return dark_drawing(item, *size, place, screen).unwrap_or(dark);
             }
-        }
+            // `Raster` is a photo, which keeps its colours.
+            _ => {}
+        },
         _ => {}
     }
     dark
 }
 
-/// Draws an SVG or PDF alone on a transparent page, and makes a picture of it
-/// with inverted pixels. Also gives the size of that picture: up to one pixel
-/// larger, because half a pixel would make Typst stretch it, and less sharp.
-fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> (Image, Size) {
-    let longest = size.x.max(size.y).to_pt();
-    let pixels_per_point = pixels_per_point.min(MAX_PIXELS / longest);
-    // A little less than whole, because Typst rounds up after calculating.
-    let whole = |length: Abs| {
-        let pixels = (length.to_pt() * pixels_per_point).ceil();
-        Abs::pt((pixels - 0.01) / pixels_per_point)
-    };
-    let whole_size = Size::new(whole(size.x), whole(size.y));
-    let mut frame = Frame::hard(whole_size);
-    let item = FrameItem::Image(drawing.clone(), size, Span::detached());
-    frame.push(Point::zero(), item);
-    let page = page_with(frame);
+/// Lets Typst draw an SVG or PDF alone on a transparent page, at its own place,
+/// and makes a picture of it with inverted pixels. Only of the part that is on
+/// the page, because an enlarged drawing would need much memory. Gives nothing if
+/// no part of it is.
+fn dark_drawing(
+    drawing: &FrameItem,
+    size: Size,
+    place: Transform,
+    screen: &Screen,
+) -> Option<FrameItem> {
+    let (start, part) = visible_part(size, place, screen)?;
+    let back = place.invert()?;
+    let mut group = GroupItem::new(Frame::soft(size));
+    group.frame.push(Point::zero(), drawing.clone());
+    group.transform = place.post_concat(Transform::translate(-start.x, -start.y));
+    let mut frame = Frame::hard(part);
+    frame.push(Point::zero(), FrameItem::Group(group));
     let options = RenderOptions {
-        pixel_per_pt: pixels_per_point.into(),
+        pixel_per_pt: screen.pixels_per_point.into(),
         ..Default::default()
     };
-    let drawn = typst_render::render(&page, &options);
+    let drawn = typst_render::render(&page_with(frame), &options);
 
     let mut pixels = Vec::new();
     let mut known = KNOWN.lock().unwrap();
@@ -136,8 +142,36 @@ fn dark_drawing(drawing: &Image, size: Size, pixels_per_point: f64) -> (Image, S
         height: drawn.height(),
     };
     // Only fails if the number of pixels does not fit the size.
-    let picture = RasterImage::plain(Bytes::new(pixels), format).unwrap();
-    (Image::plain(picture), whole_size)
+    let picture = Image::plain(RasterImage::plain(Bytes::new(pixels), format).unwrap());
+
+    // The picture is already enlarged and rotated, so `back` undoes `place`.
+    let mut group = GroupItem::new(Frame::soft(part));
+    let picture = FrameItem::Image(picture, part, Span::detached());
+    group.frame.push(start, picture);
+    group.transform = back;
+    Some(FrameItem::Group(group))
+}
+
+/// The part of the page with this drawing in it: where it starts, and its size. It
+/// is a whole number of pixels, so that Typst does not stretch the picture.
+fn visible_part(size: Size, place: Transform, screen: &Screen) -> Option<(Point, Size)> {
+    let corners = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)]
+        .map(|(x, y)| Point::new(size.x * x, size.y * y).transform(place));
+    let pixels = screen.pixels_per_point;
+    // Does the same for the width and for the height.
+    let range = |corners: [Abs; 4], page: Abs| {
+        let first = corners.into_iter().fold(page, Abs::min).max(Abs::zero());
+        let last = corners.into_iter().fold(Abs::zero(), Abs::max).min(page);
+        let first = (first.to_pt() * pixels).floor();
+        // One pixel extra, because Typst is not exact in the last one.
+        let last = (last.to_pt() * pixels).ceil() + 1.0;
+        // A little less than whole, because Typst rounds up after calculating.
+        let length = Abs::pt((last - first - 0.2) / pixels);
+        (last - first > 1.0).then_some((Abs::pt(first / pixels), length))
+    };
+    let (left, width) = range(corners.map(|corner| corner.x), screen.size.x)?;
+    let (top, height) = range(corners.map(|corner| corner.y), screen.size.y)?;
+    Some((Point::new(left, top), Size::new(width, height)))
 }
 
 /// A transparent page with only these things on it.
