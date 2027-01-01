@@ -9,7 +9,7 @@ use typst::syntax::Span;
 use typst::utils::hash128;
 use typst::visualize::{
     Color, ColorSpace, Geometry, Gradient, Image, ImageKind, Oklab, Paint, PixelEncoding,
-    PixelFormat, ProcessColorSpace, RasterFormat, RasterImage, RatioOrAngle, Rgb,
+    PixelFormat, ProcessColorSpace, RasterImage, RatioOrAngle, Rgb,
 };
 use typst_layout::Page;
 use typst_render::RenderOptions;
@@ -139,8 +139,7 @@ fn remembered_look(image: &Image) -> Look {
 /// light page. Without any, white would only give a rotated picture light edges.
 fn raster_look(picture: &RasterImage) -> Look {
     let pixels = picture.dynamic();
-    let is_file = matches!(picture.format(), RasterFormat::Exchange(_));
-    if !is_file || !pixels.color().has_alpha() {
+    if !pixels.color().has_alpha() {
         return Look::Unchanged;
     }
     let (mut all, mut hidden, mut opaque) = (0_u64, 0, 0);
