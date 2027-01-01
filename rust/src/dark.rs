@@ -144,9 +144,11 @@ fn is_logo(picture: &RasterImage) -> bool {
             count[(red * 64 + green) * 64 + blue] += 1;
         }
     }
+    // At least 5% is background, more than the round corners of a screenshot. The 8
+    // most common colours fill at least 75% of the opaque part.
     count.sort_unstable();
     let common: u64 = count.iter().rev().take(8).sum();
-    opaque > 0 && transparent * 10 >= all && common * 4 >= opaque * 3
+    opaque > 0 && transparent * 20 >= all && common * 4 >= opaque * 3
 }
 
 /// Whether a file has these two texts after each other. There can be spaces or

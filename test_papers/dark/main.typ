@@ -86,7 +86,7 @@ A link: #link("https://example.com", underline(text(blue)[an example])), a footn
   [PNG], [PNG, rotated], [JPG, round corners],
   image("landscape.gif", width: 105pt),
   image("landscape.webp", width: 105pt),
-  image("glass.png", width: 80pt),
+  image("faded.png", width: 80pt),
   [GIF], [WebP], [PNG, half transparent],
 )
 
@@ -100,8 +100,10 @@ A link: #link("https://example.com", underline(text(blue)[an example])), a footn
   image("logo.pdf", width: 170pt),
   [SVG], [PDF],
   image("chart.svg", width: 190pt),
-  rotate(-10deg, image("logo.svg", width: 105pt)),
-  [SVG with a white background], [SVG, rotated],
+  rotate(-10deg, image("logo.png", width: 105pt)),
+  image("poster.svg", width: 190pt),
+  image("screenshot.png", width: 170pt),
+  [SVG with a white background], [Logo as PNG, rotated], [SVG with a photo], [PNG with a white background],
 )
 
 #set page(fill: rgb("#fffbe6"))
