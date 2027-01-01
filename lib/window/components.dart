@@ -125,11 +125,9 @@ class ColoursButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => M3EIconButton(
-    icon: const Icon(M3EIcons.light_mode),
-    selectedIcon: const Icon(M3EIcons.dark_mode),
+    icon: Icon(isOn ? M3EIcons.dark_mode : M3EIcons.light_mode),
     variant: M3EIconButtonVariant.tonal,
     tooltip: name,
-    isSelected: isOn,
     onPressed: onPressed,
   );
 }

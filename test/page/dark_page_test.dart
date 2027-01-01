@@ -117,6 +117,8 @@ void main() {
       expect(button.toSet().length, greaterThan(2), reason: 'an icon');
       expect(_different(button, settings), 0, reason: shown);
       await window.click(window.button('Show real colours'));
+      // Under the mouse, every button is a bit lighter. So to an empty place.
+      await window.clickAt(const Offset(500, 30));
     }
   });
 
