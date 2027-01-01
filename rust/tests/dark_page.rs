@@ -411,7 +411,7 @@ fn r019_a_logo_as_pdf_is_light_a9() {
 }
 
 /// Black lines on a transparent background would disappear on the black page. The
-/// small one is 142 pixels wide, and has many nearly equal colours.
+/// WebP is saved with loss and has many colours.
 #[test]
 fn r019_a_logo_as_a_picture_keeps_its_contrast() {
     for name in ["logo.png", "logo-small.png", "logo.gif", "logo.webp"] {

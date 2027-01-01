@@ -4,10 +4,13 @@
 // typst compile --ppi 150 --input ink=white logo.typ logo-white.png
 // typst compile --ppi 150 --input page=white logo.typ screenshot.png
 // logo-small.png is logo.png made smaller, with tiny differences between its colours.
-// cwebp -lossless logo.png -o logo.webp
+// typst compile --ppi 150 --input ink=blend logo.typ blend.png
+// cwebp -q 50 blend.png -o logo.webp
 // logo.gif is logo.png made smaller, with 2 colours.
 // logo-faint.png is the same in black, with every visible pixel at 59% (alpha 150).
-#let ink = if sys.inputs.at("ink", default: "") == "white" { white } else { black }
+#let blend = gradient.linear(black, rgb("#0b5fa5"), rgb("#7a1f5c"))
+#let inks = (black: black, white: white, blend: blend)
+#let ink = inks.at(sys.inputs.at("ink", default: "black"))
 #let paper = if sys.inputs.at("page", default: "") == "white" { white }
 #set page(width: 170pt, height: 70pt, margin: 8pt, fill: paper)
 #set text(ink)
