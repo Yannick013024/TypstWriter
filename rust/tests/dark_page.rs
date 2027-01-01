@@ -642,11 +642,21 @@ fn r021_a_drawing_with_a_photo_keeps_its_colours_on_white() {
     }
 }
 
+/// Only a transparent background together with few colours makes a logo. The cut
+/// out photo has many colours, and the screenshot has no transparent background.
+#[test]
+fn r021_a_cut_out_photo_and_a_screenshot_keep_their_colours() {
+    for name in ["faded.png", "screenshot.png"] {
+        let picture = format!("#rotate(9deg, image(\"{name}\", width: 200pt))");
+        assert_looks_like(&picture, &picture);
+    }
+}
+
 /// Only the middle of this picture is not transparent. Around it, the page must
 /// shine through, so there it is darker than on the light page.
 #[test]
 fn r021_a_half_transparent_photo_lets_the_dark_page_through_a8() {
-    let glass = "#set page(margin: 0pt)\n#image(\"glass.png\", width: 80pt)";
+    let glass = "#set page(margin: 0pt)\n#image(\"faded.png\", width: 80pt)";
     let [light, dark] = [false, true].map(|dark| {
         let page = draw(glass, dark);
         move |x: usize, y: usize| pixels(&page).nth(y * page.width as usize + x).unwrap()
