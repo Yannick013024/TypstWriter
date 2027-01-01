@@ -678,6 +678,26 @@ fn r021_a_photo_is_found_in_every_kind_of_svg() {
     }
 }
 
+/// A photo of one red pixel.
+const DOT: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mM4oaEBAALUARk7rVwIAAAAAElFTkSuQmCC";
+
+/// These drawings have the word, but nobody sees a photo in them.
+#[test]
+fn r019_a_drawing_that_only_mentions_a_photo_is_inverted() {
+    for mention in [
+        "<!-- <image href='landscape.png'/> -->",
+        "<text y='90'>&lt;image</text>",
+        &format!("<defs><image id='a' width='9' height='9' href='{DOT}'/></defs>"),
+    ] {
+        let svg = format!(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'>\
+            {mention}<rect x='10' y='20' width='80' height='20'/></svg>"
+        );
+        let image = format!("#image(bytes(\"{svg}\"), width: 300pt)");
+        assert_every_pixel_keeps_its_contrast(&image, 0.05);
+    }
+}
+
 /// Only a transparent background together with few colours makes a logo. The cut
 /// out photo has many colours, and the screenshot has no transparent background.
 #[test]
