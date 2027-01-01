@@ -424,6 +424,12 @@ fn r019_a_logo_as_a_picture_keeps_its_contrast() {
     }
 }
 
+/// A faint logo has no pixel that is completely visible.
+#[test]
+fn r019_a_half_transparent_logo_keeps_its_contrast() {
+    assert_every_pixel_keeps_its_contrast("#image(\"logo-faint.png\", width: 300pt)", 0.035);
+}
+
 /// A logo that nearly fills its picture has little background. Of this picture,
 /// with one shade of red, only 8% is transparent.
 #[test]
