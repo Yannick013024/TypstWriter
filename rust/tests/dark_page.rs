@@ -664,7 +664,7 @@ fn r021_a_drawing_with_a_photo_keeps_its_colours_on_white() {
 }
 
 /// Only a transparent background together with few colours makes a logo. The cut
-/// out photos have many colours: in `cut-out.png`, the 8 most common ones fill 68%.
+/// out photos have many colours: in `cut-out.png`, the 8 most common ones fill 67%.
 /// The screenshot has no transparent background.
 #[test]
 fn r021_a_cut_out_photo_and_a_screenshot_keep_their_colours() {
