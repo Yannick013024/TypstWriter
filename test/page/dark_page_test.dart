@@ -175,25 +175,27 @@ void main() {
     await expectPage(dark: true);
   });
 
-  for (final (language, name) in const [
-    ('en', 'Show real colours'),
-    ('nl', 'Toon echte kleuren'),
+  for (final (language, sun, moon) in const [
+    ('en', 'Show real colours', 'Show in dark mode'),
+    ('nl', 'Toon echte kleuren', 'Toon in donkere modus'),
   ]) {
     testWindow(
-      'R-015, R-020: a screen reader hears an ordinary button in $language',
+      'R-015, R-020: the button says what a click gives in $language',
       dark: true,
       languages: [Locale(language)],
       (window) async {
         final screenReader = window.tester.ensureSemantics();
-        for (final shown in ['the dark page', 'the real colours']) {
+        for (final (now, next) in [(sun, moon), (moon, sun)]) {
+          expect(window.allTexts, contains(now));
+          expect(window.allTexts, isNot(contains(next)));
+          expect(window.button(now), findsOneWidget, reason: 'the tooltip');
           final button = window.tester
-              .getSemantics(find.bySemanticsLabel(name).first)
+              .getSemantics(find.bySemanticsLabel(now).first)
               .getSemanticsData()
               .flagsCollection;
-          expect(window.allTexts, contains(name));
           expect(button.isButton, true);
-          expect(button.isSelected, Tristate.none, reason: shown);
-          await window.click(window.button(name));
+          expect(button.isSelected, Tristate.none);
+          await window.click(window.button(now));
         }
         screenReader.dispose();
       },
