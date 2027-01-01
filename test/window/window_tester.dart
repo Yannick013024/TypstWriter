@@ -135,6 +135,12 @@ class Pixels {
     return Color((rgba & 0xFF) << 24 | rgba >> 8);
   }
 
+  /// Every pixel of [area], row by row.
+  List<Color> within(Rect area) => [
+    for (var y = area.top; y < area.bottom; y++)
+      for (var x = area.left; x < area.right; x++) at(Offset(x, y)),
+  ];
+
   /// The contrast between a text and its background: the two colours that fill
   /// most of [area]. Every letter must be a square, so not with Roboto.
   double contrast(Rect area) {

@@ -101,6 +101,25 @@ void main() {
     }
   });
 
+  testWindow('R-020: the button looks the same as the settings button', (
+    window,
+  ) async {
+    await window.answer();
+    setComputer(window.tester, dark: true);
+    await window.wait(milliseconds: 1000);
+    // Every icon is a square in this test, so every pixel must be the same.
+    for (final shown in ['the dark page', 'the real colours']) {
+      final picture = await takePicture(window.tester);
+      final [button, settings] = [
+        for (final name in ['Show real colours', 'Settings'])
+          picture.within(window.tester.getRect(window.button(name))),
+      ];
+      expect(button.toSet().length, greaterThan(2), reason: 'an icon');
+      expect(_different(button, settings), 0, reason: shown);
+      await window.click(window.button('Show real colours'));
+    }
+  });
+
   testWindow('R-020, A10: real colours, then scroll and type', dark: true, (
     window,
   ) async {
@@ -159,22 +178,32 @@ void main() {
     ('nl', 'Toon echte kleuren'),
   ]) {
     testWindow(
-      'R-015, R-020: a screen reader hears the button and its state in $language',
+      'R-015, R-020: a screen reader hears an ordinary button in $language',
       dark: true,
       languages: [Locale(language)],
       (window) async {
         final screenReader = window.tester.ensureSemantics();
-        Tristate state() => window.tester
-            .getSemantics(find.bySemanticsLabel(name).first)
-            .getSemanticsData()
-            .flagsCollection
-            .isSelected;
-        expect(window.allTexts, contains(name));
-        expect(state(), Tristate.isFalse);
-        await window.click(window.button(name));
-        expect(state(), Tristate.isTrue);
+        for (final shown in ['the dark page', 'the real colours']) {
+          final button = window.tester
+              .getSemantics(find.bySemanticsLabel(name).first)
+              .getSemanticsData()
+              .flagsCollection;
+          expect(window.allTexts, contains(name));
+          expect(button.isButton, true);
+          expect(button.isSelected, Tristate.none, reason: shown);
+          await window.click(window.button(name));
+        }
         screenReader.dispose();
       },
     );
   }
+}
+
+/// How many pixels of these two parts of the window differ.
+int _different(List<Color> one, List<Color> other) {
+  expect(one.length, other.length);
+  return [
+    for (var i = 0; i < one.length; i++)
+      if (one[i] != other[i]) i,
+  ].length;
 }
