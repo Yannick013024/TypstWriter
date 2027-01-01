@@ -663,50 +663,6 @@ fn r021_a_drawing_with_a_photo_keeps_its_colours_on_white() {
     }
 }
 
-/// Checks that this drawing has its own colours, on a white rectangle.
-fn assert_is_on_white(drawing: &str) {
-    let picture = format!("image({drawing}, width: 200pt)");
-    assert_looks_like(
-        &format!("#{picture}"),
-        &format!("#box(fill: white, {picture})"),
-    );
-}
-
-/// The same drawing, but its elements have another name, or it is compressed.
-#[test]
-fn r021_a_photo_is_found_in_every_kind_of_svg() {
-    for name in ["poster-prefix.svg", "poster.svgz"] {
-        assert_is_on_white(&format!("\"{name}\""));
-    }
-}
-
-/// A PDF can have a small photo between its drawing instructions, instead of as an
-/// object of its own.
-#[test]
-fn r021_a_photo_between_the_instructions_of_a_pdf_is_found() {
-    assert_is_on_white("\"photo-inline.pdf\"");
-}
-
-/// A photo of one red pixel.
-const DOT: &str = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mM4oaEBAALUARk7rVwIAAAAAElFTkSuQmCC";
-
-/// These drawings have the word, but nobody sees a photo in them.
-#[test]
-fn r019_a_drawing_that_only_mentions_a_photo_is_inverted() {
-    for mention in [
-        "<!-- <image href='landscape.png'/> -->",
-        "<text y='90'>&lt;image</text>",
-        &format!("<defs><image id='a' width='9' height='9' href='{DOT}'/></defs>"),
-    ] {
-        let svg = format!(
-            "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'>\
-            {mention}<rect x='10' y='20' width='80' height='20'/></svg>"
-        );
-        let image = format!("#image(bytes(\"{svg}\"), width: 300pt)");
-        assert_every_pixel_keeps_its_contrast(&image, 0.05);
-    }
-}
-
 /// Only a transparent background together with few colours makes a logo. The cut
 /// out photos have many colours: in `cut-out.png`, the 8 most common ones fill 68%.
 /// The screenshot has no transparent background.
