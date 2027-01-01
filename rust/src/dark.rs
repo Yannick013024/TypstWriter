@@ -8,7 +8,7 @@ use typst::layout::{Abs, Frame, FrameItem, GroupItem, Point, Ratio, Sides, Size,
 use typst::syntax::Span;
 use typst::utils::hash128;
 use typst::visualize::{
-    Color, ColorSpace, Geometry, Gradient, Image, ImageKind, Oklab, Paint, PixelEncoding,
+    Color, ColorSpace, Geometry, Gradient, Image, ImageKind, Oklab, Paint, PdfImage, PixelEncoding,
     PixelFormat, ProcessColorSpace, RasterFormat, RasterImage, RatioOrAngle, Rgb,
 };
 use typst_layout::Page;
@@ -120,6 +120,7 @@ fn look(image: &Image) -> Look {
         ImageKind::Svg(svg) => svg.tree().to_string(&Default::default()).contains("<image"),
         ImageKind::Pdf(pdf) => {
             contains(pdf.document().pdf().data().as_ref(), b"/Subtype", b"/Image")
+                || has_inline_photo(pdf)
         }
         ImageKind::Raster(picture) if is_logo(picture) => return Look::Inverted,
         ImageKind::Raster(_) => return Look::Unchanged,
@@ -166,6 +167,19 @@ fn is_logo(picture: &RasterImage) -> bool {
     count.sort_unstable();
     let common: u64 = count.iter().rev().take(8).sum();
     opaque > 0 && transparent * 20 >= all && common * 4 >= opaque * 3
+}
+
+/// Whether the page of this PDF has a small photo between its drawing instructions.
+/// These can be compressed, so the file itself does not show it.
+fn has_inline_photo(pdf: &PdfImage) -> bool {
+    let mut instructions = pdf.page().operations();
+    while let Some(instruction) = instructions.next() {
+        // "Begin image".
+        if **instruction.operator == *b"BI" {
+            return true;
+        }
+    }
+    false
 }
 
 /// Whether a file has these two texts after each other. There can be spaces or
