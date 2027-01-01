@@ -7,8 +7,8 @@ use typst::foundations::{Bytes, Content, Smart};
 use typst::layout::{Abs, Frame, FrameItem, GroupItem, Point, Ratio, Sides, Size, Transform};
 use typst::syntax::Span;
 use typst::visualize::{
-    Color, ColorSpace, Gradient, Image, ImageKind, Oklab, Paint, PixelEncoding, PixelFormat,
-    ProcessColorSpace, RasterImage, RatioOrAngle, Rgb,
+    Color, ColorSpace, Geometry, Gradient, Image, ImageKind, Oklab, Paint, PixelEncoding,
+    PixelFormat, ProcessColorSpace, RasterImage, RatioOrAngle, Rgb,
 };
 use typst_layout::Page;
 use typst_render::RenderOptions;
@@ -85,17 +85,61 @@ fn dark_item(item: &FrameItem, place: Transform, screen: &Screen) -> FrameItem {
                 darken(&mut line.paint);
             }
         }
-        FrameItem::Image(image, size, _) => match image.kind() {
-            ImageKind::Svg(_) | ImageKind::Pdf(_) => {
-                // Without a visible part, the drawing can stay as it is.
-                return dark_drawing(item, *size, place, screen).unwrap_or(dark);
-            }
-            // `Raster` is a photo, which keeps its colours.
-            _ => {}
+        FrameItem::Image(image, size, _) => match look(image) {
+            // Without a visible part, the drawing can stay as it is.
+            Look::Inverted => return dark_drawing(item, *size, place, screen).unwrap_or(dark),
+            Look::OnWhite => return on_white(item, *size),
+            Look::Unchanged => {}
         },
         _ => {}
     }
     dark
+}
+
+/// How a picture looks on the dark page.
+enum Look {
+    Inverted,
+    OnWhite,
+    Unchanged,
+}
+
+/// A photo keeps its colours. A drawing is inverted, because its black lines would
+/// disappear on the black page. A drawing with a photo inside keeps its colours
+/// too, and gets a white background for its lines.
+fn look(image: &Image) -> Look {
+    match image.kind() {
+        ImageKind::Svg(svg) if contains(svg.data(), b"<image", b"") => Look::OnWhite,
+        ImageKind::Pdf(pdf)
+            if contains(pdf.document().pdf().data().as_ref(), b"/Subtype", b"/Image") =>
+        {
+            Look::OnWhite
+        }
+        ImageKind::Svg(_) | ImageKind::Pdf(_) => Look::Inverted,
+        ImageKind::Raster(_) => Look::Unchanged,
+    }
+}
+
+/// Whether a file has these two texts after each other. There can be spaces or
+/// new lines between them.
+fn contains(file: &[u8], first: &[u8], second: &[u8]) -> bool {
+    // `windows` gives every piece of this length, like a loop over `file[i:i + n]`
+    // in Python.
+    let mut pieces = file.windows(first.len()).enumerate();
+    pieces.any(|(place, piece)| {
+        piece == first
+            && file[place + first.len()..]
+                .trim_ascii_start()
+                .starts_with(second)
+    })
+}
+
+/// The picture with a white rectangle behind it.
+fn on_white(picture: &FrameItem, size: Size) -> FrameItem {
+    let mut frame = Frame::soft(size);
+    let white = Geometry::Rect(size).filled(Color::WHITE);
+    frame.push(Point::zero(), FrameItem::Shape(white, Span::detached()));
+    frame.push(Point::zero(), picture.clone());
+    FrameItem::Group(GroupItem::new(frame))
 }
 
 /// Lets Typst draw an SVG or PDF alone on a transparent page, at its own place,
