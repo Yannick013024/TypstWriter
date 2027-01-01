@@ -409,7 +409,7 @@ fn r019_a_logo_as_pdf_is_light_a9() {
 }
 
 /// Black lines on a transparent background would disappear on the black page. The
-/// small one is 142 pixels wide, so many of its pixels are a mix of colours.
+/// small one is 142 pixels wide, and has many nearly equal colours.
 #[test]
 fn r019_a_logo_as_png_keeps_its_contrast() {
     for name in ["logo.png", "logo-small.png"] {

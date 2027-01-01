@@ -1,9 +1,9 @@
 // Makes the invented logo as a PDF, and as pictures, with the official program:
 // typst compile --creation-timestamp 0 logo.typ
 // typst compile --ppi 300 logo.typ logo.png
-// typst compile --ppi 60 logo.typ logo-small.png
 // typst compile --ppi 150 --input ink=white logo.typ logo-white.png
 // typst compile --ppi 150 --input page=white logo.typ screenshot.png
+// logo-small.png is logo.png made smaller, with tiny differences between its colours.
 #let ink = if sys.inputs.at("ink", default: "") == "white" { white } else { black }
 #let paper = if sys.inputs.at("page", default: "") == "white" { white }
 #set page(width: 170pt, height: 70pt, margin: 8pt, fill: paper)
