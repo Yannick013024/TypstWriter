@@ -219,6 +219,8 @@ fn r019_every_place_in_a_gradient_keeps_its_contrast_a6() {
         "linear(black, white).sharp(5)",
         "linear(black, white).repeat(4, mirror: true)",
         "linear(..color.map.viridis)",
+        "linear(rgb(0, 0, 0, 50%), rgb(180, 100, 40, 50%))",
+        "linear(rgb(0, 0, 0, 70%), rgb(40, 80, 160, 0%))",
         "radial(yellow, purple, center: (30%, 40%))",
         "conic(white, maroon, angle: 45deg)",
     ] {
@@ -411,8 +413,8 @@ fn r019_a_logo_as_pdf_is_light_a9() {
 /// Black lines on a transparent background would disappear on the black page. The
 /// small one is 142 pixels wide, and has many nearly equal colours.
 #[test]
-fn r019_a_logo_as_png_keeps_its_contrast() {
-    for name in ["logo.png", "logo-small.png"] {
+fn r019_a_logo_as_a_picture_keeps_its_contrast() {
+    for name in ["logo.png", "logo-small.png", "logo.gif", "logo.webp"] {
         for picture in [
             format!("#image(\"{name}\", width: 300pt)"),
             format!("#rotate(20deg, image(\"{name}\", width: 200pt))"),
@@ -706,10 +708,11 @@ fn r019_a_drawing_that_only_mentions_a_photo_is_inverted() {
 }
 
 /// Only a transparent background together with few colours makes a logo. The cut
-/// out photo has many colours, and the screenshot has no transparent background.
+/// out photos have many colours: in `cut-out.png`, the 8 most common ones fill 68%.
+/// The screenshot has no transparent background.
 #[test]
 fn r021_a_cut_out_photo_and_a_screenshot_keep_their_colours() {
-    for name in ["faded.png", "screenshot.png"] {
+    for name in ["faded.png", "cut-out.png", "screenshot.png"] {
         let picture = format!("#rotate(9deg, image(\"{name}\", width: 200pt))");
         assert_looks_like(&picture, &picture);
     }
