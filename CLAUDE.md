@@ -8,7 +8,7 @@ Constitution (spec/mission.md, spec/tech-stack.md, spec/roadmap.md):
 - Written once by workflow:setup-constitution. After that, only altered.
 - Never regenerate or replace a whole file. Edit only the lines that change.
 - Show every change as old → new with a reason, and write it only after the programmer approves.
-- Changes are normally made in workflow:take-user-wishes, workflow:spec and workflow:replanning, and after a Stop task in workflow:implementation.
+- Changes are normally made in workflow:take-user-wishes, workflow:spec and workflow:replanning.
 - Exception: a phase status in roadmap.md may be updated without approval.
 
 Branches:
