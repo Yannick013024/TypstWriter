@@ -50,7 +50,9 @@ Goal: you write in a real window with menus, in light or dark mode, and search y
 Features:
 1. Material 3 Expressive window in light and dark mode, with menus in Dutch and English
 2. Dark page with a button for the real colours (depends on: 1)
-3. Search bar with replace, undo and redo buttons, and Page Up and Page Down (depends on: 1)
+3. Search bar (depends on: 1)
+4. Replace in the search bar (depends on: 3)
+5. Undo and redo buttons, and Page Up and Page Down (depends on: 1)
 
 Requirements:
 - R-014 (W-013): The window MUST use Material 3 Expressive components on all three platforms.
@@ -145,6 +147,7 @@ Features:
 1. Click in the page and see a typed letter immediately, and let the page scroll along with the cursor in the editor
 2. Type, delete, and make text bold or italic in the page, with one undo history for both sides (depends on: 1)
 3. Safe behaviour at references, maths, quotation marks and generated text (depends on: 1)
+4. Search in the page (depends on: 1)
 
 Requirements:
 - R-036 (W-003): A letter typed in the page MUST be visible within 50 ms.
@@ -167,6 +170,8 @@ Requirements:
   Accepted when: after placing the cursor in a paragraph on page 50 of the 200-page paper, that paragraph is visible in the page.
 - R-124 (W-026): The user MUST be able to turn scrolling along off.
   Accepted when: after turning it off, the page stays in place when the cursor moves, also after a restart.
+- R-129 (W-035): The search bar MUST search the page if the user last clicked in the page.
+  Accepted when: after a click in the page, a word that occurs 5 times there gives 5, and Enter shows each one in turn.
 
 ## Phase 6: Inserting
 Status: todo

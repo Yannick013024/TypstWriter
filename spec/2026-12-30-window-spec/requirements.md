@@ -14,6 +14,26 @@ Facts the builder needs:
 - Page Up and Page Down do nothing in `re_editor`.
 - macOS can send `ˆ` instead of `^` for a dead key. The correction works only in the editor, not in a search field.
 
+### Feature 3: Search bar
+
+Found on 2027-01-02, in a trial with `re_editor` 0.10.0 and the 200-page paper, and in the source code. Drawing the marks in the editor was not tried yet:
+
+- Finding 66,797 matches of `e` takes 22 ms. So counting after every letter in the editor is too slow.
+- A match never runs over two lines. So each visible line can find its own marks while it is drawn, without a list of places.
+- `forceRepaint` is needed to draw the marks again, as for underlines. A mark and an underline can overlap.
+- `M3ETextField` drops the keyboard focus at a click outside it, and has fixed English names for its clear button and its counter. Do not use those two.
+
+### Feature 4: Replace in the search bar
+
+- New text and a new cursor must be set in one step (`CodeLineEditingValue`). If the old cursor does not exist in the new text, `Editing` throws a RangeError, and the change is missing from undo.
+- 50 times "Replace all" in the 200-page paper needs about 65 MB for undo, and 5,000 ordinary steps about 24 MB. No limit is needed.
+
+### Feature 5: Undo and redo buttons, Page Up and Page Down
+
+- Scrolling by the height of the editor minus 20 pixels worked with long wrapped lines: 523 presses in both directions, without skipped text. Use `CodeScrollController` for the scrolling.
+- `indicatorBuilder` gives the visible lines, and `CodeLineRenderParagraph.getPosition` the letter at a height in such a line. Placing the cursor this way was not tried yet.
+- The toolbar has room for 5 buttons at a width of 400. The title is then cut off.
+
 ## In scope
 
 | ID | Requirement | Details for this phase |
@@ -26,10 +46,10 @@ Facts the builder needs:
 | R-019 | The page turns dark together with the app | Text, lines, shapes and background are inverted by one rule |
 | R-020 | One button shows the real colours of the page | Only visible in dark mode. Stays on until the next click, for every page |
 | R-021 | The dark page does not change photos | PNG, JPG, GIF and WebP, and an SVG or PDF with a photo inside. Inverted are only an SVG or PDF without a photo, and a PNG, GIF or WebP that is at least two thirds transparent, such as a logo |
-| R-120 | Find text with Cmd+F, or Ctrl+F on Windows and Linux | "2 of 5", a button for upper and lower case, Enter and Shift+Enter, Esc |
+| R-120 | Find text with Cmd+F, or Ctrl+F on Windows and Linux | Feature 3: a bar above the editor with "2 of 5", previous and next, Enter and Shift+Enter, and Esc. A search button in the toolbar, and "Find…" in the Edit menu of the Mac. Feature 4: a button for upper and lower case |
 | R-125 | Replace found text, one at a time or all at once | One undo brings back everything after "Replace all" |
-| R-126 | Page Up and Page Down | Moves the cursor and the view by one screen |
-| R-127 | Undo and redo as buttons, and Ctrl+Y on Windows | Grey when there is nothing to undo or redo |
+| R-126 | Page Up and Page Down | Moves the cursor and the view by one screen, less about one line. On the first or last screen, the cursor goes to the first or last line |
+| R-127 | Undo and redo as buttons, and Ctrl+Y on Windows | Grey when there is nothing to undo or redo. Ctrl+Y also works on Linux |
 | R-128 | The accent colour of the computer as the main colour | A switch in the menu turns it off. The app then uses its own colour |
 
 ## Out of scope
@@ -37,7 +57,9 @@ Facts the builder needs:
 - Opening, saving, recovery and PDF export: phase 3. So is R-022: dark mode does not change the file or the PDF.
 - Colours for Typst code, and underlined errors: phase 4.
 - Keeping the chosen language, mode and accent colour after a restart (R-119), and a settings page: phase 12.
-- Searching with patterns (regular expressions), and searching in the page on the right.
+- Searching with patterns (regular expressions).
+- Searching in the page on the right (R-129): phase 5.
+- Selecting with Shift+Page Up and Shift+Page Down.
 
 ## Decisions
 
@@ -69,3 +91,13 @@ Facts the builder needs:
 | A screen reader says which menu line is chosen, but reads each name twice | The double names come from the package. Solving that moves the check marks | Solving both, or neither |
 | The app opens the path of a `.typ` file, and no longer a folder. The five tests of the folder search were removed for that reason | In phase 3 the user chooses a file, so searching a folder for `main.typ` is not needed | Searching the folder for `main.typ`, as in phase 1 |
 | `material_3_expressive` stays behind our own layer in `lib/window/` | If it fails, `material_ui` replaces it in one place | Using it directly everywhere |
+| The search bar stands above the editor. It is at least 320 wide, and then lies partly over the page. What does not fit goes to a next row. If the bar is higher than half the window, it scrolls | Decision of the programmer (2027-01-02): it searches the code now, and the page from phase 5 on | One bar over the whole window |
+| A match is yellow (`#ffe58a`, dark `#5c4a00`) and the current one orange (`#ffb870`, dark `#8f4a00`) | Decision of the programmer (2027-01-02). The contrast with the text is at least 5.2:1, and it differs from the selection | The accent colour |
+| The cursor decides the current match: the first one at or after the cursor. Going to a match puts the cursor in front of it, without selecting it | One place to remember, so it stays right after a click or an edit | A separate number for the current match |
+| After "Replace", the cursor stands behind the new text, and the next match is the current one. "Replace" never goes round. Behind the last match, the bar shows "3 results", and Enter goes round | Otherwise `fiets` by `stadsfiets` would change a place twice | Going round |
+| Each command in the bar first searches again, with the text and the search word of that moment. During typing in the editor, the count follows after a pause of 200 ms, and the marks at once | Quick clicks count, and typing stays fast | Counting after every letter |
+| Cmd+Z in a field of the bar undoes only the typing in that field, with Flutter's own undo. The undo and redo buttons in the toolbar always work on the paper | Decision of the programmer (2027-01-02), as in most applications | Cmd+Z in the bar also undoes a replacement |
+| After "Replace" the keyboard stays in the bar. After "Replace all" it goes to the editor | So Cmd+Z brings everything back at once | Always in the bar |
+| Cmd+F with a word selected on one line puts it in the search field. Without one, the last search word stays, and is selected | As in most editors | Always an empty field |
+| In both fields, a single `ˆ` or `˜` counts as `^` or `~` on a Mac | The dead keys of macOS send these, and they hardly occur in a paper | The correction of the editor: depends on the keys of `re_editor` |
+| The order in the toolbar is undo, redo, search, real colours, settings | The gear stays at the right | – |

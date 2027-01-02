@@ -36,6 +36,7 @@
 | W-032 | "there must be no references of [original names] in the project" | Yannick | high |
 | W-033 | Find and replace in the search bar (chosen from a list) | Yannick | medium |
 | W-034 | The accent colour of the computer as the main colour of the app, "but there is an option to turn it off" | Yannick | medium |
+| W-035 | Searching in the page too: "later on you also have to search in the output file if that one is selected" | Yannick | medium |
 
 ## What students do today
 

@@ -1,5 +1,5 @@
 # Plan: Window
-Status: approved on 2026-12-30
+Status: approved on 2027-01-02 (first approved on 2026-12-30; features 3 to 5 changed since)
 
 Goal: you write in a real window with menus, in light or dark mode, and search your paper.
 
@@ -9,6 +9,7 @@ Goal: you write in a real window with menus, in light or dark mode, and search y
 - Separate per worktree: `build/`, `.dart_tool/` and `rust/target/` are already separate. Each test makes its own temporary folder.
 - Quick check: cargo test, flutter analyze and flutter test
 - Full check: tool/test_macos.sh, once per phase
+- Lock file: `~/TypstWriter-worktrees/heavy.lock`
 - Memory: follow "Memory of the computer" in `CLAUDE.md`, also in subagents.
 
 ## Feature 1: Window in light and dark mode, in Dutch and English
@@ -49,20 +50,61 @@ Size: about 200 lines + 200 lines of tests
 
 If text stays unreadable: the page stays light in dark mode, as in the tech stack.
 
-## Feature 3: Search bar, undo and redo buttons, Page Up and Page Down
+## Feature 3: Search bar
 Status: todo
-Requirements: R-120, R-125, R-126, R-127
+Try it: press Cmd+F, type a word, and press Enter to go through the matches.
+Requirements: R-120
 Depends on: 1
-Mode: sequential, after feature 2, because both change the toolbar and text files in `lib/window/`
-Files: `lib/editor/search.dart` (new), `lib/window/search_bar.dart` (new), `lib/window/`, `lib/editor/editor.dart`, `lib/editor/keys.dart`, `lib/editor/undo_steps.dart`, `test/editor/`, `test/window/`
-Run alone: `flutter test integration_test` and `tool/test_macos.sh` one at a time, because they open a window. The measurements of 3.5 with nothing else running, because other work makes them unreliable.
-Size: about 280 lines + 300 lines of tests
+Mode: parallel
+Files: `lib/editor/search.dart` (new), `lib/window/search_bar.dart` (new), `lib/window/components.dart`, `lib/window/toolbar.dart`, `lib/window/mac_menu_bar.dart`, the three text files in `lib/window/`, `lib/page/paper_window.dart`, `lib/editor/editor.dart`, `lib/editor/keys.dart`, `test/editor/`, `test/window/`, `integration_test/editor_speed_test.dart`
+Run alone: `flutter test integration_test` and `tool/test_macos.sh` one at a time, because they open a window. The measurement of 3.4 with nothing else running.
+Size: about 195 lines
+Review: single
+Model: opus
 
-3.1 Failing tests for finding and replacing without a window: cases B2 and B6 to B12, B14 and B15.
-3.2 Implement: our own search in Dart.
-3.3 Failing tests, then implement: the bar with its keys, the number of matches and the marked matches in the editor (B1, B3 to B5, B13). The shortcut for patterns of `re_editor` is removed.
-3.4 Failing tests, then implement: undo and redo buttons that turn grey, Ctrl+Y on Windows, Page Up and Page Down.
-3.5 Measure in a release build: typing with 72,000 matches in the 200-page paper within 50 ms, and the memory of 5,000 undo steps, with a guard at 4 GB and 2 minutes. Marking only the matches near the visible lines keeps drawing fast.
-3.6 Refactor and review.
+3.1 Failing tests, then implement: our own search in Dart, without a window (F-07, B7, B9, B10 and B18).
+3.2 Failing tests, then implement: the marks in the editor (B17).
+3.3 Failing tests, then implement: the bar with its keys and the count (F-06, B1 to B3, B13, B16), also in a small window. The four search shortcuts of `re_editor` are removed.
+3.4 Failing tests, then implement: the button in the toolbar and "Find…" in the Mac menu. Then measure typing with the bar open (F-08, B14).
+3.5 Refactor and review. You approve the new images of the window.
 
-If marking all matches does not work with `re_editor`: only the current match is marked, as a selection. If undo uses more than 1 GB in the release build: stop and decide together.
+If marking all matches does not work with `re_editor`: only the current match is marked.
+
+## Feature 4: Replace in the search bar
+Status: todo
+Try it: replace one word, then all, and bring everything back with one Cmd+Z.
+Requirements: R-125, and the button for upper and lower case of R-120
+Depends on: 3
+Mode: sequential, because it needs the search and the bar of feature 3
+Files: `lib/editor/search.dart`, `lib/editor/editing.dart`, `lib/editor/editor.dart`, `lib/window/search_bar.dart`, `lib/window/components.dart`, the three text files in `lib/window/`, `test/editor/`, `test/window/`, `integration_test/app_test.dart`
+Run alone: `flutter test integration_test` and `tool/test_macos.sh` one at a time, because they open a window.
+Size: about 105 lines
+Review: double, because it changes the user's text in many places at once
+Model: opus
+
+4.1 Failing tests: F-01 to F-05, and B4 to B6, B11, B12 and B15.
+4.2 Implement: replacing one and all, without a window.
+4.3 Failing tests, then implement: the field and the two buttons in the bar, and the button for upper and lower case (B8).
+4.4 One test of the whole action in the real app: find, replace all, see the page change, undo.
+4.5 Refactor and review.
+
+## Feature 5: Undo and redo buttons, Page Up and Page Down
+Status: todo
+Try it: undo and redo with the buttons, and go through a long paper with Page Down and Page Up.
+Requirements: R-126, R-127
+Depends on: 1
+Mode: parallel
+Files: `lib/editor/editor.dart`, `lib/editor/editing.dart`, `lib/editor/keys.dart`, `lib/editor/undo_steps.dart`, `lib/window/components.dart`, `lib/window/toolbar.dart`, `lib/page/paper_window.dart`, `test/editor/`, `test/window/`
+Run alone: `flutter test integration_test` and `tool/test_macos.sh` one at a time, because they open a window.
+Size: about 100 lines
+Review: single
+Model: opus
+
+5.1 Failing tests, then implement: the editor tells whether there is something to undo or redo (F-09).
+5.2 Failing tests, then implement: both buttons (F-10), and Ctrl+Y on Windows and Linux.
+5.3 Failing tests, then implement: Page Up and Page Down (F-11, C1 to C4).
+5.4 Refactor and review. You approve the new images of the window.
+
+Features 3 and 5 both change the images of the window, the menu and the dialog. The second pull request first takes in the spec branch, makes these images again, and asks you to approve them.
+
+The tests of features together in `validation.md` belong to the pull request that is merged last of the features in that row.
