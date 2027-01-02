@@ -30,7 +30,7 @@ Size: about 350 lines, of which 30 test tools + 250 lines of tests
 1.8 Refactor and review. Also solve the 0 x 0 window on Windows, and correct the old phase numbers in the comments of `lib/editor/underlines.dart` and `integration_test/app_test.dart`.
 
 ## Feature 2: Dark page with a button for the real colours
-Status: todo
+Status: done
 Requirements: R-019, R-020, R-021, and R-015 for the messages from the Rust part
 Depends on: 1
 Mode: sequential, because feature 3 changes the same toolbar and text files in `lib/window/`
