@@ -139,4 +139,11 @@ Other input:
 
 Filled in by yannick-implementation
 
-See pull request #13
+Feature 1: see pull request #13
+
+Feature 2: see pull request #14. Reviewed by the programmer and merged in `b0bd63c` on 2027-01-02. After the merge, on the Mac: 116 Rust tests and 753 Flutter tests passed, `flutter analyze` without issues.
+
+- **Review:** after round 3, the programmer chose a simpler rule for logos: only the transparency counts, not the colours. Round 4 found one blocking case, a compact white logo on a coloured block. The programmer accepted it, see "Other input".
+- **Older fault, accepted by the programmer:** a photo that is enlarged to about 12,000pt needs about 2.8 GB, also on the light page.
+- **Tests that passed at once:** how each was checked is in its commit message.
+- **Not tested yet:** Windows and Linux, `tool/test_macos.sh`, and the tests in a real window after the last change of the button (`3c8b0a0` and `40cb0ab`). They run at the end of the phase.
