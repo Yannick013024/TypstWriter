@@ -126,11 +126,6 @@ void main() {
   });
 
   test('R-015: no text for the user outside the two languages', () {
-    // Two known gaps. These files change in feature 2, which translates them.
-    const later = {
-      'Typst stopped unexpectedly on this text.',
-      'This page cannot be shown.',
-    };
     // A capital letter, and at least one more word.
     final sentence = RegExp(r'''['"]([A-Z][a-z]*( [^'"]+)+)['"]''');
     final found = [
@@ -144,6 +139,6 @@ void main() {
             if (!line.trimLeft().startsWith('//'))
               for (final match in sentence.allMatches(line)) match[1],
     ];
-    expect(found.toSet(), {...later, 'Courier New'}, reason: 'also a font');
+    expect(found.toSet(), {'Courier New'}, reason: 'the name of a font');
   });
 }

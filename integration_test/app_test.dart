@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +46,7 @@ void main() {
   testWidgets('R-016: the title bar of a Mac follows the choice', (
     tester,
   ) async {
-    await _start(tester, []);
+    await _start(tester, [], brightness: null);
     final gear = find.byIcon(M3EIcons.settings);
     await _until(tester, () => gear.evaluate().isNotEmpty);
     final computer = macTitleBar;
@@ -152,6 +153,67 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('R-019, R-020: the real colours are those of the light page', (
+    tester,
+  ) async {
+    // Every page has a colour in its text, a cell, a formula and a gradient.
+    const pages = 5;
+    const text =
+        '#for i in range($pages) [\n'
+        '  = Page #i #text(red)[red] #highlight[yellow]\n'
+        '  #table(fill: aqua)[cell] \$1/2\$\n'
+        '  #rect(fill: gradient.linear(black, blue))\n'
+        '  #pagebreak(weak: true)\n'
+        ']\n'
+        'End ';
+
+    keepKeyboard();
+    tester.testTextInput.register();
+    await _open(tester, text.codeUnits);
+    await _pageUntil(tester, (_) => true);
+    expect(_pages(tester), pages + 1);
+    final light = <_Page>[];
+    for (var i = 0; i <= pages; i++) {
+      await _goTo(tester, i);
+      light.add(await _pageUntil(tester, (_) => true));
+    }
+
+    final computer = tester.platformDispatcher;
+    computer.platformBrightnessTestValue = Brightness.dark;
+    await _goTo(tester, 0);
+    final white = light[0].count(_isWhite);
+    await _pageUntil(tester, (page) => page.count(_isDark) > white / 2);
+
+    Future<void> expectLight() async {
+      for (var i = 0; i < pages; i++) {
+        await _goTo(tester, i);
+        await _pageUntil(tester, (page) => page.isSameAs(light[i]));
+      }
+      await _goTo(tester, pages);
+    }
+
+    await tester.tap(find.byIcon(M3EIcons.light_mode));
+    await expectLight();
+    await _pageUntil(tester, (page) => page.isSameAs(light[pages]));
+
+    // The letter comes at the end of the text, so on the last page.
+    await tester.tap(find.byType(EditorView));
+    await _until(tester, () => tester.testTextInput.hasAnyClients);
+    await MacKeyboard(tester).type('y');
+    final typed = await _pageUntil(
+      tester,
+      (page) => !page.isSameAs(light[pages]),
+    );
+    await expectLight();
+    await _pageUntil(tester, (page) => page.isSameAs(typed));
+
+    // Every page is drawn again when it comes back into sight.
+    computer.platformBrightnessTestValue = Brightness.light;
+    await expectLight();
+    await _pageUntil(tester, (page) => page.isSameAs(typed));
+    await _close(tester);
+  });
+
   // An accent key on a Mac with the U.S. International layout. Every text before
   // the last $ is an error, so a page with letters is the page of the formula.
   // The app replaces the look-alike ˆ only on macOS (D17). What a real Windows
@@ -197,9 +259,19 @@ Future<void> _open(WidgetTester tester, List<int> mainFile) async {
   await _start(tester, [file.path]);
 }
 
-/// Every test starts the whole app, with Rust, and stops it.
-Future<void> _start(WidgetTester tester, List<String> args) async {
+/// Every test starts the whole app, with Rust, and stops it. Most tests look for
+/// dark letters, so they need a light page, also on a dark computer. Without a
+/// [brightness], the app follows the real computer.
+Future<void> _start(
+  WidgetTester tester,
+  List<String> args, {
+  Brightness? brightness = Brightness.light,
+}) async {
   _fixSize(tester);
+  if (brightness != null) {
+    tester.platformDispatcher.platformBrightnessTestValue = brightness;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+  }
   // The tests look for English texts, also on a Dutch computer.
   tester.platformDispatcher.localesTestValue = const [Locale('en')];
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -220,6 +292,22 @@ void _fixSize(WidgetTester tester) {
 int _pages(WidgetTester tester) =>
     tester.widget<PaperView>(find.byType(PaperView)).paper.pages.length;
 
+/// Scrolls until the top of this page is at the top of the view. All pages have
+/// the same size, and the first one is 0.
+Future<void> _goTo(WidgetTester tester, int page) async {
+  final scroll = tester
+      .state<ScrollableState>(
+        find.descendant(
+          of: find.byType(PaperView),
+          matching: find.byType(Scrollable),
+        ),
+      )
+      .position;
+  final height = scroll.maxScrollExtent + scroll.viewportDimension;
+  scroll.jumpTo(min(height * page / _pages(tester), scroll.maxScrollExtent));
+  await tester.pump();
+}
+
 /// The first page on the screen, as pixels. Null if it is not drawn yet.
 Future<_Page?> _page(WidgetTester tester) async {
   final images = find.descendant(
@@ -238,6 +326,11 @@ class _Page {
 
   final ByteData _pixels;
 
+  bool isSameAs(_Page other) => listEquals(
+    _pixels.buffer.asUint8List(),
+    other._pixels.buffer.asUint8List(),
+  );
+
   /// How many pixels have a colour for which [test] is true.
   int count(bool Function(int red, int green, int blue) test) {
     var count = 0;
@@ -249,6 +342,7 @@ class _Page {
   }
 }
 
+bool _isWhite(int red, int green, int blue) => red + green + blue == 3 * 255;
 bool _isDark(int red, int green, int blue) => red + green + blue < 200;
 bool _isRed(int red, int green, int blue) => red > 200 && green < 120;
 

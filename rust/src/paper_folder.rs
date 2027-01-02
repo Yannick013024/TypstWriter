@@ -6,6 +6,11 @@ use typst::diag::{FileError, FileResult};
 use typst::foundations::Bytes;
 use typst::syntax::VirtualPath;
 
+use crate::api::{Problem, ProblemKind};
+
+/// Typst puts this in its own message. `Problem` recognises it there.
+pub const LINK_TO_OUTSIDE: &str = "it is a link to a place outside the paper's folder";
+
 /// More links than this in one path are a circle. Linux has the same maximum.
 const MAX_LINKS: u32 = 40;
 
@@ -35,11 +40,11 @@ pub struct PaperFolder {
 
 impl PaperFolder {
     /// Gives a message for the user if this is not a folder.
-    pub fn open(folder: PathBuf) -> Result<Self, String> {
-        let real = fs::canonicalize(&folder)
-            .map_err(|_| format!("This folder does not exist: {}", folder.display()))?;
+    pub fn open(folder: PathBuf) -> Result<Self, Problem> {
+        let problem = |kind| Problem::new(kind, vec![folder.display().to_string()]);
+        let real = fs::canonicalize(&folder).map_err(|_| problem(ProblemKind::NoFolder))?;
         if !real.is_dir() {
-            return Err(format!("This is not a folder: {}", folder.display()));
+            return Err(problem(ProblemKind::NotAFolder));
         }
         // With the relative name `.`, every relative link would seem to start
         // with this folder.
@@ -150,9 +155,7 @@ fn pieces(path: &Path) -> FileResult<Vec<OsString>> {
 }
 
 fn outside() -> FileError {
-    FileError::Other(Some(
-        "it is a link to a place outside the paper's folder".into(),
-    ))
+    FileError::Other(Some(LINK_TO_OUTSIDE.into()))
 }
 
 #[cfg(test)]

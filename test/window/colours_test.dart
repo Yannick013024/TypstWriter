@@ -255,6 +255,11 @@ void main() {
           await window.press(LogicalKeyboardKey.keyA, LogicalKeyboardKey.meta);
           await window.expectReadableEditor();
 
+          if (dark) {
+            await window.click(window.button('Show real colours'));
+            await window.expectReadable();
+          }
+
           await window.click(window.button('Settings'));
           await window.expectReadable();
           await window.click(find.text('About TypstWriter'));

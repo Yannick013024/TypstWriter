@@ -326,11 +326,16 @@ class _MarkedPaper implements Paper {
   Future<PageImage?> draw({
     required int page,
     required double pixelsPerPoint,
+    required bool dark,
   }) async {
     // Before drawing. A newer version could be ready during it.
     final letters = lettersReady;
     final watch = Stopwatch()..start();
-    final image = await _real.draw(page: page, pixelsPerPoint: pixelsPerPoint);
+    final image = await _real.draw(
+      page: page,
+      pixelsPerPoint: pixelsPerPoint,
+      dark: dark,
+    );
     drawing.add(watch.elapsedMicroseconds / 1000);
     if (image == null) return null;
     void write(int pixel, int number) => image.rgba.setAll(4 * pixel, [
@@ -357,7 +362,7 @@ class _MarkedPaper implements Paper {
 
   /// A small image of a page, only to compare it.
   Future<Uint8List> small(int page) async =>
-      (await _real.draw(page: page, pixelsPerPoint: 0.5))!.rgba;
+      (await _real.draw(page: page, pixelsPerPoint: 0.5, dark: false))!.rgba;
 
   @override
   Future<String> text() => _real.text();

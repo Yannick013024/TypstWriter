@@ -34,7 +34,8 @@ fn a_deeply_nested_text_does_not_end_the_app() {
         let result = paper.compile(text);
 
         assert_eq!(result.problems, [], "{name}");
-        assert!(paper.draw(0, 1.0).unwrap().is_some(), "{name}");
+        assert!(paper.draw(0, 1.0, false).unwrap().is_some(), "{name}");
+        assert!(paper.draw(0, 1.0, true).unwrap().is_some(), "{name}, dark");
     }
 }
 
@@ -101,7 +102,7 @@ fn draw_can_be_the_last_one_that_uses_a_deeply_nested_version() {
     assert_eq!(paper.compile(text.into()).problems, []);
     let drawing = {
         let paper = paper.clone();
-        thread::spawn(move || paper.draw(0, 0.5).unwrap().is_some())
+        thread::spawn(move || paper.draw(0, 0.5, false).unwrap().is_some())
     };
     thread::sleep(Duration::from_millis(20));
 

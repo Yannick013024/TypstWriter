@@ -22,15 +22,31 @@ class FakePaper implements Paper {
 
   /// Every request to draw a page, in this order.
   final drawing =
-      <({int page, double pixelsPerPoint, Completer<PageImage?> answer})>[];
+      <
+        ({
+          int page,
+          double pixelsPerPoint,
+          bool dark,
+          Completer<PageImage?> answer,
+        })
+      >[];
 
   /// The numbers of the pages in [drawing]. The first page is 0.
   List<int> get drawn => [for (final call in drawing) call.page];
 
   @override
-  Future<PageImage?> draw({required int page, required double pixelsPerPoint}) {
+  Future<PageImage?> draw({
+    required int page,
+    required double pixelsPerPoint,
+    required bool dark,
+  }) {
     final answer = Completer<PageImage?>();
-    drawing.add((page: page, pixelsPerPoint: pixelsPerPoint, answer: answer));
+    drawing.add((
+      page: page,
+      pixelsPerPoint: pixelsPerPoint,
+      dark: dark,
+      answer: answer,
+    ));
     return answer.future;
   }
 
@@ -45,7 +61,13 @@ class FakePaper implements Paper {
 }
 
 /// The answer of Typst with these pages, or with an error message.
-Compiled compiled(List<PageSize> pages, {String? error}) => Compiled(
-  pages: pages,
-  problems: [if (error != null) Problem(message: error, hints: const [])],
+Compiled compiled(List<PageSize> pages, {String? error}) =>
+    Compiled(pages: pages, problems: [if (error != null) typstSays(error)]);
+
+/// A message in the words of Typst itself.
+Problem typstSays(String message, {List<String> hints = const []}) => Problem(
+  kind: ProblemKind.other,
+  message: message,
+  values: const [],
+  hints: hints,
 );

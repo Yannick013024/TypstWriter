@@ -68,10 +68,10 @@ class WindowColours {
 
   WindowColours._(M3EThemeData theme)
     : _colours = theme.colorScheme,
-      _dark = theme.brightness == Brightness.dark;
+      dark = theme.brightness == Brightness.dark;
 
   final M3EColorScheme _colours;
-  final bool _dark;
+  final bool dark;
 
   /// The editor, and the text on every background except [problem].
   Color get background => _colours.surface;
@@ -84,7 +84,7 @@ class WindowColours {
   Color get desk => _colours.surfaceContainerHighest;
 
   /// The package has no yellow.
-  Color get notice => Color(_dark ? 0xFF4D4000 : 0xFFFFF3C4);
+  Color get notice => Color(dark ? 0xFF4D4000 : 0xFFFFF3C4);
 
   Color get problem => _colours.errorContainer;
   Color get problemText => _colours.onErrorContainer;
@@ -105,6 +105,30 @@ class Toolbar extends StatelessWidget {
     // fixed English name.
     maxInlineActions: buttons.length,
     actions: [for (final button in buttons) M3EToolbarWidget(child: button)],
+  );
+}
+
+/// The day and night button in the toolbar. The icon is what a click gives: a
+/// sun when it is off, a moon when it is on.
+class ColoursButton extends StatelessWidget {
+  const ColoursButton({
+    super.key,
+    required this.name,
+    required this.isOn,
+    required this.onPressed,
+  });
+
+  /// In the tooltip, and for screen readers.
+  final String name;
+  final bool isOn;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => M3EIconButton(
+    icon: Icon(isOn ? M3EIcons.dark_mode : M3EIcons.light_mode),
+    variant: M3EIconButtonVariant.tonal,
+    tooltip: name,
+    onPressed: onPressed,
   );
 }
 

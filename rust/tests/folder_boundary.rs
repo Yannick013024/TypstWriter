@@ -10,9 +10,9 @@ use std::thread;
 use std::time::Duration;
 
 use common::{LINK_REFUSED, RED_PNG, TestFolder, link_dir, link_file};
-use rust_lib_typst_writer::api::Compiled;
 #[cfg(target_os = "macos")]
 use rust_lib_typst_writer::api::Paper;
+use rust_lib_typst_writer::api::{Compiled, ProblemKind};
 
 /// A4: the paper's own files stay readable.
 #[test]
@@ -222,6 +222,23 @@ fn a_package_gives_a_message_without_a_download() {
     );
 }
 
+/// R-015: Typst puts these two texts of the app in a sentence of its own. The
+/// window needs to know which ones they are, to show them in Dutch or English.
+#[test]
+fn r015_a_text_of_the_app_in_a_sentence_of_typst_is_recognised() {
+    let folder = folder_with_secret();
+    link_file("../secret.txt", folder.path("paper/link.txt"));
+
+    for (text, kind) in [
+        (r#"#read("link.txt")"#, ProblemKind::LinkToOutside),
+        (r#"#import "@preview/x:1.0.0": x"#, ProblemKind::NoPackages),
+        (r#"#read("missing.txt")"#, ProblemKind::Other),
+        ("#(", ProblemKind::Other),
+    ] {
+        assert_eq!(folder.compile(text).problems[0].kind, kind, "{text}");
+    }
+}
+
 /// Typst also gives a hint about its argument `--root`. The app has no such
 /// argument, so that hint is left out.
 #[test]
@@ -423,7 +440,7 @@ fn svg_in_svg(inside: &str) -> String {
 fn shows_red(folder: &TestFolder, image: &str) -> bool {
     let paper = folder.open_paper();
     let result = paper.compile(format!("#image(\"{image}\")"));
-    let page = paper.draw(0, 1.0).unwrap();
+    let page = paper.draw(0, 1.0, false).unwrap();
     assert_eq!(result.problems.is_empty(), page.is_some());
     page.is_some_and(|page| {
         let red = |pixel: &[u8]| pixel[0] > 200 && pixel[1] < 100 && pixel[2] < 100;

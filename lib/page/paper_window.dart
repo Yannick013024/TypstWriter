@@ -47,17 +47,15 @@ class _PaperWindowState extends State<PaperWindow> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      KeepsKeyboard(child: _content(WindowColours.of(context)));
+  Widget build(BuildContext context) => KeepsKeyboard(
+    child: _content(WindowColours.of(context), WindowSettings.of(context)),
+  );
 
-  Widget _content(WindowColours colours) => Column(
+  Widget _content(WindowColours colours, WindowSettings settings) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const WindowToolbar(),
-      _Bar(
-        color: colours.notice,
-        child: Text(WindowSettings.of(context).texts.nothingIsSaved),
-      ),
+      _Bar(color: colours.notice, child: Text(settings.texts.nothingIsSaved)),
       Expanded(
         child: LayoutBuilder(
           builder: (context, space) {
@@ -96,7 +94,13 @@ class _PaperWindowState extends State<PaperWindow> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(child: PaperView(paper: _paper)),
+                        Expanded(
+                          child: PaperView(
+                            paper: _paper,
+                            dark: colours.dark && !settings.realColours,
+                            texts: settings.texts,
+                          ),
+                        ),
                         _Messages(paper: _paper),
                       ],
                     ),
@@ -166,7 +170,7 @@ class _MessagesState extends State<_Messages> {
       ];
     } else if (_longEnough) {
       lines = [
-        problems.first.message,
+        texts.problem(problems.first),
         for (final hint in problems.first.hints) texts.hint(hint),
         if (problems.length > 1) texts.more(problems.length - 1),
       ];

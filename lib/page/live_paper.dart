@@ -57,10 +57,7 @@ class LivePaper extends ChangeNotifier {
       } catch (_) {
         // For example if the computer has no room for another thread.
         _problems = const [
-          Problem(
-            message: 'Typst stopped unexpectedly on this text.',
-            hints: [],
-          ),
+          Problem(kind: ProblemKind.crash, message: '', values: [], hints: []),
         ];
       }
       if (_closed) return;
@@ -72,8 +69,8 @@ class LivePaper extends ChangeNotifier {
   }
 
   /// Draws a page of the last correct version, also while Typst is busy.
-  Future<PageImage?> draw(int page, double pixelsPerPoint) =>
-      _paper.draw(page: page, pixelsPerPoint: pixelsPerPoint);
+  Future<PageImage?> draw(int page, double pixelsPerPoint, bool dark) =>
+      _paper.draw(page: page, pixelsPerPoint: pixelsPerPoint, dark: dark);
 
   @override
   void dispose() {

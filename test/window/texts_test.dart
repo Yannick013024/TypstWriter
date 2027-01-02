@@ -10,7 +10,8 @@ void main() {
       // Names.
       'typstwriter', 'typst', 'typ', 'apache',
       // Words that are the same in both languages.
-      'computer', 'editor', 'is', 'papers', 'software', 'stop', 'zoom',
+      'computer', 'editor', 'in', 'is', 'link', 'maximum', 'packages', 'papers',
+      'pixels', 'software', 'stop', 'utf', 'zoom',
     };
     // Without the imports.
     String source(String language) =>
@@ -27,11 +28,12 @@ void main() {
   });
 }
 
-/// Every word in the strings of this source, without values such as `$count`.
+/// Every word in the strings of this source, without values such as `$count` and
+/// `${values[0]}`.
 Set<String> _words(String source) => {
   for (final string in RegExp(r"""(['"])(.*?)\1""").allMatches(source))
-    for (final word in RegExp(
-      '[a-zà-ÿ]+',
-    ).allMatches(string[2]!.replaceAll(RegExp(r'\$\w+'), '').toLowerCase()))
+    for (final word in RegExp('[a-zà-ÿ]+').allMatches(
+      string[2]!.replaceAll(RegExp(r'\$(\w+|\{[^}]*\})'), '').toLowerCase(),
+    ))
       word[0]!,
 };

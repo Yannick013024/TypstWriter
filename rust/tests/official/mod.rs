@@ -26,7 +26,7 @@ pub fn assert_same_as_official(folder: &TestFolder, text: &str) {
         for (number, official) in official.iter().enumerate() {
             let place = format!("page {} at {resolution} pixels per inch", number + 1);
             let page = paper
-                .draw(number as u32, resolution / 72.0)
+                .draw(number as u32, resolution / 72.0, false)
                 .unwrap()
                 .unwrap();
             assert_same_pixels(&page, official, &place);

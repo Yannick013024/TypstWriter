@@ -7,6 +7,7 @@ import 'page/paper_window.dart';
 import 'src/rust/api.dart';
 import 'src/rust/frb_generated.dart';
 import 'window/app.dart';
+import 'window/settings.dart';
 import 'window/texts.dart';
 
 /// Starts the app. [args] has the path of a `.typ` file, if the user gave one in
@@ -50,7 +51,13 @@ Future<Widget> openPaper(String path, {StartAccent? accent}) async {
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
-          child: Text(problem.message, style: const TextStyle(fontSize: 16)),
+          // Gives the context inside `WindowApp`, where the language is.
+          child: Builder(
+            builder: (context) => Text(
+              WindowSettings.of(context).texts.problem(problem),
+              style: const TextStyle(fontSize: 16),
+            ),
+          ),
         ),
       ),
     );

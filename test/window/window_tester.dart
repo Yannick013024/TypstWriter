@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'dart:ui' show Tristate;
 
 import 'package:dynamic_color/dynamic_color.dart';
@@ -133,6 +134,12 @@ class Pixels {
     final rgba = _bytes.getUint32(pixel * 4);
     return Color((rgba & 0xFF) << 24 | rgba >> 8);
   }
+
+  /// Every pixel of [area], row by row.
+  List<Color> within(Rect area) => [
+    for (var y = area.top; y < area.bottom; y++)
+      for (var x = area.left; x < area.right; x++) at(Offset(x, y)),
+  ];
 
   /// The contrast between a text and its background: the two colours that fill
   /// most of [area]. Every letter must be a square, so not with Roboto.
@@ -381,17 +388,48 @@ class WindowTester {
     int pages = 1,
     List<String> errors = const [],
     List<String> hints = const [],
-  }) async {
+  }) => _answer(pages, [
+    for (final error in errors) typstSays(error, hints: hints),
+  ]);
+
+  /// Typst cannot make pages, for this reason.
+  Future<void> answerProblem(Problem problem) => _answer(1, [problem]);
+
+  Future<void> _answer(int pages, List<Problem> problems) async {
     typst.compiling.last.answer.complete(
-      Compiled(
-        pages: List.filled(pages, a4),
-        problems: [
-          for (final error in errors) Problem(message: error, hints: hints),
-        ],
-      ),
+      Compiled(pages: List.filled(pages, a4), problems: problems),
     );
     await tester.pump();
     await tester.pump();
+  }
+
+  /// Typst draws every page that the window asked for: one pixel of this colour.
+  /// Then waits until all of them are there.
+  Future<void> answerDrawings([Color colour = const Color(0xFFFFFFFF)]) async {
+    Set<ui.Image> images() => {
+      for (final page in tester.widgetList<RawImage>(
+        find.byType(RawImage, skipOffstage: false),
+      ))
+        ?page.image,
+    };
+    final before = images();
+    final pixel = Uint8List(4)
+      ..buffer.asByteData().setUint32(0, colour.toARGB32() << 8 | 0xFF);
+    var answers = 0;
+    for (final call in typst.drawing) {
+      if (call.answer.isCompleted) continue;
+      call.answer.complete(PageImage(width: 1, height: 1, rgba: pixel));
+      answers++;
+    }
+    // Making an image takes real time, outside the clock of the test.
+    bool ready() => images().difference(before).length == answers;
+    for (var i = 0; i < 500 && !ready(); i++) {
+      await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 1)),
+      );
+      await tester.pump();
+    }
+    expect(ready(), true, reason: 'an image of every page');
   }
 
   /// Looks at the first letter of every line on the screen. Every letter must be

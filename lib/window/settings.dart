@@ -37,6 +37,14 @@ class WindowSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether a page in the dark window has the colours that it has on paper.
+  bool _realColours = false;
+  bool get realColours => _realColours;
+  set realColours(bool realColours) {
+    _realColours = realColours;
+    notifyListeners();
+  }
+
   /// All colours of the window are made from this one.
   Color get mainColour => _useAccent ? _accent ?? ownColour : ownColour;
 

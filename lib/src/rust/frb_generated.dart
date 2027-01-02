@@ -88,6 +88,7 @@ abstract class RustLibApi extends BaseApi {
     required Paper that,
     required int page,
     required double pixelsPerPoint,
+    required bool dark,
   });
 
   Future<Paper> crateApiPaperOpen({
@@ -154,6 +155,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required Paper that,
     required int page,
     required double pixelsPerPoint,
+    required bool dark,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -165,6 +167,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_u_32(page, serializer);
           sse_encode_f_64(pixelsPerPoint, serializer);
+          sse_encode_bool(dark, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -177,7 +180,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_problem,
         ),
         constMeta: kCrateApiPaperDrawConstMeta,
-        argValues: [that, page, pixelsPerPoint],
+        argValues: [that, page, pixelsPerPoint, dark],
         apiImpl: this,
       ),
     );
@@ -185,7 +188,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiPaperDrawConstMeta => const TaskConstMeta(
     debugName: "Paper_draw",
-    argNames: ["that", "page", "pixelsPerPoint"],
+    argNames: ["that", "page", "pixelsPerPoint", "dark"],
   );
 
   @override
@@ -296,6 +299,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool dco_decode_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
   PageImage dco_decode_box_autoadd_page_image(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_page_image(raw);
@@ -317,6 +326,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
+  }
+
+  @protected
+  int dco_decode_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -378,12 +393,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Problem dco_decode_problem(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return Problem(
-      message: dco_decode_String(arr[0]),
-      hints: dco_decode_list_String(arr[1]),
+      kind: dco_decode_problem_kind(arr[0]),
+      message: dco_decode_String(arr[1]),
+      values: dco_decode_list_String(arr[2]),
+      hints: dco_decode_list_String(arr[3]),
     );
+  }
+
+  @protected
+  ProblemKind dco_decode_problem_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ProblemKind.values[raw as int];
   }
 
   @protected
@@ -454,6 +477,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool sse_decode_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8() != 0;
+  }
+
+  @protected
   PageImage sse_decode_box_autoadd_page_image(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_page_image(deserializer));
@@ -471,6 +500,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   double sse_decode_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
   }
 
   @protected
@@ -549,9 +584,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   Problem sse_decode_problem(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_problem_kind(deserializer);
     var var_message = sse_decode_String(deserializer);
+    var var_values = sse_decode_list_String(deserializer);
     var var_hints = sse_decode_list_String(deserializer);
-    return Problem(message: var_message, hints: var_hints);
+    return Problem(
+      kind: var_kind,
+      message: var_message,
+      values: var_values,
+      hints: var_hints,
+    );
+  }
+
+  @protected
+  ProblemKind sse_decode_problem_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ProblemKind.values[inner];
   }
 
   @protected
@@ -575,18 +624,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt sse_decode_usize(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getBigUint64();
-  }
-
-  @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
-  }
-
-  @protected
-  bool sse_decode_bool(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint8() != 0;
   }
 
   @protected
@@ -635,6 +672,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
   void sse_encode_box_autoadd_page_image(
     PageImage self,
     SseSerializer serializer,
@@ -654,6 +697,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
   }
 
   @protected
@@ -727,8 +776,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_problem(Problem self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_problem_kind(self.kind, serializer);
     sse_encode_String(self.message, serializer);
+    sse_encode_list_String(self.values, serializer);
     sse_encode_list_String(self.hints, serializer);
+  }
+
+  @protected
+  void sse_encode_problem_kind(ProblemKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -752,18 +809,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_usize(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putBigUint64(self);
-  }
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
-  }
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self ? 1 : 0);
   }
 }
 
@@ -792,14 +837,17 @@ class PaperImpl extends RustOpaque implements Paper {
       RustLib.instance.api.crateApiPaperCompile(that: this, text: text);
 
   /// Draws one page of the last correct version. The first page is 0.
-  /// Gives nothing if that version does not have this page.
+  /// Gives nothing if that version does not have this page. A dark page only
+  /// changes the screen: the document keeps its real colours.
   Future<PageImage?> draw({
     required int page,
     required double pixelsPerPoint,
+    required bool dark,
   }) => RustLib.instance.api.crateApiPaperDraw(
     that: this,
     page: page,
     pixelsPerPoint: pixelsPerPoint,
+    dark: dark,
   );
 
   /// The text of the main file: the saved one, or the last one compiled.

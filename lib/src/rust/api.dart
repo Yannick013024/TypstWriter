@@ -7,8 +7,8 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `compile_here`, `page_sizes`, `with_commas`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `compile_here`, `new`, `page_sizes`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Paper>>
 abstract class Paper implements RustOpaqueInterface {
@@ -17,8 +17,13 @@ abstract class Paper implements RustOpaqueInterface {
   Future<Compiled> compile({required String text});
 
   /// Draws one page of the last correct version. The first page is 0.
-  /// Gives nothing if that version does not have this page.
-  Future<PageImage?> draw({required int page, required double pixelsPerPoint});
+  /// Gives nothing if that version does not have this page. A dark page only
+  /// changes the screen: the document keeps its real colours.
+  Future<PageImage?> draw({
+    required int page,
+    required double pixelsPerPoint,
+    required bool dark,
+  });
 
   /// Opens a paper. The main file is the name of a file in this folder. The
   /// paper can read nothing outside this folder.
@@ -106,19 +111,58 @@ class PageSize {
 
 /// A message for the user.
 class Problem {
+  final ProblemKind kind;
+
+  /// What Typst or the computer says, in English. Empty if only the app has
+  /// something to say.
   final String message;
+
+  /// What the sentence of the app is about, see `ProblemKind`.
+  final List<String> values;
   final List<String> hints;
 
-  const Problem({required this.message, required this.hints});
+  const Problem({
+    required this.kind,
+    required this.message,
+    required this.values,
+    required this.hints,
+  });
 
   @override
-  int get hashCode => message.hashCode ^ hints.hashCode;
+  int get hashCode =>
+      kind.hashCode ^ message.hashCode ^ values.hashCode ^ hints.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is Problem &&
           runtimeType == other.runtimeType &&
+          kind == other.kind &&
           message == other.message &&
+          values == other.values &&
           hints == other.hints;
+}
+
+/// What the user must know. The sentences are in lib/window/dutch.dart and
+/// lib/window/english.dart, because the user chooses the language.
+enum ProblemKind {
+  /// Something that Typst or the computer says itself, in `message`.
+  other,
+
+  /// Typst stopped with an error in its own code.
+  crash,
+
+  /// The values are the page, its width and height, and the maximum.
+  pageTooLarge,
+
+  /// The value is the path of the folder.
+  noFolder,
+
+  /// The value is the path.
+  notAFolder,
+
+  /// The value is the name of the file.
+  notText,
+  noPackages,
+  linkToOutside,
 }
